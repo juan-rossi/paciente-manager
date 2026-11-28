@@ -1893,3 +1893,29 @@ enum TeleconsultaCobro {
   ANTES
   DESPUES
 }
+
+// Métricas de la landing de orientación con IA (`/orientacion`, ver
+// `src/lib/orientacion/`). Una fila por paso respondido. A propósito NO
+// guarda el relato, las respuestas ni nada que identifique al paciente: lo
+// que cuenta es un dato de salud (Ley 25.326) y acá solo hace falta el embudo.
+model OrientacionEvento {
+  id              String        @id @default(cuid())
+  createdAt       DateTime      @default(now())
+  // "adulto" | "nino" | "mayor"
+  paraQuien       String
+  // "urgencia" | "pregunta" | "derivacion"
+  resultado       String
+  // Regla fija que disparó la pantalla de urgencia: "emergencia" | "salud_mental"
+  bandera         String?
+  // Lo que devolvió la IA (null si no se llegó a llamar o se negó)
+  urgencia        String?
+  confianza       String?
+  especialidadIa  Especialidad?
+  // La que se le mostró: puede ser un generalista si no había médicos de la elegida
+  especialidad    Especialidad?
+  ciudad          String?
+  cantidadMedicos Int?
+  aclaraciones    Int           @default(0)
+
+  @@index([createdAt])
+}

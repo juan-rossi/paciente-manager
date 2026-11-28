@@ -21,7 +21,8 @@ type Ruta =
   | "exportar"
   | "soporte-mensaje"
   | "invitar"
-  | "cambio-email";
+  | "cambio-email"
+  | "orientacion";
 
 // `porIp` frena a una sola fuente que ataque a cualquier médico; `porSlug`
 // protege a UN médico puntual de que le llenen la agenda aunque el
@@ -62,6 +63,11 @@ const LIMITES: Record<Ruta, { porIp: number; porSlug: number; ventanaMinutos: nu
   // Cambio del email propio: "ip" y "slug" son el usuario. Cada pedido manda
   // dos mails (al email nuevo y al anterior).
   "cambio-email": { porIp: 5, porSlug: 5, ventanaMinutos: 60 },
+  // Landing de orientación con IA (`/api/orientacion`): cada paso es una
+  // llamada paga a Anthropic. Un paciente real hace 1–3 pasos; 15 por hora
+  // deja margen para reintentar. El `slug` es fijo: el tope global acota el
+  // gasto aunque se roten IPs (subirlo cuando el tráfico pago lo pida).
+  orientacion: { porIp: 15, porSlug: 3000, ventanaMinutos: 60 },
 };
 
 // La ventana más larga de LIMITES es de 60 minutos: lo anterior a un día no
