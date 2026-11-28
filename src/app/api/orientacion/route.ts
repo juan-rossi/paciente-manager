@@ -6,7 +6,7 @@ import { orientacionIaHabilitada } from "@/lib/feature-flags";
 import { detectarBanderaRoja } from "@/lib/orientacion/banderas-rojas";
 import { clasificarRelato, MAX_ACLARACIONES, type Clasificacion, type ParaQuien } from "@/lib/orientacion/clasificar";
 import { buscarMedicosParaDerivar, generalistasPara } from "@/lib/orientacion/derivar";
-import { crearSesionOrientacion, sesionOrientacionValida } from "@/lib/orientacion/sesion";
+import { crearSesionOrientacion, leerSesionOrientacion } from "@/lib/orientacion/sesion";
 import type { RespuestaOrientacion } from "@/lib/orientacion/tipos";
 import { prisma } from "@/lib/prisma";
 import { rateLimitOk } from "@/lib/rate-limit";
@@ -17,8 +17,10 @@ import { verifyTurnstileToken } from "@/lib/turnstile";
 // del SDK ante un 429/5xx de Anthropic.
 export const maxDuration = 30;
 
-// Slug fijo del rate limit: el tope "por slug" es global (ver LIMITES).
+// Slug fijo de los topes globales de gasto (ver LIMITES en rate-limit.ts).
 const SLUG_GLOBAL = "global";
+
+const ERROR_CUPO_GLOBAL = "Hay muchas consultas en este momento. Probá de nuevo más tarde.";
 
 const inputSchema = z.object({
   relato: z.string().trim().min(10, "Contanos un poco más para poder orientarte.").max(2000),
@@ -95,21 +97,34 @@ export async function POST(request: NextRequest) {
   }
   const input = parsed.data;
 
-  if (!(await rateLimitOk(ip, SLUG_GLOBAL, "orientacion"))) {
+  // La sesión se reusa tal cual (no se renueva): un captcha, una consulta.
+  let sesion: string;
+  let sesionId: string;
+  const idPrevio = leerSesionOrientacion(input.sesion);
+  if (idPrevio && input.sesion) {
+    sesion = input.sesion;
+    sesionId = idPrevio;
+  } else {
+    if (!(await verifyTurnstileToken(input.turnstileToken ?? "", ip))) {
+      return NextResponse.json(
+        { error: "No pudimos verificar que sos una persona. Volvé a intentar.", code: "VERIFICACION" },
+        { status: 400 }
+      );
+    }
+    sesion = crearSesionOrientacion();
+    sesionId = leerSesionOrientacion(sesion)!;
+  }
+
+  // Por IP y por sesión. Va después del captcha: sin verificar no se cuenta.
+  if (!(await rateLimitOk(ip, sesionId, "orientacion"))) {
     return NextResponse.json(
-      { error: "Hiciste muchas consultas seguidas. Probá de nuevo en un rato." },
+      {
+        error: "Llegaste al máximo de consultas seguidas. Volvé a empezar o probá de nuevo en un rato.",
+        code: "VERIFICACION",
+      },
       { status: 429 }
     );
   }
-
-  const verificado = sesionOrientacionValida(input.sesion) || (await verifyTurnstileToken(input.turnstileToken ?? "", ip));
-  if (!verificado) {
-    return NextResponse.json(
-      { error: "No pudimos verificar que sos una persona. Volvé a intentar.", code: "VERIFICACION" },
-      { status: 400 }
-    );
-  }
-  const sesion = crearSesionOrientacion();
   const base = { paraQuien: input.paraQuien, ciudad: input.ciudad?.nombre, aclaraciones: input.aclaraciones.length };
 
   // 1. Reglas fijas, antes de la IA.
@@ -122,7 +137,17 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // 2. Clasificación.
+  // 2. Clasificación. Los topes globales de gasto se cuentan recién acá: solo
+  // los pedidos que de verdad llaman a la IA consumen cupo.
+  const [cupoHora, cupoDia] = await Promise.all([
+    rateLimitOk(ip, SLUG_GLOBAL, "orientacion-hora"),
+    rateLimitOk(ip, SLUG_GLOBAL, "orientacion-dia"),
+  ]);
+  if (!cupoHora || !cupoDia) {
+    console.error(`[orientacion] tope global de ${cupoDia ? "la hora" : "el día"} alcanzado`);
+    return NextResponse.json({ error: ERROR_CUPO_GLOBAL }, { status: 429 });
+  }
+
   let clasificacion: Clasificacion | null;
   try {
     clasificacion = await clasificarRelato({

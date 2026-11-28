@@ -38,7 +38,8 @@ export function engagementEmailsHabilitados(): boolean {
  * Landing de orientación con IA para pacientes (`/orientacion`): el paciente
  * cuenta qué le pasa y se le sugiere especialidad + médicos del directorio
  * (ver `src/lib/orientacion/`). Variable: ORIENTACION_IA_HABILITADA=true.
- * Además necesita ANTHROPIC_API_KEY (y Turnstile en producción).
+ * Además necesita ANTHROPIC_API_KEY_ORIENTACION -- key propia, separada de
+ * ANTHROPIC_API_KEY -- (y Turnstile en producción).
  *
  * Apagada: la página y su API devuelven 404.
  */

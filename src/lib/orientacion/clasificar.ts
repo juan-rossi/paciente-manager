@@ -80,18 +80,33 @@ export async function clasificarRelato(input: {
   paraQuien: ParaQuien;
   aclaraciones: Aclaracion[];
 }): Promise<Clasificacion | null> {
-  // Se crea por pedido: el constructor falla sin ANTHROPIC_API_KEY, y a nivel
-  // de módulo eso rompería el build en entornos sin la variable.
-  const client = new Anthropic();
+  // Key propia (no la ANTHROPIC_API_KEY general que usa `/api/ia/resumir`):
+  // así el gasto de esta landing pública queda aislado y con su propio límite
+  // de gasto en Anthropic. Sin fallback a la general a propósito: si falta,
+  // falla (la ruta responde 502 y lo loguea) en vez de gastar de la otra.
+  // Se crea por pedido: a nivel de módulo rompería el build sin la variable.
+  const apiKey = process.env.ANTHROPIC_API_KEY_ORIENTACION;
+  if (!apiKey) throw new Error("Falta ANTHROPIC_API_KEY_ORIENTACION");
+  const client = new Anthropic({ apiKey });
   const message = await client.messages.parse({
     model: MODELO_ORIENTACION,
-    max_tokens: 2048,
+    // La salida es un JSON chico (enums + dos frases cortas, ~150 tokens),
+    // pero Haiku 5.5 piensa por defecto (aun con effort "low") y ese thinking
+    // cuenta contra este techo. 1024 deja margen y acota el costo si el modelo
+    // se desvía; si se corta, cae a generalista y queda en el log (abajo).
+    max_tokens: 1024,
     output_config: { effort: "low", format: zodOutputFormat(clasificacionSchema) },
     system: SYSTEM_PROMPT,
     messages: [{ role: "user", content: armarMensaje(input) }],
   });
 
-  if (message.stop_reason === "refusal" || message.stop_reason === "max_tokens") return null;
+  if (message.stop_reason === "max_tokens") {
+    // Si aparece seguido, subir max_tokens: el paciente está recibiendo un
+    // generalista en vez de la especialidad que correspondía.
+    console.warn("[orientacion] respuesta cortada por max_tokens", message.usage.output_tokens);
+    return null;
+  }
+  if (message.stop_reason === "refusal") return null;
   const resultado = message.parsed_output;
   if (!resultado) return null;
 

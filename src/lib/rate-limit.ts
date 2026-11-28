@@ -22,7 +22,9 @@ type Ruta =
   | "soporte-mensaje"
   | "invitar"
   | "cambio-email"
-  | "orientacion";
+  | "orientacion"
+  | "orientacion-hora"
+  | "orientacion-dia";
 
 // `porIp` frena a una sola fuente que ataque a cualquier médico; `porSlug`
 // protege a UN médico puntual de que le llenen la agenda aunque el
@@ -63,15 +65,25 @@ const LIMITES: Record<Ruta, { porIp: number; porSlug: number; ventanaMinutos: nu
   // Cambio del email propio: "ip" y "slug" son el usuario. Cada pedido manda
   // dos mails (al email nuevo y al anterior).
   "cambio-email": { porIp: 5, porSlug: 5, ventanaMinutos: 60 },
-  // Landing de orientación con IA (`/api/orientacion`): cada paso es una
-  // llamada paga a Anthropic. Un paciente real hace 1–3 pasos; 15 por hora
-  // deja margen para reintentar. El `slug` es fijo: el tope global acota el
-  // gasto aunque se roten IPs (subirlo cuando el tráfico pago lo pida).
-  orientacion: { porIp: 15, porSlug: 3000, ventanaMinutos: 60 },
+  // Landing de orientación con IA (`/api/orientacion`): cada paso puede ser
+  // una llamada paga a Anthropic. Un paciente real hace 1–3 pasos; 15 por
+  // hora deja margen para reintentar. El `slug` es el id de la sesión
+  // (`orientacion/sesion.ts`): un captcha resuelto da para una consulta
+  // (relato + 2 repreguntas + seguir tras la pantalla de urgencia, con margen
+  // para reintentos), no para reenviar la misma sesión sin fin. Se cuenta
+  // DESPUÉS de verificar el captcha.
+  orientacion: { porIp: 15, porSlug: 6, ventanaMinutos: 60 },
+  // Topes globales del gasto en Anthropic (slug fijo, `porIp` sin tope): se
+  // cuentan solo justo antes de llamar a la IA, así pedidos basura sin
+  // captcha no agotan el cupo de los pacientes reales. El de la hora frena
+  // una ráfaga; el del día es el techo de costo (subirlos cuando el tráfico
+  // pago lo pida). El techo duro es el límite de gasto de la API key.
+  "orientacion-hora": { porIp: Number.POSITIVE_INFINITY, porSlug: 3000, ventanaMinutos: 60 },
+  "orientacion-dia": { porIp: Number.POSITIVE_INFINITY, porSlug: 5000, ventanaMinutos: 24 * 60 },
 };
 
-// La ventana más larga de LIMITES es de 60 minutos: lo anterior a un día no
-// se usa para nada. Se borra "de paso" (no hay cron), en ~1 de cada 100
+// La ventana más larga de LIMITES es de un día ("orientacion-dia"): lo
+// anterior a eso no se usa para nada. Se borra "de paso" (no hay cron), en ~1 de cada 100
 // chequeos y de a lotes acotados para no demorar ese pedido.
 const PROBABILIDAD_LIMPIEZA = 0.01;
 const LOTE_LIMPIEZA = 5000;

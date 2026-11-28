@@ -92,6 +92,11 @@ export function OrientacionFlujo() {
   }
 
   function empezarDeNuevo() {
+    // Cada consulta nueva vuelve a pasar el captcha: la sesión tiene un tope
+    // de pasos pensado para UNA consulta (ver `orientacion/sesion.ts`).
+    setSesion(null);
+    setTurnstileToken("");
+    setTurnstileKey((k) => k + 1);
     setPaso({ tipo: "formulario" });
     setRelato("");
     setAclaraciones([]);
