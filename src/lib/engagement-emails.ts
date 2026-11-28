@@ -19,6 +19,7 @@ export type ContextoMail = {
   urlBaja: string;
   // Solo para el mail FUNDADOR (ver `remitenteFundador`).
   fundadorNombre?: string;
+  fundadorCargo?: string;
 };
 
 type Contenido = {
@@ -28,6 +29,7 @@ type Contenido = {
   cta?: { label: string; path: string };
   // Mail "personal": sin logo ni botón, parece escrito a mano.
   personal?: boolean;
+  // Puede tener varias líneas (nombre y cargo).
   firma?: string;
 };
 
@@ -75,15 +77,16 @@ function contenido(tipo: MailEngagementTipo, d: DatosMailEngagement, ctx: Contex
       };
     case "FUNDADOR": {
       const fundador = ctx.fundadorNombre ?? "";
+      const cargo = ctx.fundadorCargo;
       return {
         subject: "¿Te ayudo a arrancar con Semio360?",
         personal: true,
         parrafos: [
-          `Soy ${fundador}, uno de los creadores de Semio360. Vi que te registraste hace unos días y quería preguntarte cómo te está yendo.`,
+          `Soy ${fundador}, ${cargo ? `${cargo} y ` : ""}uno de los creadores de Semio360. Vi que te registraste hace unos días y quería preguntarte cómo te está yendo.`,
           "¿Hay algo que te frene para empezar a usarlo? Puede ser que falte alguna función, que algo no se entienda o simplemente que no tuviste tiempo. Cualquier respuesta me sirve.",
           "Respondé este mail y lo leo yo.",
         ],
-        firma: fundador,
+        firma: cargo ? `${fundador}\n${cargo} · Semio360` : fundador,
       };
     }
     case "PRIMER_TURNO":
@@ -184,7 +187,7 @@ export function mailEngagement(
   <div style="max-width:560px;font-family:${FUENTE};font-size:15px;line-height:1.6;color:#18181b;">
     <p style="margin:0 0 16px;">${escapeHtml(saludo)}:</p>
     ${c.parrafos.map((p) => `<p style="margin:0 0 16px;">${escapeHtml(p)}</p>`).join("\n    ")}
-    <p style="margin:0;">${escapeHtml(firma)}</p>
+    <p style="margin:0;">${firma.split("\n").map(escapeHtml).join("<br>")}</p>
     ${pie}
   </div>
 </body>

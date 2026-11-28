@@ -100,7 +100,10 @@ export async function getResumenEngagement(ahora: Date = new Date()): Promise<Re
     config: {
       enviando: engagementEmailsHabilitados(),
       desde: fechaCorteEngagement(),
-      fundador: remitenteFundador()?.nombre ?? null,
+      fundador: (() => {
+        const f = remitenteFundador();
+        return f ? (f.cargo ? `${f.nombre} (${f.cargo})` : f.nombre) : null;
+      })(),
     },
     cohortes: cohortes.reverse(),
     mails: MAIL_ENGAGEMENT_TIPOS.map((tipo) => ({

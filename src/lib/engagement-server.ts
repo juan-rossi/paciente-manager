@@ -14,13 +14,17 @@ const PAUSA_ENTRE_ENVIOS_MS = 600;
 // El último aviso (`TRIAL_VENCIDO`) sale hasta 10 días después del fin.
 const DIAS_DESPUES_DEL_FIN = 11;
 
-// Remitente "personal" para el mail del fundador. Si falta alguna variable,
-// ese mail se saltea (la secuencia sigue con el resto).
-export function remitenteFundador(): { nombre: string; from: string; replyTo: string } | null {
+// Remitente "personal" para el mail del fundador. Si falta nombre, from o
+// reply-to, ese mail se saltea (la secuencia sigue con el resto). El cargo
+// (EMAIL_FUNDADOR_CARGO, ej. "CTO") es opcional: va en la presentación y la firma.
+// El from tiene que ser del dominio verificado en Resend (mail.semio360.com);
+// el reply-to es la casilla real donde llegan las respuestas.
+export function remitenteFundador(): { nombre: string; cargo?: string; from: string; replyTo: string } | null {
   const nombre = process.env.EMAIL_FUNDADOR_NOMBRE?.trim();
+  const cargo = process.env.EMAIL_FUNDADOR_CARGO?.trim() || undefined;
   const from = process.env.EMAIL_FUNDADOR_FROM?.trim();
   const replyTo = process.env.EMAIL_FUNDADOR_REPLY_TO?.trim();
-  return nombre && from && replyTo ? { nombre, from, replyTo } : null;
+  return nombre && from && replyTo ? { nombre, cargo, from, replyTo } : null;
 }
 
 // Fecha de corte (ENGAGEMENT_EMAILS_DESDE): solo médicos registrados desde ahí.
@@ -151,6 +155,7 @@ export async function correrEngagement(baseUrl: string, ahora: Date = new Date()
         baseUrl,
         urlBaja: urlPaginaBaja(baseUrl, doc.id),
         fundadorNombre: fundador?.nombre,
+        fundadorCargo: fundador?.cargo,
       });
       await sendEmail({
         to: doc.email,

@@ -34,6 +34,7 @@ export async function GET(request: NextRequest) {
       baseUrl: request.nextUrl.origin,
       urlBaja: `${request.nextUrl.origin}/mails/baja`,
       fundadorNombre: remitenteFundador()?.nombre ?? "[EMAIL_FUNDADOR_NOMBRE]",
+      fundadorCargo: remitenteFundador()?.cargo,
     },
     ahora
   );
