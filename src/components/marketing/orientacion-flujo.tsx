@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, HeartHandshake, Loader2, Phone, RotateCcw, ShieldCheck, Sparkles, Stethoscope } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -32,7 +32,10 @@ const PARA_QUIEN: { value: ParaQuien; label: string }[] = [
 
 const MAX_RELATO = 2000;
 
-export function OrientacionFlujo() {
+// `presentacion`: título, sellos y "cómo funciona" de la página. Solo se
+// muestra junto al formulario (a la izquierda en escritorio, arriba en el
+// celular); en la repregunta, la urgencia y el resultado ese paso ocupa todo.
+export function OrientacionFlujo({ presentacion }: { presentacion?: ReactNode }) {
   const [paso, setPaso] = useState<Paso>({ tipo: "formulario" });
   const [relato, setRelato] = useState("");
   const [paraQuien, setParaQuien] = useState<ParaQuien>("adulto");
@@ -108,123 +111,133 @@ export function OrientacionFlujo() {
   const necesitaCaptcha = !sesion && !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const puedeEnviar = relatoValido && consentimiento && (!necesitaCaptcha || !!turnstileToken) && !cargando;
 
+  const alerta = error && (
+    <p role="alert" className="mx-auto mb-4 w-full max-w-2xl rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+      {error}
+    </p>
+  );
+
   return (
     <div ref={arriba} className="scroll-mt-24">
-      {error && (
-        <p role="alert" className="mx-auto mb-4 max-w-2xl rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {paso.tipo !== "formulario" && alerta}
 
       {paso.tipo === "formulario" && (
-        <form
-          className="mx-auto flex max-w-2xl flex-col gap-6 rounded-2xl border border-border/60 bg-card p-5 shadow-lg shadow-primary/10 sm:p-7"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (puedeEnviar) enviar({ aclaraciones: [] });
-          }}
-        >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="orientacion-relato" className="text-base font-semibold">
-              ¿Qué te pasa?
-            </Label>
-            <Textarea
-              id="orientacion-relato"
-              value={relato}
-              onChange={(e) => setRelato(e.target.value.slice(0, MAX_RELATO))}
-              placeholder="Ej.: hace dos semanas me duele la rodilla derecha cuando subo escaleras, y a la noche se me hincha."
-              rows={5}
-              className="min-h-32 resize-y text-base"
-              required
-            />
-            <p className="text-xs text-muted-foreground">
-              Contá con tus palabras qué sentís, desde cuándo y qué lo empeora o lo mejora.
-            </p>
-          </div>
-
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-semibold">¿Para quién es la consulta?</legend>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {PARA_QUIEN.map((opcion) => (
-                <label
-                  key={opcion.value}
-                  className={cn(
-                    "flex cursor-pointer items-center justify-center rounded-xl border px-3 py-2.5 text-center text-sm font-medium transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
-                    paraQuien === opcion.value
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border/70 hover:border-primary/40"
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="paraQuien"
-                    value={opcion.value}
-                    checked={paraQuien === opcion.value}
-                    onChange={() => setParaQuien(opcion.value)}
-                    className="sr-only"
-                  />
-                  {opcion.label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="orientacion-ciudad" className="text-sm font-semibold">
-              ¿Dónde te queda cómodo atenderte? <span className="font-normal text-muted-foreground">(opcional)</span>
-            </Label>
-            <CiudadAutocomplete
-              id="orientacion-ciudad"
-              value={ciudadTexto}
-              onChangeText={(text) => {
-                setCiudadTexto(text);
-                setCiudad(null);
+        // Escritorio: presentación a la izquierda y formulario a la derecha,
+        // para que el botón quede arriba del pliegue. Celular: apilados.
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,37.5rem)] lg:items-start lg:gap-14">
+          {presentacion}
+          <div className="flex min-w-0 flex-col">
+            {alerta}
+            <form
+              className="mx-auto flex w-full max-w-2xl flex-col gap-5 rounded-2xl border border-border/60 bg-card p-5 shadow-lg shadow-primary/10 sm:p-7 lg:max-w-none"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (puedeEnviar) enviar({ aclaraciones: [] });
               }}
-              onSelect={(r: CiudadResult) => {
-                setCiudadTexto(r.ciudad);
-                setCiudad({ nombre: r.ciudad, lat: r.latitud, lng: r.longitud });
-              }}
-              onClear={() => {
-                setCiudadTexto("");
-                setCiudad(null);
-              }}
-              className="h-11"
-            />
+            >
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="orientacion-relato" className="text-base font-semibold">
+                  ¿Qué te pasa?
+                </Label>
+                <Textarea
+                  id="orientacion-relato"
+                  value={relato}
+                  onChange={(e) => setRelato(e.target.value.slice(0, MAX_RELATO))}
+                  placeholder="Ej.: hace dos semanas me duele la rodilla derecha cuando subo escaleras, y a la noche se me hincha."
+                  rows={5}
+                  className="min-h-32 resize-y text-base"
+                  required
+                />
+                <p className="text-xs text-muted-foreground">
+                  Contá con tus palabras qué sentís, desde cuándo y qué lo empeora o lo mejora.
+                </p>
+              </div>
+
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 text-sm font-semibold">¿Para quién es la consulta?</legend>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {PARA_QUIEN.map((opcion) => (
+                    <label
+                      key={opcion.value}
+                      className={cn(
+                        "flex cursor-pointer items-center justify-center rounded-xl border px-3 py-2.5 text-center text-sm font-medium transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
+                        paraQuien === opcion.value
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border/70 hover:border-primary/40"
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="paraQuien"
+                        value={opcion.value}
+                        checked={paraQuien === opcion.value}
+                        onChange={() => setParaQuien(opcion.value)}
+                        className="sr-only"
+                      />
+                      {opcion.label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="orientacion-ciudad" className="text-sm font-semibold">
+                  ¿Dónde te queda cómodo atenderte? <span className="font-normal text-muted-foreground">(opcional)</span>
+                </Label>
+                <CiudadAutocomplete
+                  id="orientacion-ciudad"
+                  value={ciudadTexto}
+                  onChangeText={(text) => {
+                    setCiudadTexto(text);
+                    setCiudad(null);
+                  }}
+                  onSelect={(r: CiudadResult) => {
+                    setCiudadTexto(r.ciudad);
+                    setCiudad({ nombre: r.ciudad, lat: r.latitud, lng: r.longitud });
+                  }}
+                  onClear={() => {
+                    setCiudadTexto("");
+                    setCiudad(null);
+                  }}
+                  className="h-11"
+                />
+              </div>
+
+              <div className="flex items-start gap-2.5 rounded-xl border bg-muted/30 p-3.5">
+                <Checkbox
+                  id="orientacion-consentimiento"
+                  checked={consentimiento}
+                  onCheckedChange={(checked) => setConsentimiento(checked === true)}
+                  className="mt-0.5"
+                />
+                <Label htmlFor="orientacion-consentimiento" className="block text-xs leading-relaxed font-normal text-muted-foreground">
+                  Acepto que lo que escribo se procese con un servicio de inteligencia artificial (Anthropic) solo para orientarme.
+                  Semio360 no lo guarda ni lo asocia a mi identidad. Entiendo que esto es una orientación y{" "}
+                  <strong className="font-semibold text-foreground">no reemplaza una consulta médica ni es un diagnóstico</strong>.
+                </Label>
+              </div>
+
+              {necesitaCaptcha && <TurnstileWidget key={turnstileKey} onToken={setTurnstileToken} />}
+
+              <Button type="submit" size="lg" disabled={!puedeEnviar} className="h-12 text-base">
+                {cargando ? (
+                  <>
+                    <Loader2 className="animate-spin" /> Analizando lo que nos contaste…
+                  </>
+                ) : (
+                  <>
+                    Ver a quién consultar <ArrowRight data-icon="inline-end" />
+                  </>
+                )}
+              </Button>
+
+              <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
+                Si es una emergencia, no esperes: llamá al 107 o al 911, o andá a la guardia más cercana.
+              </p>
+            </form>
           </div>
-
-          <div className="flex items-start gap-2.5 rounded-xl border bg-muted/30 p-3.5">
-            <Checkbox
-              id="orientacion-consentimiento"
-              checked={consentimiento}
-              onCheckedChange={(checked) => setConsentimiento(checked === true)}
-              className="mt-0.5"
-            />
-            <Label htmlFor="orientacion-consentimiento" className="block text-xs leading-relaxed font-normal text-muted-foreground">
-              Acepto que lo que escribo se procese con un servicio de inteligencia artificial (Anthropic) solo para orientarme.
-              Semio360 no lo guarda ni lo asocia a mi identidad. Entiendo que esto es una orientación y{" "}
-              <strong className="font-semibold text-foreground">no reemplaza una consulta médica ni es un diagnóstico</strong>.
-            </Label>
-          </div>
-
-          {necesitaCaptcha && <TurnstileWidget key={turnstileKey} onToken={setTurnstileToken} />}
-
-          <Button type="submit" size="lg" disabled={!puedeEnviar} className="h-12 text-base">
-            {cargando ? (
-              <>
-                <Loader2 className="animate-spin" /> Analizando lo que nos contaste…
-              </>
-            ) : (
-              <>
-                Ver a quién consultar <ArrowRight data-icon="inline-end" />
-              </>
-            )}
-          </Button>
-
-          <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
-            Si es una emergencia, no esperes: llamá al 107 o al 911, o andá a la guardia más cercana.
-          </p>
-        </form>
+        </div>
       )}
 
       {paso.tipo === "pregunta" && (
