@@ -404,9 +404,12 @@ function PantallaResultado({
             consultá con un médico clínico.
           </p>
         ) : (
-          <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="flex flex-wrap justify-center gap-5">
             {resultado.doctores.map((doctor) => (
-              <li key={doctor.id} className="flex min-w-0">
+              <li
+                key={doctor.id}
+                className="flex w-full min-w-0 sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)]"
+              >
                 <DoctorCard doctor={doctor} />
               </li>
             ))}
