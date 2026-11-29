@@ -24,7 +24,8 @@ type Ruta =
   | "cambio-email"
   | "orientacion"
   | "orientacion-hora"
-  | "orientacion-dia";
+  | "orientacion-dia"
+  | "metricas-busqueda";
 
 // `porIp` frena a una sola fuente que ataque a cualquier médico; `porSlug`
 // protege a UN médico puntual de que le llenen la agenda aunque el
@@ -80,6 +81,11 @@ const LIMITES: Record<Ruta, { porIp: number; porSlug: number; ventanaMinutos: nu
   // pago lo pida). El techo duro es el límite de gasto de la API key.
   "orientacion-hora": { porIp: Number.POSITIVE_INFINITY, porSlug: 3000, ventanaMinutos: 60 },
   "orientacion-dia": { porIp: Number.POSITIVE_INFINITY, porSlug: 5000, ventanaMinutos: 24 * 60 },
+  // Impresiones y visitas que manda el navegador desde el directorio y la
+  // orientación (`/api/metricas-busqueda`): un visitante real manda unos pocos
+  // por página; el tope solo frena que alguien infle las métricas de un médico
+  // a mano. `slug` fijo, sin tope propio.
+  "metricas-busqueda": { porIp: 120, porSlug: Number.POSITIVE_INFINITY, ventanaMinutos: 15 },
 };
 
 // La ventana más larga de LIMITES es de un día ("orientacion-dia"): lo

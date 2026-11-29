@@ -11,6 +11,8 @@ import {
   opcionesCookieTurno,
 } from "@/lib/turno-cancelacion-publica";
 import { conAgendaDelMedico } from "@/lib/agenda-lock";
+import { esOrigenBusqueda } from "@/lib/metricas-busqueda-origen";
+import { registrarMetricaBusqueda } from "@/lib/metricas-busqueda";
 
 type RouteParams = { params: Promise<{ slug: string }> };
 
@@ -36,6 +38,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   // turno en el schema compartido, se lee aparte.
   const consentimientoRemoto =
     body && typeof body === "object" && (body as Record<string, unknown>).consentimientoRemoto === true;
+  // Tampoco es un dato del turno: de qué búsqueda pública llegó el paciente
+  // al perfil (para las métricas del médico en /admin).
+  const origenBusqueda =
+    body && typeof body === "object" ? (body as Record<string, unknown>).origenBusqueda : undefined;
   const parsed = reservaPublicaInputSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -176,6 +182,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ error: resultado.error }, { status: 409 });
   }
   const { turno } = resultado;
+
+  if (esOrigenBusqueda(origenBusqueda)) {
+    await registrarMetricaBusqueda([doctor.id], origenBusqueda, "reservas");
+  }
 
   const res = NextResponse.json(
     { ok: true, inicio: turno.inicio.toISOString(), fin: turno.fin.toISOString() },

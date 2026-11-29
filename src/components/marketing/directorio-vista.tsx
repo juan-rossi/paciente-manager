@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SectionHeading } from "@/components/marketing/section-heading";
 import { DirectorioFiltros } from "@/components/marketing/directorio-filtros";
 import { DoctorCard } from "@/components/marketing/doctor-card";
+import { RastreoBusqueda } from "@/components/marketing/rastreo-busqueda";
 import type { DoctorPublico } from "@/lib/directorio";
 import { ESPECIALIDAD_LABELS, especialidadPath, type Especialidad } from "@/lib/especialidad";
 import { cn } from "@/lib/utils";
@@ -56,13 +57,15 @@ export function DirectorioVista({ kicker, titulo, descripcion, doctores, especia
             // `grid-cols-1` (minmax(0, 1fr)) y `min-w-0`, no el track implícito:
             // un nombre largo sin cortes estiraba la columna más allá del
             // viewport en mobile y con ella toda la página.
-            <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {doctores.map((doctor) => (
-                <li key={doctor.id} className="flex min-w-0">
-                  <DoctorCard doctor={doctor} />
-                </li>
-              ))}
-            </ul>
+            <RastreoBusqueda origen="directorio" clave={doctores.map((d) => d.id).join(",")}>
+              <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {doctores.map((doctor) => (
+                  <li key={doctor.id} className="flex min-w-0">
+                    <DoctorCard doctor={doctor} />
+                  </li>
+                ))}
+              </ul>
+            </RastreoBusqueda>
           )}
         </div>
       </section>

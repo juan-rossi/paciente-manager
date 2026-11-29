@@ -20,6 +20,7 @@ import { formatDateParamBA, formatHoraBA, TIME_ZONE } from "@/lib/timezone";
 import { CANCELACION_ANTELACION_MINUTOS, puedeCancelarOnline } from "@/lib/turno-cancelacion-reglas";
 import { filterTelefono } from "@/lib/utils";
 import { DNI_ERROR_MESSAGE, DNI_REGEX } from "@/lib/dni";
+import { leerOrigenBusqueda } from "@/lib/metricas-busqueda-origen";
 import { TurnstileWidget } from "./turnstile-widget";
 
 type HorarioDisponible = { inicio: string; lugarId: string | null };
@@ -257,6 +258,9 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
           obraSocial: obraSocial || undefined,
           turnstileToken,
           consentimientoRemoto: lugarElegido?.tipo === "VIRTUAL" ? consentimientoRemoto : undefined,
+          // Si llegó al perfil desde el directorio o la orientación, para
+          // las métricas del médico (ver `RastreoBusqueda`).
+          origenBusqueda: leerOrigenBusqueda(slug) ?? undefined,
         }),
       });
       const data = await response.json().catch(() => null);

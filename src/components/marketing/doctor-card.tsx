@@ -57,7 +57,11 @@ export function DoctorCard({ doctor }: { doctor: DoctorPublico }) {
   // vez de envolver todo en un <Link>), porque la de un destacado tiene un
   // segundo link adentro ("Reservar turno") y no se pueden anidar <a>.
   return (
-    <div className="group relative flex w-full flex-col gap-3.5 rounded-2xl border border-border/60 bg-card p-6 transition-shadow hover:shadow-lg hover:shadow-primary/5 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring">
+    // `data-doctor-*`: los usa `RastreoBusqueda` para medir impresiones y visitas.
+    <div
+      data-doctor-id={doctor.id}
+      data-doctor-slug={doctor.publicSlug ?? undefined}
+      className="group relative flex w-full flex-col gap-3.5 rounded-2xl border border-border/60 bg-card p-6 transition-shadow hover:shadow-lg hover:shadow-primary/5 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring">
       {/* El destacado se marca con un sello discreto en la esquina, no con
           otro fondo/borde: la diferencia real está en el pie (próximo turno
           y botón de reserva). */}

@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CiudadAutocomplete, type CiudadResult } from "@/components/marketing/ciudad-autocomplete";
 import { DoctorCard } from "@/components/marketing/doctor-card";
+import { RastreoBusqueda } from "@/components/marketing/rastreo-busqueda";
 import { TurnstileWidget } from "@/components/marketing/turnstile-widget";
 import { ESPECIALIDAD_LABELS, especialidadPath } from "@/lib/especialidad";
 import type { RespuestaOrientacion } from "@/lib/orientacion/tipos";
@@ -422,16 +423,18 @@ function PantallaResultado({
             consultá con un médico clínico.
           </p>
         ) : (
-          <ul className="flex flex-wrap justify-center gap-5">
-            {resultado.doctores.map((doctor) => (
-              <li
-                key={doctor.id}
-                className="flex w-full min-w-0 sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)]"
-              >
-                <DoctorCard doctor={doctor} />
-              </li>
-            ))}
-          </ul>
+          <RastreoBusqueda origen="orientacion" clave={resultado.doctores.map((d) => d.id).join(",")}>
+            <ul className="flex flex-wrap justify-center gap-5">
+              {resultado.doctores.map((doctor) => (
+                <li
+                  key={doctor.id}
+                  className="flex w-full min-w-0 sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)]"
+                >
+                  <DoctorCard doctor={doctor} />
+                </li>
+              ))}
+            </ul>
+          </RastreoBusqueda>
         )}
 
         <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">

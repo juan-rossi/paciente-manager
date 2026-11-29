@@ -26,6 +26,8 @@ import { SANCION_LABELS } from "@/lib/sanciones";
 import { ESPECIALIDAD_LABELS } from "@/lib/especialidad";
 import { PageEnter } from "@/components/page-transition";
 import { verificarAdminEnPagina } from "@/lib/admin-page";
+import { getMetricasBusquedaMedico } from "@/lib/metricas-busqueda";
+import { MetricasBusquedaCard } from "@/components/admin/metricas-busqueda-card";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +36,11 @@ type Props = { params: Promise<{ id: string }> };
 export default async function AdminMedicoDetallePage({ params }: Props) {
   await verificarAdminEnPagina();
   const { id } = await params;
-  const [medico, usoIA] = await Promise.all([getMedicoDetalle(id), getUsoIAMedico(id)]);
+  const [medico, usoIA, metricasBusqueda] = await Promise.all([
+    getMedicoDetalle(id),
+    getUsoIAMedico(id),
+    getMetricasBusquedaMedico(id),
+  ]);
   if (!medico) notFound();
 
   const urgente = medico.estado === "ACTIVO" && medico.diasParaVencer !== null && medico.diasParaVencer <= 7;
@@ -175,6 +181,8 @@ export default async function AdminMedicoDetallePage({ params }: Props) {
             </div>
           </CardContent>
         </Card>
+
+        <MetricasBusquedaCard metricas={metricasBusqueda} />
 
         {usoIA && (
           <Card>
