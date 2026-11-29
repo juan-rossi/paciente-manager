@@ -6,6 +6,7 @@ import { RastreoBusqueda } from "@/components/marketing/rastreo-busqueda";
 import type { DoctorPublico } from "@/lib/directorio";
 import { ESPECIALIDAD_LABELS, especialidadPath, type Especialidad } from "@/lib/especialidad";
 import { cn } from "@/lib/utils";
+import { orientacionIaHabilitada } from "@/lib/feature-flags";
 
 type Props = {
   kicker: string;
@@ -44,6 +45,17 @@ export function DirectorioVista({ kicker, titulo, descripcion, doctores, especia
           )}
           <SectionHeading as="h1" kicker={kicker} title={titulo} description={descripcion} />
           <DirectorioFiltros especialidadActual={especialidadActual} />
+          {/* Justo bajo el filtro de especialidad: es el momento en que el
+              paciente no sabe cuál elegir. En la página de una especialidad
+              ya eligió, así que ahí no va. */}
+          {!especialidadActual && orientacionIaHabilitada() && (
+            <p className="mt-3 text-center text-[13.5px] text-muted-foreground">
+              ¿No sabés qué especialidad elegir?{" "}
+              <Link href="/orientacion" className="font-semibold text-brand-secondary hover:underline">
+                Contanos qué te pasa
+              </Link>
+            </p>
+          )}
         </div>
       </section>
 

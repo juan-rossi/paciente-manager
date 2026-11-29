@@ -11,9 +11,10 @@ export const SITE_NAME = "Semio360";
 export const SITE_ALTERNATE_NAMES = ["Semio360", "semio360.com"];
 // Perfiles oficiales de la marca: van en `sameAs` del JSON-LD y en el footer.
 export const SITE_SOCIAL_PROFILES = [
-  { label: "Instagram", url: "https://www.instagram.com/semio360" },
-  { label: "LinkedIn", url: "https://www.linkedin.com/company/semio360" },
-];
+  { id: "instagram", label: "Instagram", url: "https://www.instagram.com/semio360" },
+  { id: "facebook", label: "Facebook", url: "https://www.facebook.com/profile.php?id=61596651265351" },
+  { id: "linkedin", label: "LinkedIn", url: "https://www.linkedin.com/company/semio360" },
+] as const;
 export const SITE_DESCRIPTION =
   "Software para profesionales de la salud: turnos, historia clínica electrónica y dictado de la consulta, conforme a la Ley 26.529.";
 
