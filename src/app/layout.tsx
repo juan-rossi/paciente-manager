@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter, Sora } from "next/font/google";
+import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { AuthSessionProvider } from "@/components/session-provider";
 import { esProduccion, getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
@@ -33,6 +34,16 @@ export const metadata: Metadata = {
     template: "%s · Semio360",
   },
   description: "Tu consultorio, en órbita. Turnos, historia clínica y evolución en un solo lugar.",
+  // PWA: en iOS, "Agregar a inicio" abre la app sin la barra de Safari.
+  appleWebApp: {
+    capable: true,
+    title: "Semio360",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1e3a8a",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -43,6 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="min-h-full flex flex-col">
         <AuthSessionProvider>{children}</AuthSessionProvider>
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

@@ -75,7 +75,12 @@ const nextConfig: NextConfig = {
   // No anunciar el framework (`X-Powered-By: Next.js`).
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // El service worker (public/sw.js) nunca se cachea: si no, un cambio
+      // tarda hasta 24 h en llegar a los navegadores que ya lo tienen.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
+    ];
   },
   // Gastos y Costos IA se mudaron adentro de Finanzas en el panel admin.
   async redirects() {

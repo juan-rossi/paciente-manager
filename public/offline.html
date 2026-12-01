@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1e3a8a" />
+    <meta name="robots" content="noindex" />
+    <title>Sin conexión · Semio360</title>
+    <!--
+      Página que muestra el service worker (public/sw.js) cuando no hay red.
+      Tiene que ser autocontenida: sin red no hay CSS, JS ni fuentes de la
+      app, así que todo va inline y el logo es el único asset precacheado.
+    -->
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --text: #0f172a;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --primary: #1e3a8a;
+        --primary-hover: #1e40af;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 16px;
+        padding-bottom: max(24px, env(safe-area-inset-bottom));
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
+      }
+      main {
+        width: 100%;
+        max-width: 400px;
+        padding: 40px 28px 32px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px rgb(15 23 42 / 0.06);
+        text-align: center;
+      }
+      .logo { width: 56px; height: 56px; display: block; margin: 0 auto 24px; }
+      .estado {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: #fef3c7;
+        color: #92400e;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .estado::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #f59e0b;
+      }
+      h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.3; letter-spacing: -0.01em; }
+      p { margin: 0 0 28px; color: var(--muted); font-size: 15px; line-height: 1.55; }
+      button {
+        width: 100%;
+        min-height: 44px;
+        padding: 0 20px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--primary);
+        color: #fff;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+        transition: background-color 150ms ease, transform 100ms ease;
+      }
+      @media (hover: hover) { button:hover { background: var(--primary-hover); } }
+      button:active { transform: scale(0.98); }
+      button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+      button[disabled] { opacity: 0.7; cursor: default; }
+      .nota { margin: 16px 0 0; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img class="logo" src="/icons/icon-192.png" alt="Semio360" width="56" height="56" />
+      <div class="estado" role="status">Sin conexión</div>
+      <h1>No hay conexión a internet</h1>
+      <p>Revisá tu wifi o tus datos móviles y volvé a intentar.</p>
+      <button id="reintentar" type="button">Reintentar</button>
+      <p class="nota">La página se recarga sola cuando vuelve la conexión.</p>
+    </main>
+    <script>
+      (function () {
+        var boton = document.getElementById("reintentar");
+        function recargar() {
+          boton.disabled = true;
+          boton.textContent = "Reintentando…";
+          location.reload();
+        }
+        boton.addEventListener("click", recargar);
+        window.addEventListener("online", recargar);
+      })();
+    </script>
+  </body>
+</html>
