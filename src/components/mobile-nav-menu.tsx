@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { NavLinks } from "@/components/nav-links";
 import { LogoutButton } from "@/components/logout-button";
+import { InstalarAppItem } from "@/components/instalar-app";
 import { cn } from "@/lib/utils";
 
 type NavLink = {
@@ -66,6 +67,7 @@ export function MobileNavMenu({ navLinks, extraLinks, userName }: Props) {
               className="flex w-full flex-col items-stretch gap-1 border-t border-border pt-1"
             />
           )}
+          <InstalarAppItem variant="mobile" onSelect={() => setOpen(false)} />
           <div className="mt-1 border-t border-border pt-2">
             <LogoutButton />
           </div>

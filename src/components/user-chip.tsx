@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ChevronDown, LayoutDashboard, Settings } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LogoutButton } from "@/components/logout-button";
+import { InstalarAppItem } from "@/components/instalar-app";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -86,6 +87,7 @@ export function UserChip({
             <div className="h-px bg-border" />
           </>
         )}
+        <InstalarAppItem variant="menu-item" onSelect={() => setOpen(false)} />
         <LogoutButton variant="menu-item" />
       </PopoverContent>
     </Popover>

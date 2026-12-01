@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+// Solo por su efecto: registra el listener de `beforeinstallprompt` apenas
+// carga la app (ver el comentario en ese archivo).
+import "@/lib/pwa-install";
 
 // Registra public/sw.js, que solo sirve la página "Sin conexión" cuando una
 // navegación falla por falta de red (no cachea nada de la app).
