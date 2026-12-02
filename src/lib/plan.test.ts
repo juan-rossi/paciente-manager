@@ -88,6 +88,11 @@ describe("estado de cuenta", () => {
   it("fechaVencimientoRelevante prioriza el plan pago sobre el trial", () => {
     expect(fechaVencimientoRelevante({ trialEndsAt: enDias(5), planEndsAt: enDias(90) })).toEqual(enDias(90));
     expect(fechaVencimientoRelevante({ trialEndsAt: enDias(5), planEndsAt: null })).toEqual(enDias(5));
+    expect(fechaVencimientoRelevante({ trialEndsAt: enDias(-30), planEndsAt: enDias(90) })).toEqual(enDias(90));
+  });
+
+  it("fechaVencimientoRelevante usa el trial si el plan pago ya venció y el trial sigue vigente", () => {
+    expect(fechaVencimientoRelevante({ trialEndsAt: enDias(5), planEndsAt: enDias(-10) })).toEqual(enDias(5));
   });
 
   it("diasParaFecha", () => {

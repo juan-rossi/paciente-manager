@@ -114,3 +114,23 @@ export async function getResumenEngagement(ahora: Date = new Date()): Promise<Re
     bajas,
   };
 }
+
+export type MailsEngagementMedico = {
+  recibeMails: boolean;
+  mails: { tipo: MailEngagementTipo; enviadoAt: Date }[];
+};
+
+// Mails de activación que se le mandaron a un médico, del más viejo al más
+// nuevo, para el detalle en /admin/medicos/[id]. Solo quedan registrados los
+// de esta secuencia (MailEngagement); los transaccionales no se guardan.
+export async function getMailsEngagementMedico(doctorId: string): Promise<MailsEngagementMedico | null> {
+  const doctor = await prisma.user.findUnique({
+    where: { id: doctorId },
+    select: {
+      recibeMailsEngagement: true,
+      mailsEngagement: { select: { tipo: true, enviadoAt: true }, orderBy: { enviadoAt: "asc" } },
+    },
+  });
+  if (!doctor) return null;
+  return { recibeMails: doctor.recibeMailsEngagement, mails: doctor.mailsEngagement };
+}

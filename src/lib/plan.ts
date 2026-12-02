@@ -199,9 +199,15 @@ export function esActivo(user: EstadoCuentaUser): boolean {
 // una suscripción paga cargada (`planEndsAt`), esa es la que importa
 // (reemplaza al trial, incluso si el trial en papel ya venció). Si todavía
 // no convirtió, es la fecha de fin de trial.
+// Si los dos existen gana el más tardío, que es el que de verdad corta el
+// acceso: con un plan pago ya vencido y el trial todavía vigente, el médico
+// sigue activo hasta el fin del trial (si no, figuraría "activo" con un
+// vencimiento en el pasado, y el dashboard y la lista lo contarían distinto).
 export function fechaVencimientoRelevante(user: EstadoCuentaUser): Date | null {
-  if (user.planEndsAt) return user.planEndsAt;
-  return user.trialEndsAt;
+  if (user.planEndsAt && user.trialEndsAt) {
+    return user.planEndsAt.getTime() >= user.trialEndsAt.getTime() ? user.planEndsAt : user.trialEndsAt;
+  }
+  return user.planEndsAt ?? user.trialEndsAt;
 }
 
 // Perfil "Destacado" en el Directorio de profesionales: solo Premium, y solo

@@ -28,6 +28,8 @@ import { PageEnter } from "@/components/page-transition";
 import { verificarAdminEnPagina } from "@/lib/admin-page";
 import { getMetricasBusquedaMedico } from "@/lib/metricas-busqueda";
 import { MetricasBusquedaCard } from "@/components/admin/metricas-busqueda-card";
+import { getMailsEngagementMedico } from "@/lib/admin-engagement";
+import { MAIL_ENGAGEMENT_LABELS } from "@/lib/engagement";
 
 export const dynamic = "force-dynamic";
 
@@ -36,10 +38,11 @@ type Props = { params: Promise<{ id: string }> };
 export default async function AdminMedicoDetallePage({ params }: Props) {
   await verificarAdminEnPagina();
   const { id } = await params;
-  const [medico, usoIA, metricasBusqueda] = await Promise.all([
+  const [medico, usoIA, metricasBusqueda, mailsEngagement] = await Promise.all([
     getMedicoDetalle(id),
     getUsoIAMedico(id),
     getMetricasBusquedaMedico(id),
+    getMailsEngagementMedico(id),
   ]);
   if (!medico) notFound();
 
@@ -276,9 +279,69 @@ export default async function AdminMedicoDetallePage({ params }: Props) {
             </CardContent>
           </Card>
         </div>
+
+        {mailsEngagement && (
+          <Card>
+            <CardContent className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="flex items-center gap-1.5 font-heading text-sm font-semibold">
+                  <Mail className="size-3.5 text-primary" />
+                  Mails de activación enviados
+                </h2>
+                <Link href="/admin/marketing/activacion" className="text-xs font-medium text-primary hover:underline">
+                  Ver secuencia
+                </Link>
+              </div>
+              {!mailsEngagement.recibeMails && (
+                <p className="text-xs text-muted-foreground">
+                  Se dio de baja de estos mails: no recibe más envíos de la secuencia.
+                </p>
+              )}
+              {mailsEngagement.mails.length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">Todavía no se le mandó ningún mail de activación.</p>
+              ) : (
+                <div className="mt-4 flex flex-col">
+                  {mailsEngagement.mails.map((mail, i) => (
+                    <div key={mail.tipo} className="relative flex gap-3 pb-5 last:pb-0">
+                      {i < mailsEngagement.mails.length - 1 && (
+                        <span className="absolute top-3.5 left-[5px] h-full w-px bg-border" />
+                      )}
+                      <span className="relative mt-1.5 size-2.5 shrink-0 rounded-full bg-primary" />
+                      <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                        <div>
+                          <div className="text-xs text-muted-foreground">{formatFechaHora(mail.enviadoAt)}</div>
+                          <div className="text-sm font-semibold">{MAIL_ENGAGEMENT_LABELS[mail.tipo]}</div>
+                        </div>
+                        <a
+                          href={`/api/admin/engagement/preview?tipo=${mail.tipo}&plan=${medico.tier}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs font-medium text-primary hover:underline"
+                        >
+                          Ver mail
+                        </a>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </PageEnter>
   );
+}
+
+function formatFechaHora(fecha: Date): string {
+  return fecha.toLocaleString("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function iniciales(nombreCompleto: string): string {

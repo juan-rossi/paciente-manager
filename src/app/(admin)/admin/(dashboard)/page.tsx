@@ -60,6 +60,7 @@ export default async function AdminDashboardPage() {
             value={String(data.porVencerEn7Dias.length)}
             sub="requieren contacto"
             tone="warning"
+            href="/admin/medicos?estado=ACTIVO&vencimiento=7"
           />
           <KpiCard
             icon={TrendingUp}
