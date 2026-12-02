@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { RED_SOCIAL_ICONS, WhatsappIcon } from "@/components/redes-sociales-icons";
 import { LUGAR_TIPO_ICON } from "@/components/lugar-tipo-icon";
 import { BiografiaPerfil } from "./biografia-perfil";
+import { FotoPerfil } from "./foto-perfil";
 
 // Piezas compartidas entre el perfil público del médico
 // (/directorio/[slug]) y la agenda de un lugar puntual
@@ -217,14 +218,9 @@ export function PerfilShell({
           <div className="flex items-center gap-4">
             <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-card bg-primary/10 font-heading text-2xl font-bold text-primary shadow-lg shadow-primary/20">
               {doctor.fotoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <FotoPerfil
                   src={doctor.fotoUrl}
                   alt={`Foto de ${nombreCompleto}${doctor.especialidad ? `, ${ESPECIALIDAD_LABELS[doctor.especialidad]}` : ""}`}
-                  width={80}
-                  height={80}
-                  decoding="async"
-                  className="size-full object-cover"
                 />
               ) : (
                 iniciales
