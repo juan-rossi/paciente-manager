@@ -198,18 +198,29 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // se cerró con "Cerrar sesión" (ver `SesionRevocada`), el JWT queda
       // invalidado -- devolver null hace que Auth.js borre la cookie. Los
       // JWT emitidos antes de existir el campo no lo traen y cuentan como 0.
+      //
+      // Solo se desloguea con una respuesta concluyente de la base. Si la
+      // consulta FALLA (corte de conexión, timeout, error de protocolo), el
+      // callback no puede tirar: Auth.js lo toma como sesión inválida, borra
+      // la cookie y el usuario termina en /login sin ningún aviso, en medio de
+      // lo que estuviera haciendo. Se conserva el token y se vuelve a
+      // verificar en el próximo request.
       if (typeof token.userId === "string") {
-        const [actual, revocada] = await Promise.all([
-          prisma.user.findUnique({
-            where: { id: token.userId },
-            select: { sessionVersion: true },
-          }),
-          typeof token.sid === "string"
-            ? prisma.sesionRevocada.findUnique({ where: { sid: token.sid }, select: { sid: true } })
-            : null,
-        ]);
-        if (!actual || actual.sessionVersion !== (token.sessionVersion ?? 0)) return null;
-        if (revocada) return null;
+        try {
+          const [actual, revocada] = await Promise.all([
+            prisma.user.findUnique({
+              where: { id: token.userId },
+              select: { sessionVersion: true },
+            }),
+            typeof token.sid === "string"
+              ? prisma.sesionRevocada.findUnique({ where: { sid: token.sid }, select: { sid: true } })
+              : null,
+          ]);
+          if (!actual || actual.sessionVersion !== (token.sessionVersion ?? 0)) return null;
+          if (revocada) return null;
+        } catch (error) {
+          console.error("[auth] No se pudo verificar la sesión; se conserva el token", error);
+        }
       }
       // JWT emitidos antes de existir `sid`: se les asigna uno en la próxima
       // renovación de la cookie, para que su logout también se pueda revocar.
@@ -221,7 +232,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // se entera de que el perfil se completó, generando un loop de
         // redirects entre /onboarding y /dashboard. `update()` (llamado
         // desde el cliente tras completar el perfil) dispara este trigger.
-        const dbUser = await prisma.user.findUnique({ where: { id: token.userId } });
+        // Mismo criterio que arriba: un error de base no cierra la sesión.
+        const dbUser = await prisma.user
+          .findUnique({ where: { id: token.userId } })
+          .catch((error) => {
+            console.error("[auth] No se pudo refrescar la sesión", error);
+            return null;
+          });
         if (dbUser) {
           token.role = dbUser.role as UserRole;
           token.perfilCompleto = dbUser.role !== "DOCTOR" || dbUser.nroMatricula.trim() !== "";
