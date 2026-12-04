@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { DateInput } from "./date-input";
 
 type FormSectionProps = {
-  title: string;
+  title: ReactNode;
   icon: ComponentType<LucideProps>;
   children: ReactNode;
   contentClassName?: string;

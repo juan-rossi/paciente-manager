@@ -57,7 +57,7 @@ type ItemBorrador = {
 const CLASE_ESTADO: Record<PresupuestoEstado, string> = {
   PENDIENTE: "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300",
   ACEPTADO: "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
-  RECHAZADO: "border-border bg-muted text-muted-foreground",
+  RECHAZADO: "border-red-500/40 bg-red-500/10 text-red-800 dark:text-red-300",
 };
 
 function parseMonto(texto: string): number | null {
@@ -246,47 +246,62 @@ export function Presupuestos({ patientId, initialPresupuestos, aranceles, datos 
                 ))}
               </ul>
               {p.nota && <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">{p.nota}</p>}
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  nativeButton={false}
-                  render={<Link href={`/patients/${patientId}/presupuestos/${p.id}/imprimir`} target="_blank" />}
-                >
-                  <Printer className="size-3.5" />
-                  Imprimir
-                </Button>
-                {p.estado !== "ACEPTADO" && (
+              <div className="mt-3 flex items-center gap-2 border-t pt-3">
+                {/* Aceptado / Rechazado juntos: el estado actual queda marcado con
+                    su color; tocar el marcado lo vuelve a Pendiente. */}
+                <div role="group" aria-label="Estado del presupuesto" className="flex gap-1.5">
                   <Button
                     variant="outline"
                     size="sm"
+                    aria-pressed={p.estado === "ACEPTADO"}
                     disabled={cambiandoId === p.id}
-                    onClick={() => cambiarEstado(p.id, "ACEPTADO")}
+                    className={cn(
+                      "hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-800 dark:hover:text-emerald-300",
+                      p.estado === "ACEPTADO" && CLASE_ESTADO.ACEPTADO
+                    )}
+                    onClick={() => cambiarEstado(p.id, p.estado === "ACEPTADO" ? "PENDIENTE" : "ACEPTADO")}
                   >
                     <Check className="size-3.5" />
                     Aceptado
                   </Button>
-                )}
-                {p.estado !== "RECHAZADO" && (
                   <Button
                     variant="outline"
                     size="sm"
+                    aria-pressed={p.estado === "RECHAZADO"}
                     disabled={cambiandoId === p.id}
-                    onClick={() => cambiarEstado(p.id, "RECHAZADO")}
+                    className={cn(
+                      "hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-800 dark:hover:text-red-300",
+                      p.estado === "RECHAZADO" && CLASE_ESTADO.RECHAZADO
+                    )}
+                    onClick={() => cambiarEstado(p.id, p.estado === "RECHAZADO" ? "PENDIENTE" : "RECHAZADO")}
                   >
                     <X className="size-3.5" />
                     Rechazado
                   </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="ml-auto text-muted-foreground hover:text-destructive"
-                  onClick={() => setEliminarId(p.id)}
-                  aria-label="Eliminar presupuesto"
-                >
-                  <Trash2 className="size-3.5" />
-                </Button>
+                </div>
+                <div className="ml-auto flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-muted-foreground"
+                    nativeButton={false}
+                    aria-label="Imprimir presupuesto"
+                    title="Imprimir"
+                    render={<Link href={`/patients/${patientId}/presupuestos/${p.id}/imprimir`} target="_blank" />}
+                  >
+                    <Printer className="size-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-muted-foreground hover:text-destructive"
+                    onClick={() => setEliminarId(p.id)}
+                    aria-label="Eliminar presupuesto"
+                    title="Eliminar"
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </div>
               </div>
             </li>
           ))}
@@ -302,7 +317,9 @@ export function Presupuestos({ patientId, initialPresupuestos, aranceles, datos 
       </div>
 
       <Dialog open={abierto} onOpenChange={(o) => !guardando && setAbierto(o)}>
-        <DialogContent className="sm:max-w-2xl">
+        {/* grid-cols-1 (minmax(0,1fr)): sin esto la columna implícita del grid
+            crece al ancho del texto sin cortar y el diálogo se sale de la pantalla. */}
+        <DialogContent className="grid-cols-1 sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Nuevo presupuesto</DialogTitle>
           </DialogHeader>
@@ -324,14 +341,15 @@ export function Presupuestos({ patientId, initialPresupuestos, aranceles, datos 
                 {items.map((item) => {
                   const montoInvalido = item.monto !== "" && parseMonto(item.monto) === null;
                   return (
-                    <li key={item.key} className="flex items-center gap-3 px-3 py-2">
-                      <div className="min-w-0 flex-1 text-sm">
-                        <p className="truncate">
+                    <li key={item.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+                      {/* En mobile la práctica ocupa su propia línea y el monto va abajo. */}
+                      <div className="w-full min-w-0 text-sm sm:w-auto sm:flex-1">
+                        <p className="line-clamp-2 sm:truncate">
                           <span className="font-mono text-xs">{item.codigo}</span> {item.descripcion}
                         </p>
                         <p className="text-xs text-muted-foreground">{describirUbicacion(item)}</p>
                       </div>
-                      <div className="relative w-32 shrink-0">
+                      <div className="relative min-w-0 flex-1 sm:w-32 sm:flex-none">
                         <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">
                           $
                         </span>

@@ -61,6 +61,13 @@ export function OdontogramaResumen({ patientId, ultima, anterior, totalVisitas }
   const datos = aplicarPracticas(ultima.datos, ultima.practicas);
   const resaltadas = anterior ? diffOdontograma(anterior.datos, datos) : undefined;
   const nota = ultima.nota.trim();
+  const meta = (
+    <>
+      Última visita: {ultima.tipo === "INICIAL" ? "inicial" : "control"} del{" "}
+      <span className="tabular-nums">{formatFechaCorta(ultima.fecha)}</span>
+      {totalVisitas > 1 && ` · ${totalVisitas} visitas`}
+    </>
+  );
 
   return (
     <FormSection
@@ -68,20 +75,21 @@ export function OdontogramaResumen({ patientId, ultima, anterior, totalVisitas }
       icon={Smile}
       contentClassName="bg-card p-0 sm:p-0 gap-0 sm:grid-cols-1 lg:grid-cols-1"
       headerExtra={
-        <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
-          <span className="text-xs font-normal text-muted-foreground">
-            Última visita: {ultima.tipo === "INICIAL" ? "inicial" : "control"} del{" "}
-            {formatFechaCorta(ultima.fecha)}
-            {totalVisitas > 1 && ` · ${totalVisitas} visitas`}
-          </span>
+        <span className="flex shrink-0 items-center gap-3">
+          {/* En mobile el dato de la visita baja al cuerpo, para que el encabezado no se parta. */}
+          <span className="hidden text-xs font-normal text-muted-foreground sm:inline">{meta}</span>
           <Button size="sm" nativeButton={false} render={<Link href={href} />}>
             <Pencil className="size-3.5" />
-            Abrir odontograma
+            <span className="sm:hidden">Abrir</span>
+            <span className="hidden sm:inline">Abrir odontograma</span>
           </Button>
         </span>
       }
     >
       <div className="flex flex-col">
+        <p className="border-b border-border/60 px-4 py-2 text-xs text-muted-foreground sm:hidden">
+          {meta}
+        </p>
         <div className="min-w-0 p-4 sm:p-5">
           <OdontogramaGrid datos={datos} resaltadas={resaltadas} />
           <Leyenda mostrarCambios={Boolean(resaltadas && resaltadas.size > 0)} />

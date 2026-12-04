@@ -30,6 +30,7 @@ import {
 import { DateInput } from "@/components/patient-form/date-input";
 import { formatFechaCorta } from "@/components/patient-form/utils";
 import { formatDateParamBA } from "@/lib/timezone";
+import { cn } from "@/lib/utils";
 
 export type ConsentimientoValue = {
   id: string;
@@ -342,11 +343,20 @@ export function ConsentimientoManager({
             <Plus className="size-4" />
             Nuevo consentimiento
           </Button>
-          <DialogContent className={conPlantillas ? "sm:max-w-2xl" : "sm:max-w-lg"}>
+          {/* Con plantillas largas (ej. Exodoncia) el formulario no entra en
+              pantalla: el diálogo se topea y el cuerpo scrollea entre el header
+              y el footer, que quedan fijos. */}
+          <DialogContent
+            className={cn(
+              "max-h-[calc(100dvh-2rem)] grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto]",
+              conPlantillas ? "sm:max-w-2xl" : "sm:max-w-lg"
+            )}
+          >
             <DialogHeader>
               <DialogTitle>Nuevo consentimiento informado</DialogTitle>
             </DialogHeader>
-            <div className="flex flex-col gap-3">
+            {/* -mx-4 px-4: el scroll llega al borde y no recorta los focus rings. */}
+            <div className="-mx-4 flex min-h-0 flex-col gap-3 overflow-y-auto px-4 py-1">
               {plantillas.length === 1 && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/60 px-3 py-2.5">
                   <p className="text-xs text-muted-foreground">

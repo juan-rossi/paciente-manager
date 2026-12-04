@@ -166,13 +166,20 @@ export function OdontogramaVisitas({
 
   return (
     <FormSection
-      title="Historial de prácticas realizadas"
+      title={
+        // En mobile, título corto para que el encabezado entre en una línea.
+        <>
+          <span className="sm:hidden">Prácticas realizadas</span>
+          <span className="hidden sm:inline">Historial de prácticas realizadas</span>
+        </>
+      }
       icon={History}
       contentClassName="bg-card sm:grid-cols-1 lg:grid-cols-1"
       headerExtra={
-        <span className="flex items-center gap-3">
+        <span className="flex shrink-0 items-center gap-3">
+          {/* En mobile se omite: las visitas se ven listadas justo abajo. */}
           {visitas.length > 0 && (
-            <span className="text-xs font-normal text-muted-foreground tabular-nums">
+            <span className="hidden text-xs font-normal text-muted-foreground tabular-nums sm:inline">
               {visitas.length} {visitas.length === 1 ? "visita" : "visitas"}
             </span>
           )}
@@ -183,7 +190,8 @@ export function OdontogramaVisitas({
             disabled={creando}
           >
             <Plus className="size-3.5" />
-            Agregar práctica
+            <span className="sm:hidden">Agregar</span>
+            <span className="hidden sm:inline">Agregar práctica</span>
           </Button>
         </span>
       }
