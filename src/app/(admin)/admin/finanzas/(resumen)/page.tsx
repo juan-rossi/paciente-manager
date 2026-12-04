@@ -34,7 +34,7 @@ export default async function AdminFinanzasPage({ searchParams }: { searchParams
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-heading text-xl font-semibold">Dashboard financiero</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Ingresos cobrados contra gastos y costos de IA</p>
+            <p className="mt-1 text-sm text-muted-foreground">Ingresos cobrados contra gastos, IA e infraestructura</p>
           </div>
           <SelectorMes
             mes={mes}
@@ -126,7 +126,8 @@ export default async function AdminFinanzasPage({ searchParams }: { searchParams
 
         <p className="text-xs text-muted-foreground">
           Ingresos = cobros aprobados por MercadoPago en el mes (suscripciones y pagos únicos, sin descontar
-          comisiones). Los costos de IA se convierten con la cotización cargada en Costos IA para cada mes. El MRR
+          comisiones). Los costos de IA e infraestructura (Neon; Vercel Hobby no tiene cargo) se convierten con la
+          cotización cargada en Costos IA para cada mes. El MRR
           usa precios de plan placeholder (<code>PLAN_PRICING</code> en <code>src/lib/plan.ts</code>).
         </p>
       </div>
@@ -143,6 +144,9 @@ function EstadoResultados({ meses, actual }: { meses: MesResultado[]; actual: st
   const celda = (i: number, extra?: string) =>
     cn("px-4 py-2.5 text-right tabular-nums whitespace-nowrap", i === ultimo && "bg-primary/5", extra);
   const costoIA = (m: MesResultado) => (m.costoIAArs === null ? `${formatUsd(m.costoIAUsd)} *` : resta(m.costoIAArs));
+  const infra = (m: MesResultado) =>
+    m.infraUsd === null ? "—" : m.infraArs === null ? `${formatUsd(m.infraUsd)} *` : resta(m.infraArs);
+  const sinCotizacion = meses.some((m) => m.costoIAArs === null || (m.infraUsd !== null && m.infraArs === null));
 
   return (
     <table className="w-full min-w-[640px] text-sm">
@@ -174,11 +178,23 @@ function EstadoResultados({ meses, actual }: { meses: MesResultado[]; actual: st
             </td>
           ))}
         </tr>
-        <tr className="border-b-2 border-foreground/70 text-muted-foreground">
+        <tr className="border-b border-border text-muted-foreground">
           <td className="py-2.5 pr-5 pl-9">Costos IA</td>
           {meses.map((m, i) => (
             <td key={m.mes} className={celda(i)}>
               {costoIA(m)}
+            </td>
+          ))}
+        </tr>
+        <tr className="border-b-2 border-foreground/70 text-muted-foreground">
+          <td className="py-2.5 pr-5 pl-9">
+            <Link href="/admin/finanzas/gastos#infraestructura" className="hover:text-foreground hover:underline">
+              Infraestructura
+            </Link>
+          </td>
+          {meses.map((m, i) => (
+            <td key={m.mes} className={celda(i)}>
+              {infra(m)}
             </td>
           ))}
         </tr>
@@ -202,11 +218,11 @@ function EstadoResultados({ meses, actual }: { meses: MesResultado[]; actual: st
           ))}
         </tr>
       </tbody>
-      {meses.some((m) => m.costoIAArs === null) && (
+      {sinCotizacion && (
         <tfoot>
           <tr>
             <td colSpan={meses.length + 1} className="border-t border-border px-5 py-2.5 text-xs text-muted-foreground">
-              * Sin cotización del dólar cargada: el costo de IA de ese mes no se resta del resultado.
+              * Sin cotización del dólar cargada: ese costo en USD no se resta del resultado.
             </td>
           </tr>
         </tfoot>
