@@ -80,19 +80,26 @@ describe("calcularUpgradePremium", () => {
 
 describe("estado de cuenta", () => {
   it("esActivo con trial o plan vigente", () => {
-    expect(esActivo({ trialEndsAt: enDias(1), planEndsAt: null })).toBe(true);
-    expect(esActivo({ trialEndsAt: enDias(-1), planEndsAt: enDias(1) })).toBe(true);
-    expect(esActivo({ trialEndsAt: enDias(-1), planEndsAt: enDias(-1) })).toBe(false);
+    expect(esActivo({ trialEndsAt: enDias(1), planEndsAt: null, bonificado: false })).toBe(true);
+    expect(esActivo({ trialEndsAt: enDias(-1), planEndsAt: enDias(1), bonificado: false })).toBe(true);
+    expect(esActivo({ trialEndsAt: enDias(-1), planEndsAt: enDias(-1), bonificado: false })).toBe(false);
   });
 
   it("fechaVencimientoRelevante prioriza el plan pago sobre el trial", () => {
-    expect(fechaVencimientoRelevante({ trialEndsAt: enDias(5), planEndsAt: enDias(90) })).toEqual(enDias(90));
-    expect(fechaVencimientoRelevante({ trialEndsAt: enDias(5), planEndsAt: null })).toEqual(enDias(5));
-    expect(fechaVencimientoRelevante({ trialEndsAt: enDias(-30), planEndsAt: enDias(90) })).toEqual(enDias(90));
+    expect(fechaVencimientoRelevante({ trialEndsAt: enDias(5), planEndsAt: enDias(90), bonificado: false })).toEqual(enDias(90));
+    expect(fechaVencimientoRelevante({ trialEndsAt: enDias(5), planEndsAt: null, bonificado: false })).toEqual(enDias(5));
+    expect(fechaVencimientoRelevante({ trialEndsAt: enDias(-30), planEndsAt: enDias(90), bonificado: false })).toEqual(enDias(90));
   });
 
   it("fechaVencimientoRelevante usa el trial si el plan pago ya venció y el trial sigue vigente", () => {
-    expect(fechaVencimientoRelevante({ trialEndsAt: enDias(5), planEndsAt: enDias(-10) })).toEqual(enDias(5));
+    expect(fechaVencimientoRelevante({ trialEndsAt: enDias(5), planEndsAt: enDias(-10), bonificado: false })).toEqual(enDias(5));
+  });
+
+  it("un bonificado está activo y no vence nunca, aunque el trial y el plan hayan vencido", () => {
+    const bonificado = { trialEndsAt: enDias(-30), planEndsAt: enDias(-10), bonificado: true };
+    expect(esActivo(bonificado)).toBe(true);
+    expect(fechaVencimientoRelevante(bonificado)).toBeNull();
+    expect(esActivo({ trialEndsAt: null, planEndsAt: null, bonificado: true })).toBe(true);
   });
 
   it("diasParaFecha", () => {

@@ -122,6 +122,7 @@ export default auth(async (request) => {
         activeDoctorId: true,
         trialEndsAt: true,
         planEndsAt: true,
+        bonificado: true,
         suspendidoAt: true,
         bajaAt: true,
       },
@@ -133,7 +134,7 @@ export default auth(async (request) => {
           : actor.activeDoctorId
             ? await prisma.user.findUnique({
                 where: { id: actor.activeDoctorId },
-                select: { trialEndsAt: true, planEndsAt: true, suspendidoAt: true, bajaAt: true },
+                select: { trialEndsAt: true, planEndsAt: true, bonificado: true, suspendidoAt: true, bajaAt: true },
               })
             : null;
       if (cuenta?.bajaAt && bajaGated) {

@@ -183,12 +183,17 @@ export function calcularUpgradePremium(
 type EstadoCuentaUser = {
   trialEndsAt: Date | null;
   planEndsAt: Date | null;
+  // Obligatorio a propósito: si un `select` se olvida de traerlo, TypeScript
+  // lo marca en vez de tratar en silencio al bonificado como uno más.
+  bonificado: boolean;
 };
 
-// "Activo" para el panel de owner/admin: trial vigente O suscripción paga
-// vigente. No hay toggle manual todavía (fase futura) -- se calcula solo
-// por fecha, en cada consulta, nunca se guarda en la fila del médico.
+// Cuenta activa (acceso a cargar/modificar datos, agenda pública, IA según
+// plan): bonificado (acceso sin vencimiento, marcado desde /admin), trial
+// vigente O suscripción paga vigente. Se calcula en cada consulta, nunca se
+// guarda en la fila del médico.
 export function esActivo(user: EstadoCuentaUser): boolean {
+  if (user.bonificado) return true;
   const ahora = Date.now();
   const trialVigente = Boolean(user.trialEndsAt && user.trialEndsAt.getTime() > ahora);
   const planVigente = Boolean(user.planEndsAt && user.planEndsAt.getTime() > ahora);
@@ -203,7 +208,9 @@ export function esActivo(user: EstadoCuentaUser): boolean {
 // acceso: con un plan pago ya vencido y el trial todavía vigente, el médico
 // sigue activo hasta el fin del trial (si no, figuraría "activo" con un
 // vencimiento en el pasado, y el dashboard y la lista lo contarían distinto).
+// Un bonificado no vence nunca: `null`.
 export function fechaVencimientoRelevante(user: EstadoCuentaUser): Date | null {
+  if (user.bonificado) return null;
   if (user.planEndsAt && user.trialEndsAt) {
     return user.planEndsAt.getTime() >= user.trialEndsAt.getTime() ? user.planEndsAt : user.trialEndsAt;
   }

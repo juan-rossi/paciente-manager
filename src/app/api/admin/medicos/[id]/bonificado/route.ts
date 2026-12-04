@@ -5,8 +5,8 @@ import { requireAdmin } from "@/lib/api-auth";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
-// Ver `bonificado` en el schema: solo saca al médico de las métricas
-// económicas, no le cambia el acceso.
+// Ver `bonificado` en el schema: acceso sin vencimiento y fuera de las
+// métricas económicas.
 const bonificadoInput = z.object({ bonificado: z.boolean() });
 
 export async function PUT(request: NextRequest, { params }: RouteParams) {

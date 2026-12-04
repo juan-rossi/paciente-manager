@@ -12,6 +12,7 @@ export type PlanTeleconsulta = {
   plan: "BASICA" | "PREMIUM";
   trialEndsAt: Date | null;
   planEndsAt: Date | null;
+  bonificado: boolean;
 };
 
 export function planPermiteTeleconsulta(user: PlanTeleconsulta): boolean {

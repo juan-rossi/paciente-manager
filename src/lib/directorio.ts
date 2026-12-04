@@ -25,10 +25,10 @@ const doctorPublicoSelect = {
   reservaPublicaHabilitada: true,
 } as const;
 
-// La reserva online solo se ofrece si el médico tiene la cuenta activa (trial
-// o plan vigente, ver `esActivo`), aunque su agenda esté configurada como
-// pública. Se calcula en cada consulta, nunca se guarda.
-const cuentaSelect = { trialEndsAt: true, planEndsAt: true } as const;
+// La reserva online solo se ofrece si el médico tiene la cuenta activa
+// (bonificado, trial o plan vigente, ver `esActivo`), aunque su agenda esté
+// configurada como pública. Se calcula en cada consulta, nunca se guarda.
+const cuentaSelect = { trialEndsAt: true, planEndsAt: true, bonificado: true } as const;
 
 // La foto se guarda como data URL en la fila; hacia afuera solo sale la ruta
 // que la sirve como imagen real (cacheable e indexable), nunca el base64.
@@ -183,7 +183,6 @@ export async function getDoctoresPublicos(filtros: {
       ...doctorPublicoSelect,
       ...cuentaSelect,
       plan: true,
-      bonificado: true,
       prioridadDirectorio: true,
       slotDurationMinutes: true,
       reservaPublicaSemanas: true,
@@ -402,8 +401,10 @@ export async function getDoctorPublicoPorSlug(slug: string) {
   });
   if (!doctor) return null;
 
-  const { trialEndsAt, planEndsAt, fotoPublicaBase64, biografiaPublica, perfilPublicadoAt, ...resto } = doctor;
-  const activo = esActivo({ trialEndsAt, planEndsAt });
+  // `bonificado` se saca acá también para que nunca llegue a la página pública.
+  const { trialEndsAt, planEndsAt, bonificado, fotoPublicaBase64, biografiaPublica, perfilPublicadoAt, ...resto } =
+    doctor;
+  const activo = esActivo({ trialEndsAt, planEndsAt, bonificado });
   // Perfil prendido pero todavía sin aprobar la primera vez (ver
   // `perfilPublicadoAt`): para la página es como si no fuera público -- solo
   // queda la agenda, si está habilitada.

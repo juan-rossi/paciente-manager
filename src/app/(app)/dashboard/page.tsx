@@ -52,7 +52,8 @@ export default async function DashboardPage({
   // ellas no pueden pagar) y solo en la última semana del trial (de Básico o
   // de Premium). Si ya tiene una suscripción paga vigente (`planEndsAt`), el
   // trial en papel ya no importa.
-  const diasTrial = user.role === "DOCTOR" ? diasRestantesDeTrial(user) : null;
+  // Un bonificado no vence nunca (ver `esActivo`): ningún aviso de los dos.
+  const diasTrial = user.role === "DOCTOR" && !user.bonificado ? diasRestantesDeTrial(user) : null;
   const tienePlanPagoVigente = Boolean(user.planEndsAt && user.planEndsAt.getTime() > hoy.getTime());
   // Ambos avisos empujan a contratar/renovar: sin pagos habilitados se ocultan.
   const mostrarAvisoTrial =
@@ -66,7 +67,7 @@ export default async function DashboardPage({
   // Pago único de 6 meses o más (no la suscripción mensual, que se renueva
   // sola): en las últimas dos semanas se avisa que el acceso está por
   // terminar. Solo al médico dueño, por el mismo motivo que el trial.
-  const diasPlan = user.role === "DOCTOR" ? diasRestantesDePagoUnico(user) : null;
+  const diasPlan = user.role === "DOCTOR" && !user.bonificado ? diasRestantesDePagoUnico(user) : null;
   const mostrarAvisoPlan =
     PAGOS_HABILITADOS && diasPlan !== null && diasPlan > 0 && diasPlan <= DIAS_AVISO_PLAN_POR_VENCER;
 

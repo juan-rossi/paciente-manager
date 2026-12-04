@@ -67,14 +67,18 @@ describe("planPermiteTeleconsulta", () => {
   const pasado = new Date(Date.now() - 86_400_000);
 
   it("Premium vigente: sí", () => {
-    expect(planPermiteTeleconsulta({ plan: "PREMIUM", trialEndsAt: null, planEndsAt: futuro })).toBe(true);
+    expect(planPermiteTeleconsulta({ plan: "PREMIUM", trialEndsAt: null, planEndsAt: futuro, bonificado: false })).toBe(true);
   });
 
   it("Básico: no, aunque esté vigente", () => {
-    expect(planPermiteTeleconsulta({ plan: "BASICA", trialEndsAt: null, planEndsAt: futuro })).toBe(false);
+    expect(planPermiteTeleconsulta({ plan: "BASICA", trialEndsAt: null, planEndsAt: futuro, bonificado: false })).toBe(false);
   });
 
   it("Premium vencido: no", () => {
-    expect(planPermiteTeleconsulta({ plan: "PREMIUM", trialEndsAt: pasado, planEndsAt: pasado })).toBe(false);
+    expect(planPermiteTeleconsulta({ plan: "PREMIUM", trialEndsAt: pasado, planEndsAt: pasado, bonificado: false })).toBe(false);
+  });
+
+  it("Premium bonificado: sí, aunque las fechas hayan vencido", () => {
+    expect(planPermiteTeleconsulta({ plan: "PREMIUM", trialEndsAt: pasado, planEndsAt: pasado, bonificado: true })).toBe(true);
   });
 });

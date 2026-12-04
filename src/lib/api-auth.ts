@@ -44,6 +44,7 @@ async function validarCuenta(user: UsuarioActual, escritura: boolean) {
   let cuenta: {
     trialEndsAt: Date | null;
     planEndsAt: Date | null;
+    bonificado: boolean;
     suspendidoAt: Date | null;
     bajaAt: Date | null;
   };
@@ -54,7 +55,9 @@ async function validarCuenta(user: UsuarioActual, escritura: boolean) {
           where: { doctorId_secretariaId: { doctorId: user.activeDoctorId, secretariaId: user.id } },
           select: {
             aceptadaAt: true,
-            doctor: { select: { trialEndsAt: true, planEndsAt: true, suspendidoAt: true, bajaAt: true } },
+            doctor: {
+              select: { trialEndsAt: true, planEndsAt: true, bonificado: true, suspendidoAt: true, bajaAt: true },
+            },
           },
         })
       : null;

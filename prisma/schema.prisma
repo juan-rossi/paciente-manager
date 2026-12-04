@@ -504,10 +504,11 @@ model User {
   topeIAUsd Float?
 
   // Médico que usa la plataforma sin pagar (p.ej. amigos que ayudaron a
-  // armarla). Solo afecta las métricas económicas de /admin -- no cuenta en
-  // el MRR, la conversión trial→pago ni el % de costo IA sobre su plan --; no
-  // toca el acceso, que sigue saliendo de `trialEndsAt`/`planEndsAt`. Se
-  // marca desde la ficha del médico en /admin; el médico nunca lo ve.
+  // armarla). Tiene acceso sin vencimiento (ver `esActivo` en src/lib/plan.ts:
+  // ignora `trialEndsAt`/`planEndsAt`) y queda fuera de las métricas
+  // económicas de /admin -- no cuenta en el MRR, la conversión trial→pago ni
+  // el % de costo IA sobre su plan. Se marca desde la ficha del médico en
+  // /admin; el médico nunca ve la marca.
   bonificado Boolean @default(false)
 
   // Prioridad manual en el Directorio de profesionales: mayor número = más

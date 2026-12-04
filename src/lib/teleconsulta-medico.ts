@@ -15,7 +15,7 @@ export const TELECONSULTA_CONFIG_SELECT = {
   teleconsultaLugarVirtual: true,
 } as const;
 
-const PLAN_SELECT = { plan: true, trialEndsAt: true, planEndsAt: true } as const;
+const PLAN_SELECT = { plan: true, trialEndsAt: true, planEndsAt: true, bonificado: true } as const;
 
 // Qué puede hacer con la teleconsulta el médico `doctorId` (o su asistente:
 // pasarle el tenant). Combina el flag de plataforma, el plan Premium y

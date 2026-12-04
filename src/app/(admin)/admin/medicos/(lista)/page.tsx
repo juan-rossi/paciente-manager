@@ -212,6 +212,8 @@ export default async function AdminMedicosPage({ searchParams }: { searchParams:
                             {formatDiasParaVencer(m.diasParaVencer)}
                           </span>
                         </div>
+                      ) : m.tipo === "BONIFICADO" ? (
+                        <span className="text-muted-foreground">Sin vencimiento</span>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}

@@ -43,6 +43,10 @@ type Props = {
   graciaVenceEl: string | null;
   // Flag TELECONSULTA_HABILITADA: suma la teleconsulta a la lista de Premium.
   teleconsultaDisponible: boolean;
+  // Médico bonificado desde /admin: acceso sin vencimiento (ver `esActivo`).
+  // No hay prueba, vencimiento ni nada que contratar; la palabra
+  // "bonificado" no se le muestra.
+  sinVencimiento: boolean;
 };
 
 // Clave de localStorage bajo la que se recuerda el ID de la última preapproval
@@ -67,6 +71,7 @@ export function PlanSettings({
   pagoEnGracia,
   graciaVenceEl,
   teleconsultaDisponible,
+  sinVencimiento,
 }: Props) {
   const planFeatures = getPlanFeatures(teleconsultaDisponible);
   const [duracion, setDuracion] = useState<PlanDuracion>(planDuracion ?? "MENSUAL");
@@ -81,6 +86,36 @@ export function PlanSettings({
   // Fijado al montar: las cuentas de vigencia de abajo no deben cambiar entre
   // renders (ni leer el reloj durante el render).
   const [ahora] = useState(() => Date.now());
+
+  if (sinVencimiento) {
+    const features =
+      plan === "PREMIUM"
+        ? [...planFeatures.BASICA, ...planFeatures.PREMIUM.slice(1)]
+        : planFeatures.BASICA;
+    return (
+      <SettingsSection title="Tu plan actual" icon={Sparkles}>
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <Badge variant={plan === "PREMIUM" ? "default" : "secondary"} className="text-sm">
+              {plan === "PREMIUM" ? "Premium" : "Básico"}
+            </Badge>
+            <span className="text-sm text-muted-foreground">Acceso sin vencimiento.</span>
+          </div>
+          <div>
+            <div className="mb-2.5 text-xs font-semibold text-foreground/80">Incluye:</div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {features.map((f) => (
+                <div key={f} className="flex items-start gap-2 text-sm text-foreground/80">
+                  <Check className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <span>{f}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </SettingsSection>
+    );
+  }
 
   function cerrarAvisoPendiente() {
     setAvisoPendienteCerrado(true);

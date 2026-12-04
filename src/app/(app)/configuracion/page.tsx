@@ -339,6 +339,7 @@ export default async function ConfiguracionPage({ searchParams }: Props) {
               diasRestantesDeTrial={diasRestantesDeTrial(user)}
               planDuracion={user.planDuracion}
               planEndsAt={user.planEndsAt?.toISOString() ?? null}
+              sinVencimiento={user.bonificado}
               mpPreapprovalId={user.mpPreapprovalId}
               mpPreapprovalStatus={mpPreapprovalStatus}
               pagoEnGracia={user.pagoEnGracia}
