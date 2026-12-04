@@ -22,6 +22,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { cn } from "@/lib/utils";
 import { TIME_ZONE } from "@/lib/timezone";
 import { Button } from "@/components/ui/button";
+import { BreadcrumbTitle } from "@/components/breadcrumb";
 import { FormSection } from "@/components/patient-form/fields";
 import {
   ANTECEDENTE_LABELS,
@@ -355,7 +356,7 @@ export function PatientSummary({
 
   const encabezado = (
     <div className="sticky top-0 z-20 -mx-4 -mt-6 flex flex-col gap-4 bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between print:static">
-      <h1 className="text-2xl font-semibold">{patient.nombreYApellido}</h1>
+      <BreadcrumbTitle items={[{ label: "Pacientes", href: "/dashboard" }]} title={patient.nombreYApellido} />
       <div className="flex flex-wrap items-center gap-2">
         <DeletePatientButton patientId={patient.id} patientName={patient.nombreYApellido} />
         <Button
@@ -385,7 +386,6 @@ export function PatientSummary({
   const informacionCompacta = odontograma && (
     <FormSection title="Información del Paciente" icon={IdCard} contentClassName="bg-card">
       <div className="col-span-full grid grid-cols-2 gap-x-4 gap-y-3">
-        <InfoField label="Nombre y Apellido" value={patient.nombreYApellido} className="col-span-2" />
         <InfoField label="Edad" value={edad || null} />
         <InfoField label="DNI" value={patient.nroDocumento} />
         <InfoField label="Teléfono" value={patient.telefono} className="col-span-2" />
@@ -404,14 +404,9 @@ export function PatientSummary({
   const informacion = (
     <FormSection title="Información del Paciente" icon={IdCard} contentClassName="bg-card">
       <div className="col-span-full grid grid-cols-1 gap-4 sm:grid-cols-12">
-        <InfoField
-          label="Nombre y Apellido"
-          value={patient.nombreYApellido}
-          className="sm:col-span-4"
-        />
-        <InfoField label="Edad" value={edad || null} className="sm:col-span-2" />
-        <InfoField label="DNI" value={patient.nroDocumento} className="sm:col-span-3" />
-        <InfoField label="Teléfono" value={patient.telefono} className="sm:col-span-3" />
+        <InfoField label="Edad" value={edad || null} className="sm:col-span-3" />
+        <InfoField label="DNI" value={patient.nroDocumento} className="sm:col-span-4" />
+        <InfoField label="Teléfono" value={patient.telefono} className="sm:col-span-5" />
         <InfoField label="Obra Social" value={patient.obraSocial} className="sm:col-span-6" />
         <InfoField label="Nro Obra Social" value={patient.obraSocialNro} className="sm:col-span-6" />
         {responsable && (

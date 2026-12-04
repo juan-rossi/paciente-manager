@@ -41,9 +41,17 @@ export function DeletePatientButton({ patientId, patientName }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button type="button" variant="destructive" onClick={() => setOpen(true)}>
+      {/* Solo ícono y sin fondo: es una acción rara, no debe competir con Editar. */}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label="Eliminar paciente"
+        title="Eliminar paciente"
+        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+        onClick={() => setOpen(true)}
+      >
         <Trash2 className="size-4" />
-        Eliminar
       </Button>
       <DialogContent>
         <DialogHeader>

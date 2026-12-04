@@ -1,12 +1,10 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { getTenantId } from "@/lib/tenant";
 import { esActivo, isPremium } from "@/lib/plan";
 import { getResumenAutomatico } from "@/lib/resumen-automatico";
-import { Button } from "@/components/ui/button";
+import { BreadcrumbTitle } from "@/components/breadcrumb";
 import { PatientForm } from "@/components/patient-form/patient-form";
 import { patientFromApi, tieneExamenFisicoCargado } from "@/components/patient-form/utils";
 import { PageEnter } from "@/components/page-transition";
@@ -77,20 +75,13 @@ export default async function EditPatientPage({ params, searchParams }: Props) {
   return (
     <PageEnter>
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="text-2xl font-semibold">{patient.nombreYApellido}</h1>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              nativeButton={false}
-              render={<Link href={`/patients/${patient.id}`} />}
-            >
-              <ArrowLeft className="size-4" />
-              Volver a detalle
-            </Button>
-          </div>
-        </div>
+        <BreadcrumbTitle
+          items={[
+            { label: "Pacientes", href: "/dashboard" },
+            { label: patient.nombreYApellido, href: `/patients/${patient.id}` },
+          ]}
+          title="Editar"
+        />
         <PatientForm
           mode="edit"
           patientId={patient.id}

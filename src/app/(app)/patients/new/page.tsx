@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { BreadcrumbTitle } from "@/components/breadcrumb";
 import { getCurrentUser } from "@/lib/session";
 import { esActivo, isPremium } from "@/lib/plan";
 import { getResumenAutomatico } from "@/lib/resumen-automatico";
@@ -39,7 +40,7 @@ export default async function NewPatientPage({
   return (
     <PageEnter>
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">Nuevo paciente</h1>
+        <BreadcrumbTitle items={[{ label: "Pacientes", href: "/dashboard" }]} title="Nuevo paciente" />
         <PatientForm
           mode="create"
           initialValues={initialValues}
