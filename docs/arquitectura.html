@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquitectura de Semio360</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: técnico y sobrio, una hoja de referencia que se mantiene viva.
+   IDEA: un plano de cableado: el núcleo en Vercel, la base abajo, cada servicio externo enchufado con su cable.
+   PICTURE: el diagrama SVG generado desde la lista SERVICIOS; agregar una entrada agrega su caja y su cable.
+   COLOUR and TYPE: hielo #dff1f7 y tinta #06222e, rosa #ff2e7e para lo que entra desde afuera; Space Grotesk + Inter.
+   LAYOUT: título y diagrama arriba, después entornos, integraciones, flags, crons, stack, registro de cambios. */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e3f3f8);--card:light-dark(#ffffff,#0c3142);--line:light-dark(#9cc3d1,#2c5a6c);--mute:light-dark(#3d5f6c,#9dbfcb);--hot:#ff2e7e;--core:light-dark(#06222e,#e3f3f8);--coreInk:light-dark(#e3f3f8,#06222e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px;margin-bottom:6px}h3{font-size:17px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mute);max-width:68ch;margin:10px 0 0}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:14px;color:var(--mute)}.meta b{color:var(--ink)}
+.diag{margin:28px 0 0;background:var(--card);border-radius:14px;padding:18px}
+.diag .scroll{overflow-x:auto}.diag svg{display:block;width:100%;min-width:980px;height:auto}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;color:var(--mute);margin-top:6px}
+.key i{display:inline-block;width:26px;height:0;border-top:2px solid var(--line);vertical-align:middle;margin-right:6px}.key i.in{border-color:var(--hot)}.key i.br{border-top-style:dashed}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);background:var(--card);border-block:1px solid var(--line)}
+nav.scroll a{color:var(--ink);text-decoration:none;font-size:14px;padding:10px 12px;border-radius:8px;white-space:nowrap}nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--bg);outline:2px solid var(--line)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font-size:.88em;background:light-dark(#eaf6fa,#123b4d);padding:1px 5px;border-radius:4px}
+html{scroll-padding-top:72px}
+section{border-top:1px solid var(--line)}section p.sub{color:var(--mute);margin:0 0 18px;max-width:70ch}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border-radius:10px;overflow:hidden}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--mute);padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:10px 12px;border-bottom:1px solid light-dark(#e4eff3,#163f50);vertical-align:top}tr:last-child td{border-bottom:0}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--bg);white-space:nowrap}.tag.on{background:var(--hot);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.card{background:var(--card);border-radius:12px;padding:16px 18px}.card p{margin:6px 0 0;font-size:15px;color:var(--mute)}
+.log li{margin-bottom:8px}.log time{font-weight:600;white-space:nowrap}
+svg .box{fill:var(--card);stroke:var(--line);stroke-width:1.2}svg .core{fill:var(--core)}svg .coreTxt{fill:var(--coreInk)}
+svg .lay{fill:light-dark(#123b4d,#c9e6ef)}svg .layTxt{fill:var(--coreInk);font-size:12px}
+svg text{fill:var(--ink);font-family:Inter,sans-serif;font-size:13px}svg .t{font-weight:600;font-size:13.5px}svg .s{fill:var(--mute);font-size:11.5px}
+svg .cat{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:12px;fill:var(--mute)}
+svg .w{fill:none;stroke:var(--line);stroke-width:1.6}svg .w.in{stroke:var(--hot)}svg .w.br{stroke-dasharray:5 4}
+svg .db{fill:light-dark(#bfe3ee,#164558);stroke:var(--line)}
+@media(prefers-reduced-motion:no-preference){svg .w.in{stroke-dasharray:6 5;animation:flow 1.4s linear infinite}@keyframes flow{to{stroke-dashoffset:-22}}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Arquitectura de Semio360</h1>
+  <p class="lede">Un Next.js en Vercel por entorno, una base Postgres en Neon por entorno, y cada servicio externo conectado desde el servidor salvo los que viven en el navegador.</p>
+  <div class="meta" id="meta"></div>
+  <figure class="diag">
+    <div class="scroll"><svg id="dg" role="img" aria-label="Diagrama: clientes llaman por HTTPS a Next.js en Vercel, que usa Postgres en Neon vía Prisma y se conecta a los servicios externos agrupados por categoría."></svg></div>
+    <figcaption>Cada caja de la derecha es un servicio que el servidor llama; la línea rosa marca lo que entra desde afuera (webhooks, monitoreo). El diagrama se arma a partir de la tabla de integraciones de abajo.</figcaption>
+    <div class="key"><span><i></i>el servidor llama al servicio</span><span><i class="in"></i>el servicio llama a la app</span><span><i class="br"></i>desde el navegador</span></div>
+  </figure>
+</div></header>
+
+<nav class="scroll" aria-label="Secciones"><a href="#entornos">Entornos</a><a href="#integraciones">Integraciones</a><a href="#flags">Feature flags</a><a href="#crons">Crons</a><a href="#stack">Stack interno</a><a href="#seguridad">Seguridad</a><a href="#cambios">Registro de cambios</a></nav>
+
+<section class="band" id="entornos"><div class="wrap">
+  <h2>Tres entornos, cada uno con su base</h2>
+  <p class="sub">QA nunca comparte datos con producción. Un push no deploya: se deploya a mano, pinneando el proyecto de Vercel, y las migraciones se aplican antes del código.</p>
+  <table class="stack"><thead><tr><th>Entorno</th><th>URL</th><th>Branch</th><th>Hosting</th><th>Base</th><th>Notas</th></tr></thead><tbody id="envs"></tbody></table>
+</div></section>
+
+<section class="band" id="integraciones"><div class="wrap">
+  <h2>Integraciones externas</h2>
+  <p class="sub">Todo lo que sale del dominio propio. Las claves viven como variables de entorno de cada proyecto de Vercel.</p>
+  <table class="stack"><thead><tr><th>Servicio</th><th>Para qué</th><th>Variables</th><th>Código</th><th>Lado</th></tr></thead><tbody id="svc"></tbody></table>
+</div></section>
+
+<section class="band" id="flags"><div class="wrap">
+  <h2>Feature flags</h2>
+  <p class="sub">Variables de entorno que prenden funciones enteras por entorno.</p>
+  <table class="stack"><thead><tr><th>Variable</th><th>Qué habilita</th><th>Producción</th><th>QA</th></tr></thead><tbody id="flg"></tbody></table>
+</div></section>
+
+<section class="band" id="crons"><div class="wrap">
+  <h2>Tareas programadas</h2>
+  <p class="sub">Vercel Cron, definidos en <code>vercel.json</code> y protegidos con <code>CRON_SECRET</code>. Horarios en UTC (Argentina es UTC−3).</p>
+  <table class="stack"><thead><tr><th>Ruta</th><th>Horario</th><th>Qué hace</th></tr></thead><tbody id="crn"></tbody></table>
+</div></section>
+
+<section class="band" id="stack"><div class="wrap">
+  <h2>Stack interno</h2>
+  <p class="sub">Lo que corre dentro del deploy, sin servicios de terceros.</p>
+  <div class="grid" id="stk"></div>
+</div></section>
+
+<section class="band" id="seguridad"><div class="wrap">
+  <h2>Seguridad y acceso</h2>
+  <p class="sub">El plan completo está en <code>docs/PLAN-SEGURIDAD.md</code>.</p>
+  <div class="grid" id="seg"></div>
+</div></section>
+
+<section class="band" id="cambios"><div class="wrap">
+  <h2>Registro de cambios</h2>
+  <p class="sub">Qué se sumó o cambió en la arquitectura, lo más reciente arriba.</p>
+  <ul class="log" id="log"></ul>
+</div></section>
+
+<script>
+{
+const ACTUALIZADO = "4 dic 2026";
+
+// Fuente de verdad del diagrama y de la tabla. Para sumar un servicio, agregá una entrada.
+// dir: "out" el servidor lo llama · "in" el servicio llama a la app · "both" ambas · lado: "server" | "browser"
+const SERVICIOS = [
+  {cat:"Acceso", n:"Google OAuth", s:"login opcional con Google", dir:"both", lado:"server", env:"AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET", code:"src/auth.ts", para:"Login alternativo con Google (Auth.js). Solo entra si el email ya es un usuario; un único Client compartido entre entornos."},
+  {cat:"Acceso", n:"Cloudflare Turnstile", s:"captcha: widget + siteverify", dir:"out", lado:"server", env:"NEXT_PUBLIC_TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY", code:"src/lib/turnstile.ts", para:"Captcha en registro, login y reserva pública. El widget corre en el navegador y el token se valida en el servidor."},
+  {cat:"Pagos", n:"MercadoPago", s:"checkout y suscripciones · webhook", dir:"both", lado:"server", env:"MERCADOPAGO_ACCESS_TOKEN, MERCADOPAGO_WEBHOOK_SECRET", code:"src/lib/mercadopago.ts", para:"Cobro de planes Básico y Premium (pago único o suscripción mensual). Webhook firmado confirma pagos; reconciliación en mp-reconciliar."},
+  {cat:"Email", n:"Resend", s:"mails transaccionales y de activación", dir:"out", lado:"server", env:"RESEND_API_KEY, EMAIL_FROM, EMAIL_REPLY_TO, EMAIL_FUNDADOR_*", code:"src/lib/email.ts", para:"Confirmación de email, recuperación de contraseña, invitaciones de asistente, avisos de pago y mails de engagement del trial."},
+  {cat:"IA", n:"Anthropic Claude", s:"resumen de HC · orientación", dir:"out", lado:"server", env:"ANTHROPIC_API_KEY, ANTHROPIC_API_KEY_ORIENTACION", code:"src/app/api/ia/resumir · src/lib/orientacion", para:"Resumen automático de historia clínica (claude-haiku-4-5) y orientación pública de síntomas (claude-haiku-5-5), con tope de uso y costos registrados en UsoIA."},
+  {cat:"IA", n:"Groq", s:"transcribe el dictado (Whisper)", dir:"out", lado:"server", env:"GROQ_API_KEY", code:"src/app/api/ia/transcribir", para:"Dictado por voz de evoluciones: el audio grabado en el navegador se transcribe en la nube."},
+  {cat:"IA", n:"OpenAI Moderation", s:"modera textos públicos", dir:"out", lado:"server", env:"OPENAI_API_KEY", code:"src/lib/moderacion.ts", para:"omni-moderation-latest sobre textos de perfil público antes de publicarlos en el directorio."},
+  {cat:"Video", n:"Daily.co", s:"salas por API · iframe en el navegador", dir:"out", lado:"server", env:"DAILY_API_KEY, DAILY_DOMAIN", code:"src/lib/daily.ts", para:"Teleconsulta: el servidor crea salas y tokens; la sala Prebuilt se embebe en un iframe con cámara y micrófono."},
+  {cat:"Geo y SEO", n:"Google Places", s:"autocompleta lugares de trabajo", dir:"out", lado:"server", env:"GOOGLE_PLACES_API_KEY", code:"src/lib/google-places.ts", para:"Búsqueda y detalle de direcciones al cargar consultorios."},
+  {cat:"Geo y SEO", n:"IndexNow", s:"avisa URLs nuevas a buscadores", dir:"out", lado:"server", env:"—", code:"src/lib/indexacion.ts", para:"Notifica a Bing y otros buscadores cuando se publica o cambia un perfil del directorio."},
+  {cat:"Operación", n:"Neon API", s:"consumo y costo de la base", dir:"out", lado:"server", env:"NEON_API_KEY, NEON_PROJECT_ID, NEON_ORG_ID", code:"src/lib/neon-costos.ts", para:"Panel de finanzas del admin: uso y costo estimado de la base."},
+  {cat:"Operación", n:"UptimeRobot", s:"chequea /api/health cada 5 min", dir:"in", lado:"server", env:"—", code:"src/app/api/health", para:"Monitoreo de producción. La ruta devuelve 503 si la base no responde."},
+  {cat:"Navegador", n:"WhatsApp", s:"links wa.me, sin API", dir:"out", lado:"browser", env:"—", code:"src/lib/recordatorio-mensaje.ts", para:"Recordatorios y avisos de turno: se abre WhatsApp con el mensaje armado y el usuario elige el chat. No hay integración de API."},
+];
+
+const CLIENTES = [
+  {n:"Médico y asistente", s:"app instalable (PWA)"},
+  {n:"Pacientes", s:"reserva pública, /t, orientación"},
+  {n:"Visitantes", s:"landing y directorio"},
+  {n:"Admin", s:"panel /admin"},
+];
+
+const CAPAS = [
+  ["proxy.ts","sesión, roles y redirecciones"],
+  ["Páginas App Router","(marketing) · (app) · (admin)"],
+  ["API routes","~30 grupos en /api"],
+  ["Vercel Cron","limpieza-datos · engagement"],
+];
+
+const ENTORNOS = [
+  ["Local","localhost:3000","dev y ramas de feature","next dev --webpack","Prisma Dev paciente-manager (dump anonimizado)","Se levanta a mano con npx prisma dev start."],
+  ["QA","qa.semio360.com","qa","Vercel semio360-qa","Neon summer-king-19080970","Datos descartables; médico de prueba Carlos Gonzalez."],
+  ["Producción","semio360.com","saas","Vercel semio360","Neon cold-hat-82556307","Backup con npm run backup:db antes de cada deploy; UptimeRobot."],
+];
+
+const FLAGS = [
+  ["TELECONSULTA_HABILITADA","Teleconsulta con Daily.co","on","on"],
+  ["ENGAGEMENT_EMAILS + _DESDE","Mails de activación del trial","on (desde 2026-11-01)","sin variables"],
+  ["ORIENTACION_IA_HABILITADA","Orientación pública con IA","por confirmar","por confirmar"],
+  ["NEXT_PUBLIC_PAGOS_HABILITADOS","Checkout de MercadoPago visible","por confirmar","por confirmar"],
+];
+
+const CRONS = [
+  ["/api/cron/limpieza-datos","0 9 * * * (06:00 AR)","Borra datos vencidos según la política de retención."],
+  ["/api/cron/engagement","0 13 * * * (10:00 AR)","Envía los mails de activación del trial que tocan ese día."],
+];
+
+const STACK = [
+  ["Next.js 16 + React 19","App Router, proxy.ts en lugar de middleware, build en Vercel."],
+  ["Auth.js v5 (beta)","Sesión JWT sin adapter; credenciales con bcrypt y Google opcional. Sesiones revocables (SesionRevocada)."],
+  ["Prisma 7 + adapter-pg","41 modelos. Fotos clínicas guardadas como bytes en la base, sin storage externo."],
+  ["Tailwind 4 + shadcn / Base UI","Componentes propios, lucide-react, motion y gsap para animación."],
+  ["zod 4","Validación de cada formulario y endpoint; modo jitless por la CSP."],
+  ["Vitest","Tests unitarios de reglas de negocio en src/lib."],
+];
+
+const SEG = [
+  ["Roles","DOCTOR, SECRETARY (asistente) y admin. La asistente nunca ve historia clínica: toda página y API de HC es solo DOCTOR."],
+  ["Multi-tenant","Cada consulta filtra por médico (src/lib/tenant.ts); la asistente accede solo a los lugares asignados."],
+  ["Cabeceras","CSP en Report-Only (Turnstile, Daily, Google), X-Frame-Options DENY, Referrer-Policy estricta, Permissions-Policy para micrófono y cámara."],
+  ["Abuso","Rate limit por IP, Turnstile, audit log y sanciones de perfiles."],
+];
+
+const LOG = [
+  ["4 dic 2026","Primera versión: 13 servicios externos, 3 entornos, 4 flags, 2 crons."],
+];
+
+const esc = v => String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+$("meta").innerHTML = `<span>Actualizado <b>${esc(ACTUALIZADO)}</b></span><span><b>${SERVICIOS.length}</b> servicios externos</span><span><b>${ENTORNOS.length}</b> entornos</span><span><b>${FLAGS.length}</b> feature flags</span>`;
+
+// Diagrama
+const W = 1200, BW = 250, BH = 46, GAP = 10, CH = 24;
+const right = SERVICIOS.filter(x=>x.lado==="server"), left = SERVICIOS.filter(x=>x.lado==="browser");
+const place = (list, x, y0) => { let y=y0, cat=null; const out=[], heads=[];
+  for (const s of list){ if(s.cat!==cat){cat=s.cat; heads.push({t:cat,y:y+14}); y+=CH;} out.push({...s,x,y}); y+=BH+GAP; }
+  return {out,heads,end:y}; };
+const R = place(right, W-BW-10, 10);
+const cliY = 10, cliOut = CLIENTES.map((c,i)=>({...c,x:10,y:cliY+CH+i*(BH+GAP)}));
+const L = place(left, 10, cliOut.at(-1).y+BH+40);
+const H = Math.max(R.end, L.end, 620)+10;
+const cx = 400, cw = 380, cy = 40, ch = 70+CAPAS.length*52;
+const dbY = cy+ch+70, dbH = 96;
+
+const box = (b,cls="") => `<rect class="box ${cls}" x="${b.x}" y="${b.y}" width="${BW}" height="${BH}" rx="8"/><text class="t" x="${b.x+14}" y="${b.y+20}">${esc(b.n)}</text><text class="s" x="${b.x+14}" y="${b.y+37}">${esc(b.s)}</text>`;
+const wire = (x1,y1,x2,y2,cls) => { const mx=(x1+x2)/2; return `<path class="w ${cls}" d="M${x1} ${y1} C${mx} ${y1},${mx} ${y2},${x2} ${y2}" marker-end="url(#${cls.includes("in")?"ah":"a"})"/>`; };
+let svg = `<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" style="color:var(--line)"/></marker><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff2e7e"/></marker></defs>`;
+// cables primero, cajas encima
+right.forEach((s,i)=>{ const b=R.out[i], yC=cy+40+(i+.5)*(ch-60)/right.length, yS=b.y+BH/2;
+  svg += s.dir==="in" ? wire(b.x, yS, cx+cw, yC, "in") : wire(cx+cw, yC, b.x, yS, s.dir==="both"?"both":"");
+  if(s.dir==="both") svg += wire(b.x, yS+8, cx+cw, yC+8, "in"); });
+cliOut.forEach((c,i)=>{ svg += wire(10+BW, c.y+BH/2, cx, cy+40+i*28, ""); });
+L.out.forEach(b=>{ svg += `<path class="w br" d="M${BW/2+10} ${cliOut.at(-1).y+BH} L${BW/2+10} ${b.y-2}" marker-end="url(#a)"/>`; });
+svg += `<text x="${cx-70}" y="${cy+20}" class="s" text-anchor="middle">HTTPS</text>`;
+// núcleo
+svg += `<rect class="core" x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="12"/><text class="t coreTxt" x="${cx+18}" y="${cy+28}" style="font-size:15px">Next.js 16 en Vercel</text><text class="coreTxt" x="${cx+cw-18}" y="${cy+28}" text-anchor="end" style="font-size:12px;opacity:.8">un proyecto por entorno</text>`;
+CAPAS.forEach(([t,s],i)=>{ const y=cy+50+i*52; svg += `<rect class="lay" x="${cx+16}" y="${y}" width="${cw-32}" height="42" rx="7" opacity=".35"/><text class="layTxt" x="${cx+30}" y="${y+18}" style="font-weight:600">${esc(t)}</text><text class="layTxt" x="${cx+30}" y="${y+34}" style="opacity:.85">${esc(s)}</text>`; });
+// base
+svg += `<path class="w" d="M${cx+cw/2} ${cy+ch} L${cx+cw/2} ${dbY-2}" marker-end="url(#a)"/><text class="s" x="${cx+cw/2+10}" y="${cy+ch+38}">Prisma 7 · adapter-pg</text>`;
+svg += `<ellipse class="db" cx="${cx+cw/2}" cy="${dbY+12}" rx="${cw/2-20}" ry="12"/><rect class="db" x="${cx+20}" y="${dbY+12}" width="${cw-40}" height="${dbH-24}" style="stroke:none"/><path class="db" d="M${cx+20} ${dbY+12} L${cx+20} ${dbY+dbH-12} A${cw/2-20} 12 0 0 0 ${cx+cw-20} ${dbY+dbH-12} L${cx+cw-20} ${dbY+12}" style="fill:none"/><ellipse class="db" cx="${cx+cw/2}" cy="${dbY+12}" rx="${cw/2-20}" ry="12"/>`;
+svg += `<text class="t" x="${cx+cw/2}" y="${dbY+50}" text-anchor="middle">Postgres en Neon</text><text class="s" x="${cx+cw/2}" y="${dbY+68}" text-anchor="middle">41 modelos · fotos clínicas como bytes · Prisma Dev en local</text>`;
+svg += `<text class="cat" x="10" y="${cliY+14}">Clientes</text>`;
+cliOut.forEach(c=>svg+=box(c)); R.heads.forEach(h=>svg+=`<text class="cat" x="${W-BW-10}" y="${h.y}">${esc(h.t)}</text>`); R.out.forEach(b=>svg+=box(b));
+L.heads.forEach(h=>svg+=`<text class="cat" x="10" y="${h.y}">Desde el navegador</text>`); L.out.forEach(b=>svg+=box(b));
+const dg = $("dg"); dg.setAttribute("viewBox",`0 0 ${W} ${H}`); dg.innerHTML = svg;
+
+// Tablas
+const row = cells => `<tr>${cells.map(c=>`<td>${c}</td>`).join("")}</tr>`;
+$("envs").innerHTML = ENTORNOS.map(e=>row([`<b>${esc(e[0])}</b>`,esc(e[1]),`<code>${esc(e[2])}</code>`,esc(e[3]),esc(e[4]),esc(e[5])])).join("");
+$("svc").innerHTML = SERVICIOS.map(s=>row([`<b>${esc(s.n)}</b><br><span class="tag">${esc(s.cat)}</span>`,esc(s.para),s.env==="—"?"—":s.env.split(", ").map(v=>`<code>${esc(v)}</code>`).join(" "),`<code>${esc(s.code)}</code>`,s.lado==="browser"?"navegador":s.dir==="in"?"entra":s.dir==="both"?"ida y vuelta":"servidor"])).join("");
+const tg = v => `<span class="tag${v.startsWith("on")?" on":""}">${esc(v)}</span>`;
+$("flg").innerHTML = FLAGS.map(f=>row([`<code>${esc(f[0])}</code>`,esc(f[1]),tg(f[2]),tg(f[3])])).join("");
+$("crn").innerHTML = CRONS.map(c=>row([`<code>${esc(c[0])}</code>`,`<span style="white-space:nowrap">${esc(c[1])}</span>`,esc(c[2])])).join("");
+const cards = l => l.map(([t,p])=>`<div class="card"><h3>${esc(t)}</h3><p>${esc(p)}</p></div>`).join("");
+$("stk").innerHTML = cards(STACK); $("seg").innerHTML = cards(SEG);
+$("log").innerHTML = LOG.map(([d,t])=>`<li><time>${esc(d)}</time> — ${esc(t)}</li>`).join("");
+}
+</script>
+</body>
+</html>
