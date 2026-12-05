@@ -47,32 +47,56 @@ solo levantarlo).
 
 ## 2. Reiniciar la base Prisma Dev
 
+> **NUNCA uses `npx prisma dev start`.** Se auto-actualiza a `@prisma/dev`
+> 0.27 (PGlite 0.6 = Postgres 19), que no migra los datos PG17: renombra la
+> carpeta de datos a `.pglite.pg17[-<hash>].bak` y arranca una base **vacía**.
+> Ya pasó el 2026-12-04 y el 2026-12-05. La base se arranca con el daemon
+> 0.25.2 directo (abajo).
+
+**Frenar** (este sí se puede con npx; solo frena, no toca los datos):
+
 ```bash
 npx prisma dev stop paciente-manager
-npx prisma dev start paciente-manager
-npx prisma dev ls
 ```
 
-`start` a veces **termina en silencio sin arrancar** (`ls` dice
-`not_running`). En ese caso, en orden:
+Si el daemon corre como tarea en segundo plano de esta sesión, el `stop`
+igual es la forma correcta (no `TaskStop` ni `taskkill /F`: forzarlo obliga
+a una recuperación del WAL al próximo arranque).
 
-1. Correr `npx prisma dev start paciente-manager` **otra vez** (muchas veces
-   alcanza).
-2. Si sigue sin arrancar, revisar si otro proceso ocupa los puertos
-   reservados del servidor (los muestra `npx prisma dev ls`): `netstat -ano`
-   + `Get-CimInstance Win32_Process -Filter "ProcessId=<pid>"`. Ya pasó con
-   el Pylance de VS Code. Si es eso, avisale al usuario qué proceso es; no
-   lo mates sin preguntar.
-3. Si no hay colisión, levantar el daemon directo en segundo plano
-   (`run_in_background`) para ver su log real:
-   `node "<ruta>/@prisma/dev/dist/daemon.cjs" paciente-manager`. La ruta
-   está en `%TEMP%/@prisma/cli-dev@latest-<n>/node_modules/@prisma/dev/dist/`
-   (o en la caché de npx); buscala con Glob. Si muere con `ELOCKED` sobre
-   `server.lock`, es un lock huérfano del `start` fallido: esperá ~10 s y
-   relanzalo.
+**Antes de arrancar, chequeá la carpeta de datos**
+`%LOCALAPPDATA%\prisma-dev-nodejs\Data\paciente-manager\`:
 
-Nunca mates el daemon de la base con `/F` si `prisma dev stop` funciona:
-forzarlo obliga a una recuperación del WAL al próximo arranque.
+- `.pglite` tiene que pesar ~190 MB+ (`du -sh .pglite`). Si pesa ~40 MB y hay
+  un `.pglite.pg17-<hash>.bak` más nuevo y pesado, alguien corrió el `start`
+  de 0.27: renombrá `.pglite` → `.pglite.pg19.empty-<fecha>` y el `.bak` →
+  `.pglite`. Solo renombres, nunca borres nada.
+- `server.json` tiene que tener `"port"` y `"databasePort": 51225` (el puerto
+  de `.env`). Si le falta `port`, el daemon 0.25 lo ignora y arranca en otro
+  puerto (p. ej. 51214): dejalo arrancar una vez, frenalo, y en el
+  `server.json` que reescribió cambiá `databasePort` y las URLs a 51225
+  (backup del archivo antes).
+
+**Arrancar** con el daemon 0.25.2, en segundo plano (`run_in_background`),
+redirigiendo su log (es enorme) a un archivo del scratchpad:
+
+```bash
+node "C:/Users/JP/AppData/Local/Temp/@prisma/cli-dev@latest-1796094000000/node_modules/@prisma/dev/dist/daemon.cjs" paciente-manager > "<scratchpad>/daemon.log" 2>&1
+```
+
+Si esa ruta ya no existe (limpiaron `%TEMP%`), buscá con Glob otro
+`@prisma/dev/package.json` con `"version": "0.25.x"`; el fallback es
+`node_modules/@prisma/dev` del propio repo (0.24.x, también PGlite 0.4).
+Nunca uno 0.27+.
+
+Problemas conocidos:
+
+1. **`ELOCKED` sobre `durable-streams\paciente-manager\server.lock`**: lock
+   huérfano del arranque/stop anterior. Pasa casi siempre justo después de
+   un `stop`; esperá 15–60 s y relanzalo (puede hacer falta 2 veces).
+2. **No escucha en 51225**: mirá `netstat -ano | grep LISTEN | grep 512`. Si
+   otro proceso ocupa los puertos (ya pasó con el Pylance de VS Code),
+   avisale al usuario qué proceso es; no lo mates sin preguntar. Si escucha
+   en otro puerto, es el `server.json` sin `port` (ver arriba).
 
 ## 3. Verificar que la base responda
 
@@ -86,6 +110,10 @@ Tiene que terminar en "Database schema is up to date!" (o listar migraciones
 pendientes: eso también prueba que responde; avisale al usuario si hay
 pendientes, pero no las apliques sin que lo pida). Si da error de conexión,
 volvé al paso 2.
+
+Si aparecen **todas** las migraciones pendientes (100+), la base está vacía:
+arrancó una PG19 nueva. **Nunca** corras `migrate dev/deploy` sobre eso;
+frená y recuperá la carpeta de datos como dice el paso 2.
 
 ## 4. Levantar `next dev`
 
@@ -108,7 +136,9 @@ de `.env` (leelas del archivo; no las muestres en el chat):
 
 1. `GET /api/auth/csrf` guardando cookies → `csrfToken`.
 2. `POST /api/auth/callback/credentials` (form: `csrfToken`, `email`,
-   `password`) con las mismas cookies.
+   `password`) con las mismas cookies. Tiene que ir urlencoded
+   (`curl --data-urlencode`), no multipart (`--form-string` da
+   `MissingCSRF`).
 3. `GET /api/auth/session` → tiene que devolver un `user`.
 
 Si la sesión vuelve vacía y el log de next muestra `JWTSessionError` o
