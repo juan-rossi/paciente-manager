@@ -1,6 +1,7 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { esSaludMental, etiquetasHistoriaClinica, ETIQUETAS_KINESIOLOGIA, ETIQUETAS_PSICOLOGIA } from "./constants";
+import { cn } from "@/lib/utils";
+import { esSaludMental, etiquetasHistoriaClinica, ETIQUETAS_PSICOLOGIA } from "./constants";
 import { TextAreaField, TextField } from "./fields";
 import { TranscribableTextAreaField } from "./transcribable-textarea-field";
 import type { PatientFormValues } from "./types";
@@ -19,6 +20,30 @@ type Props = {
   // derivación médica (quién, con qué diagnóstico y cuántas sesiones).
   grupo?: GrupoEspecialidad;
 };
+
+// Título de sección liviano: rótulo en versalitas + filete hasta el borde y,
+// opcional, una nota a la derecha. Sin caja, para no competir con los campos.
+function EncabezadoSeccion({
+  id,
+  nota,
+  className,
+  children,
+}: {
+  id?: string;
+  nota?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn("flex items-center gap-3", className)}>
+      <h3 id={id} className="text-xs font-semibold uppercase tracking-wider text-primary">
+        {children}
+      </h3>
+      <div aria-hidden className="h-px flex-1 bg-border" />
+      {nota && <span className="text-xs text-muted-foreground">{nota}</span>}
+    </div>
+  );
+}
 
 export function ConsultaInicialTab({
   values,
@@ -56,31 +81,36 @@ export function ConsultaInicialTab({
       ) : pediatria ? null : (
         <>
           {kinesiologia && (
-            <fieldset className="flex flex-col gap-4 rounded-lg border bg-muted/30 p-4">
-              <legend className="px-1 text-sm font-medium">Derivación médica</legend>
-              <div className="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <section aria-labelledby="titulo-derivacion-medica" className="flex flex-col gap-4">
+              <EncabezadoSeccion id="titulo-derivacion-medica" nota="Vacío si consultó por su cuenta">
+                Derivación médica
+              </EncabezadoSeccion>
+              <div className="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_minmax(0,1fr)]">
                 <TextField
                   label={ETIQUETAS_PSICOLOGIA.derivadoPor}
                   value={values.derivadoPor}
                   onChange={(v) => onChange("derivadoPor", v)}
-                  helpText="Médico que indicó la kinesiología. Vacío si consultó por su cuenta."
+                  placeholder="Médico que indicó kinesiología"
+                />
+                {/* Etiquetas cortas acá: el título de la sección da el
+                    contexto. En la ficha y la copia van las largas de
+                    ETIQUETAS_KINESIOLOGIA. */}
+                <TextField
+                  label="Diagnóstico de la orden"
+                  value={values.kinDiagnosticoMedico}
+                  onChange={(v) => onChange("kinDiagnosticoMedico", v)}
+                  placeholder="Tal como figura en la orden"
                 />
                 <TextField
-                  label={ETIQUETAS_KINESIOLOGIA.sesionesIndicadas}
+                  label="Sesiones"
                   value={values.kinSesionesIndicadas}
                   onChange={(v) => onChange("kinSesionesIndicadas", v)}
-                  helpText="Las de la orden. Ej. 10"
+                  placeholder="Ej. 10"
                 />
               </div>
-              <TextAreaField
-                label={ETIQUETAS_KINESIOLOGIA.diagnosticoMedico}
-                value={values.kinDiagnosticoMedico}
-                onChange={(v) => onChange("kinDiagnosticoMedico", v)}
-                rows={2}
-                helpText="Tal como figura en la orden médica."
-              />
-            </fieldset>
+            </section>
           )}
+          {kinesiologia && <EncabezadoSeccion className="mt-2">Consulta</EncabezadoSeccion>}
           <div className="grid gap-6 md:grid-cols-3">
             <TextField
               label="AUTOVALIDO Total"

@@ -74,6 +74,7 @@ type TextFieldProps = {
   invalid?: boolean;
   numeric?: NumericMode;
   maxLength?: number;
+  placeholder?: string;
 };
 
 export function TextField({
@@ -86,6 +87,7 @@ export function TextField({
   invalid,
   numeric,
   maxLength,
+  placeholder,
 }: TextFieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -97,6 +99,7 @@ export function TextField({
           type={type}
           inputMode={numeric === "phone" ? "tel" : numeric === "digits" ? "numeric" : undefined}
           maxLength={maxLength}
+          placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(numeric ? filterNumeric(e.target.value, numeric) : e.target.value)}
           className={invalid ? "border-destructive" : undefined}
