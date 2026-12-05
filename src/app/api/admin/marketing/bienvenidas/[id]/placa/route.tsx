@@ -56,6 +56,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       ciudad: true,
       fotoPublicaBase64: true,
       reservaPublicaHabilitada: true,
+      perfilPublico: true,
+      perfilPublicadoAt: true,
+      publicSlug: true,
+      suspendidoAt: true,
+      fueraDelDirectorioAt: true,
       lugaresDeTrabajo: {
         where: { deletedAt: null, perfilVisible: true },
         select: { ciudad: true, reservaPublicaHabilitada: true, publicSlug: true },
@@ -88,6 +93,20 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   const agendaVirtual =
     medico.reservaPublicaHabilitada &&
     medico.lugaresDeTrabajo.some((l) => l.reservaPublicaHabilitada && !!l.publicSlug);
+
+  // Se puede preparar la placa de un médico que todavía no figura en el
+  // directorio; ahí el pie no manda a un perfil que no existe.
+  const enDirectorio =
+    medico.perfilPublico &&
+    medico.perfilPublicadoAt !== null &&
+    !!medico.publicSlug &&
+    medico.suspendidoAt === null &&
+    medico.fueraDelDirectorioAt === null;
+  const llamada = !enDirectorio
+    ? "Conocé más en semio360.com"
+    : agendaVirtual
+      ? "Reservá turno online"
+      : `${genero === "FEMENINO" ? "Encontrala" : "Encontralo"} en el directorio`;
 
   const nombre = nombreConTitulo(medico);
   const especialidad = medico.especialidad ? ESPECIALIDAD_LABELS[medico.especialidad] : "";
@@ -251,7 +270,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
               color: "#7fd6ff",
             }}
           >
-            {agendaVirtual ? "Reservá turno online" : "Encontralo en el directorio"}
+            {llamada}
           </div>
         </div>
       </div>

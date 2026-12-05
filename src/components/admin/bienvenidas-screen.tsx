@@ -3,16 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Download } from "lucide-react";
+import { AlertTriangle, Check, Copy, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -35,17 +29,20 @@ export type BienvenidaFila = {
   especialidad: string;
   ciudades: string[];
   agendaVirtual: boolean;
-  url: string;
+  url: string | null;
   generoSugerido: GeneroPlaca | null;
   genero: GeneroPlaca | null;
   altaTexto: string;
   publicadaTexto: string | null;
+  // Solo en los que todavía no cumplen los requisitos.
+  faltantes?: string[];
 };
 
 type Props = {
   estado: "pendientes" | "publicadas";
   medicos: BienvenidaFila[];
   conteo: { pendientes: number; publicadas: number };
+  excluidos: { total: number; medicos: BienvenidaFila[] };
 };
 
 const ASPECTO_FORMATO: Record<FormatoPlaca, string> = {
@@ -56,10 +53,20 @@ const ASPECTO_FORMATO: Record<FormatoPlaca, string> = {
   historia: "mx-auto aspect-[9/16] h-[min(70vh,620px)] max-w-full",
 };
 
+// Qué cambia en la placa o el texto por cada requisito que falta.
+const AVISO_FALTANTE: Record<string, string> = {
+  "Perfil no público": "la publicación sale sin link al directorio.",
+  "Perfil esperando moderación": "la publicación sale sin link al directorio.",
+  "Perfil incompleto": "puede faltar el título o la especialidad.",
+  "Sin foto de perfil": "la placa usa sus iniciales.",
+  "Sin biografía": "no afecta la placa.",
+  "Sin lugar con horarios": "puede salir sin ciudad.",
+};
+
 const SELECT_CLASS =
   "h-8 rounded-lg border border-input bg-white px-2.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
-export function BienvenidasScreen({ estado, medicos, conteo }: Props) {
+export function BienvenidasScreen({ estado, medicos, conteo, excluidos }: Props) {
   const router = useRouter();
   const [abiertoId, setAbiertoId] = useState<string | null>(null);
   const [genero, setGenero] = useState<GeneroPlaca | "">("");
@@ -70,7 +77,11 @@ export function BienvenidasScreen({ estado, medicos, conteo }: Props) {
   const [copiado, setCopiado] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const abierto = medicos.find((m) => m.id === abiertoId) ?? null;
+  const abierto =
+    medicos.find((m) => m.id === abiertoId) ??
+    excluidos.medicos.find((m) => m.id === abiertoId) ??
+    null;
+  const faltantes = abierto?.faltantes ?? [];
   const publicada = abierto?.publicadaTexto !== null && abierto?.publicadaTexto !== undefined;
 
   function abrir(m: BienvenidaFila) {
@@ -214,16 +225,70 @@ export function BienvenidasScreen({ estado, medicos, conteo }: Props) {
         </TableBody>
       </Table>
 
+      {estado === "pendientes" && excluidos.total > 0 && (
+        <details className="rounded-lg border border-border bg-card px-4 py-3 text-sm">
+          <summary className="cursor-pointer font-medium">
+            {excluidos.total} médico{excluidos.total === 1 ? "" : "s"} todavía no cumple
+            {excluidos.total === 1 ? "" : "n"} los requisitos
+          </summary>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Podés preparar su placa igual: se arma con lo que tenga cargado.
+          </p>
+          <ul className="mt-3 flex flex-col divide-y divide-border">
+            {excluidos.medicos.map((m) => (
+              <li key={m.id} className="flex items-center justify-between gap-3 py-2.5">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="font-medium">{m.nombreCompleto}</span>
+                  {m.faltantes?.map((f) => (
+                    <span
+                      key={f}
+                      className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                    >
+                      {f}
+                    </span>
+                  ))}
+                </div>
+                <Button type="button" size="sm" variant="outline" onClick={() => abrir(m)}>
+                  Preparar igual
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {excluidos.total > excluidos.medicos.length && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Se muestran los {excluidos.medicos.length} más recientes de {excluidos.total}.
+            </p>
+          )}
+        </details>
+      )}
+
       <Dialog open={abierto !== null} onOpenChange={(open) => !open && setAbiertoId(null)}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
           {abierto && (
             <>
               <DialogHeader>
                 <DialogTitle>{abierto.nombreCompleto}</DialogTitle>
-                <DialogDescription>
-                  {abierto.especialidad} · {abierto.ciudades.join(", ") || "sin ciudad cargada"}
-                </DialogDescription>
               </DialogHeader>
+              <p className="text-sm text-muted-foreground">
+                {abierto.especialidad || "Sin especialidad"} ·{" "}
+                {abierto.ciudades.join(", ") || "sin ciudad cargada"}
+              </p>
+              {faltantes.length > 0 && (
+                <div className="flex gap-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                  <div className="flex flex-col gap-1">
+                    <p className="font-medium">Todavía no cumple todos los requisitos</p>
+                    <ul className="flex flex-col gap-0.5 text-[13px]">
+                      {faltantes.map((f) => (
+                        <li key={f}>
+                          {f}
+                          {AVISO_FALTANTE[f] ? ` — ${AVISO_FALTANTE[f]}` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
               <div className="grid gap-5 sm:grid-cols-2">
                 {/* La placa se genera en el servidor (ImageResponse), así que lo
                     que se ve acá es exactamente el PNG que se descarga. */}

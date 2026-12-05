@@ -17,7 +17,9 @@ export type BienvenidaMedico = {
   especialidad: string;
   ciudades: string[];
   agendaVirtual: boolean;
-  url: string;
+  // Link al perfil del directorio; null si todavía no figura ahí (perfil no
+  // público, esperando moderación o sacado por una sanción).
+  url: string | null;
   // Sugerido por el título (Dr./Dra.…); null si el título no lo define.
   generoSugerido: GeneroPlaca | null;
   // Con el que salió la placa; solo en las ya publicadas.
@@ -26,7 +28,9 @@ export type BienvenidaMedico = {
   publicadaAt: Date | null;
 };
 
-export type MedicoExcluido = { id: string; nombreCompleto: string; faltantes: string[] };
+// Médico que no cumple todos los requisitos: no aparece en Pendientes, pero el
+// admin puede preparar su placa igual sabiendo qué le falta.
+export type MedicoExcluido = BienvenidaMedico & { faltantes: string[] };
 
 // Un médico entra a Bienvenidas cuando ya completó todo lo que lo hace
 // presentable en redes: perfil completo (título, nombre, especialidad,
@@ -56,19 +60,40 @@ const SELECT = {
   apellido: true,
   tituloCortesia: true,
   especialidad: true,
+  nroMatricula: true,
   biografiaPublica: true,
+  perfilPublico: true,
+  perfilPublicadoAt: true,
+  suspendidoAt: true,
+  fueraDelDirectorioAt: true,
   ciudad: true,
   publicSlug: true,
   reservaPublicaHabilitada: true,
   createdAt: true,
   lugaresDeTrabajo: {
     where: { deletedAt: null },
-    select: { ciudad: true, perfilVisible: true, reservaPublicaHabilitada: true, publicSlug: true },
+    select: {
+      ciudad: true,
+      perfilVisible: true,
+      reservaPublicaHabilitada: true,
+      publicSlug: true,
+      _count: { select: { bloques: true } },
+    },
   },
   marketingBienvenida: { select: { genero: true, publicadaAt: true } },
 } satisfies Prisma.UserSelect;
 
 type Fila = Prisma.UserGetPayload<{ select: typeof SELECT }>;
+
+function enDirectorio(m: Fila): boolean {
+  return (
+    m.perfilPublico &&
+    m.perfilPublicadoAt !== null &&
+    !!m.publicSlug &&
+    m.suspendidoAt === null &&
+    m.fueraDelDirectorioAt === null
+  );
+}
 
 function aBienvenida(m: Fila): BienvenidaMedico {
   const lugares = m.lugaresDeTrabajo.filter((l) => l.perfilVisible);
@@ -83,7 +108,7 @@ function aBienvenida(m: Fila): BienvenidaMedico {
     agendaVirtual:
       m.reservaPublicaHabilitada &&
       lugares.some((l) => l.reservaPublicaHabilitada && !!l.publicSlug),
-    url: absoluteUrl(`/directorio/${m.publicSlug}`),
+    url: enDirectorio(m) ? absoluteUrl(`/directorio/${m.publicSlug}`) : null,
     generoSugerido: generoDeTitulo(m.tituloCortesia),
     genero: m.marketingBienvenida?.genero ?? null,
     altaAt: m.createdAt,
@@ -121,28 +146,16 @@ export async function contarBienvenidas(): Promise<{ pendientes: number; publica
 const MAX_EXCLUIDOS = 15;
 
 // Médicos que todavía no aparecen en la lista y qué les falta, para que el
-// admin no tenga que adivinar por qué falta alguien. Los más nuevos primero.
+// admin no tenga que adivinar por qué falta alguien y pueda preparar la placa
+// igual. Los sancionados no se ofrecen. Los más nuevos primero.
 export async function getExcluidos(): Promise<{ total: number; medicos: MedicoExcluido[] }> {
   const [medicos, conFoto] = await Promise.all([
     prisma.user.findMany({
-      where: { role: "DOCTOR", marketingBienvenida: { is: null } },
-      select: {
-        id: true,
-        nombre: true,
-        apellido: true,
-        tituloCortesia: true,
-        especialidad: true,
-        nroMatricula: true,
-        biografiaPublica: true,
-        perfilPublico: true,
-        perfilPublicadoAt: true,
-        lugaresDeTrabajo: {
-          where: { deletedAt: null },
-          select: { _count: { select: { bloques: true } } },
-        },
-      },
+      where: { role: "DOCTOR", ...SIN_SANCION, marketingBienvenida: { is: null } },
+      select: SELECT,
       orderBy: { createdAt: "desc" },
     }),
+    // La foto se consulta aparte para no traer los base64 de todos.
     prisma.user.findMany({
       where: { role: "DOCTOR", fotoPublicaBase64: { not: null } },
       select: { id: true },
@@ -153,7 +166,7 @@ export async function getExcluidos(): Promise<{ total: number; medicos: MedicoEx
   const excluidos: MedicoExcluido[] = [];
   for (const m of medicos) {
     const faltantes: string[] = [];
-    if (!m.perfilPublico) faltantes.push("Perfil no público");
+    if (!m.perfilPublico || !m.publicSlug) faltantes.push("Perfil no público");
     else if (!m.perfilPublicadoAt) faltantes.push("Perfil esperando moderación");
     if (!m.tituloCortesia || !m.especialidad || !m.nroMatricula || !m.nombre || !m.apellido) {
       faltantes.push("Perfil incompleto");
@@ -162,7 +175,7 @@ export async function getExcluidos(): Promise<{ total: number; medicos: MedicoEx
     if (!m.biografiaPublica?.trim()) faltantes.push("Sin biografía");
     if (!m.lugaresDeTrabajo.some((l) => l._count.bloques > 0)) faltantes.push("Sin lugar con horarios");
     if (faltantes.length > 0) {
-      excluidos.push({ id: m.id, nombreCompleto: nombreConTitulo(m), faltantes });
+      excluidos.push({ ...aBienvenida(m), faltantes });
     }
   }
   return { total: excluidos.length, medicos: excluidos.slice(0, MAX_EXCLUIDOS) };

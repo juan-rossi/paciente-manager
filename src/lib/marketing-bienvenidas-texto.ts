@@ -53,24 +53,36 @@ type TextoInput = {
   especialidad: string;
   ciudades: string[];
   agendaVirtual: boolean;
-  url: string;
+  // null cuando el médico todavía no está en el directorio (perfil no público
+  // o esperando moderación): no hay link al que mandar.
+  url: string | null;
   genero: GeneroPlaca | null;
 };
 
 // Texto que acompaña la placa en la publicación. Con agenda virtual invita a
-// reservar; sin ella manda al perfil del directorio.
+// reservar; sin ella manda al perfil del directorio; sin perfil en el
+// directorio no lleva link.
 export function textoBienvenida(d: TextoInput): string {
   const articulo = d.genero === "FEMENINO" ? "a la" : d.genero === "MASCULINO" ? "al" : "a";
-  const lugares = d.ciudades.length > 0 ? `, atiende en ${unirCiudades(d.ciudades)}` : "";
+  const lugares = unirCiudades(d.ciudades);
+  const presentacion = d.especialidad
+    ? `Especialista en ${d.especialidad.toLowerCase()}${lugares ? `, atiende en ${lugares}` : ""}.`
+    : lugares
+      ? `Atiende en ${lugares}.`
+      : "";
   const encontrar = d.genero === "FEMENINO" ? "Encontrala" : "Encontralo";
-  const cierre = d.agendaVirtual
-    ? `Ya podés reservar tu turno online:\n${d.url}`
-    : `${encontrar} en nuestro directorio:\n${d.url}`;
+  const cierre = !d.url
+    ? ""
+    : d.agendaVirtual
+      ? `Ya podés reservar tu turno online:\n${d.url}`
+      : `${encontrar} en nuestro directorio:\n${d.url}`;
 
-  return (
-    `Hoy le damos la bienvenida ${articulo} ${d.nombreCompleto} a Semio360.\n\n` +
-    `Especialista en ${d.especialidad.toLowerCase()}${lugares}.\n\n` +
-    `${cierre}\n\n` +
-    `#Semio360 #Bienvenidos #Salud`
-  );
+  return [
+    `Hoy le damos la bienvenida ${articulo} ${d.nombreCompleto} a Semio360.`,
+    presentacion,
+    cierre,
+    "#Semio360 #Bienvenidos #Salud",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }
