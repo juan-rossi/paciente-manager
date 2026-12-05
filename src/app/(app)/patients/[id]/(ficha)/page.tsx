@@ -17,6 +17,7 @@ import type { OdontogramaResumenProps } from "@/components/odontograma/odontogra
 import type { PresupuestosProps } from "@/components/odontograma/presupuestos";
 import { presupuestoFromDb } from "@/lib/presupuesto";
 import { fotoFromDb, SELECT_FOTO_SIN_DATOS, WHERE_FOTO_VISIBLE } from "@/lib/foto-clinica";
+import { lugarParaTeleconsultaAhora } from "@/lib/teleconsulta-ahora";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -139,6 +140,7 @@ export default async function PatientDetailPage({ params, searchParams }: Props)
   const { values: patientValues } = patientFromApi(patient, grupo);
   const resumenAutomatico = await getResumenAutomatico(user);
   const esOdontologo = await tenantEsOdontologo(tenantId);
+  const teleconsultaAhora = (await lugarParaTeleconsultaAhora(tenantId)) !== null;
 
   // Odontólogos: la ficha muestra la última visita del odontograma. Mismo
   // orden que la pestaña de edición (el inicial primero, después por fecha).
@@ -236,6 +238,7 @@ export default async function PatientDetailPage({ params, searchParams }: Props)
         fotos={fotos}
         grupo={grupo}
         especialidad={especialidad}
+        teleconsultaAhora={teleconsultaAhora}
       />
     </PageEnter>
   );

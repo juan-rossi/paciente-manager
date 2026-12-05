@@ -14,6 +14,8 @@ import { formatNombreConTitulo } from "@/lib/titulo-cortesia";
 import { resolveActiveLugarId } from "@/lib/tenant";
 import { SoporteHeaderButton } from "@/components/soporte/soporte-header-button";
 import { formatFechaTicket } from "@/lib/soporte";
+import { lugarParaTeleconsultaAhora } from "@/lib/teleconsulta-ahora";
+import { TeleconsultaAhora } from "@/components/teleconsulta/teleconsulta-ahora";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -23,7 +25,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Las queries del header son independientes entre sí: van en paralelo para
   // no sumar round-trips a la DB en cada navegación (se nota sobre todo justo
   // después del login, cuando nada de esto está cacheado).
-  const [doctoresAsignados, lugaresAsignados, invitacionesRaw, activeLugarId, [ticketsSoporte, soporteNoLeidos]] =
+  const [
+    doctoresAsignados,
+    lugaresAsignados,
+    invitacionesRaw,
+    activeLugarId,
+    [ticketsSoporte, soporteNoLeidos],
+    lugarTeleconsultaAhora,
+  ] =
     await Promise.all([
       // Un asistente puede asistir a más de un médico -- si es el caso, se
       // muestra el selector para elegir a cuál está atendiendo ahora.
@@ -94,6 +103,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             prisma.ticketSoporte.count({ where: { autorId: user.id, noLeidoAutor: true } }),
           ])
         : ([[], 0] as const),
+
+      // Botón "Teleconsulta ahora": solo el médico (el asistente nunca entra
+      // a la sala) y solo si hoy puede atender por videollamada.
+      user && isDoctor ? lugarParaTeleconsultaAhora(user.id) : null,
     ]);
 
   const invitaciones = invitacionesRaw.map((inv) => ({
@@ -170,6 +183,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NavLinks links={navLinks} />
           </div>
           <div className="flex items-center gap-3 sm:gap-6">
+            {lugarTeleconsultaAhora && <TeleconsultaAhora variante="header" />}
             {user && doctoresAsignados.length >= 2 && (
               <div className="hidden sm:block">
                 <DoctorSwitcher doctores={doctoresAsignados} activeDoctorId={user.activeDoctorId ?? ""} />

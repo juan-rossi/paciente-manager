@@ -69,6 +69,7 @@ import {
 } from "@/components/odontograma/odontograma-resumen";
 import { OdontogramaVisitas } from "@/components/odontograma/odontograma-visitas";
 import { Presupuestos, type PresupuestosProps } from "@/components/odontograma/presupuestos";
+import { TeleconsultaAhora } from "@/components/teleconsulta/teleconsulta-ahora";
 
 type PatientWithRelations = Prisma.PatientGetPayload<{
   include: { antecedentes: true; evoluciones: true; controles: true; consentimientos: true };
@@ -244,6 +245,7 @@ export function PatientSummary({
   fotos = null,
   grupo = "MEDICA",
   especialidad = null,
+  teleconsultaAhora = false,
 }: {
   patient: PatientWithRelations;
   diffs?: TurnoDiff[];
@@ -266,6 +268,8 @@ export function PatientSummary({
   grupo?: GrupoEspecialidad;
   // Afina los controles del grupo médico (ver indicadoresPara()).
   especialidad?: Especialidad | null;
+  // Botón "Videollamada ahora" (ver `lugarParaTeleconsultaAhora`).
+  teleconsultaAhora?: boolean;
 }) {
   const saludMental = esSaludMental(grupo);
   const sesiones = usaSesiones(grupo);
@@ -358,7 +362,10 @@ export function PatientSummary({
     <div className="sticky top-0 z-20 -mx-4 -mt-6 flex flex-col gap-4 bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between print:static">
       <BreadcrumbTitle items={[{ label: "Pacientes", href: "/dashboard" }]} title={patient.nombreYApellido} />
       <div className="flex flex-wrap items-center gap-2">
-        <DeletePatientButton patientId={patient.id} patientName={patient.nombreYApellido} />
+        {/* En mobile, eliminar va al final: es la acción menos usada. */}
+        <div className="order-last flex sm:order-first">
+          <DeletePatientButton patientId={patient.id} patientName={patient.nombreYApellido} />
+        </div>
         <Button
           variant="outline"
           nativeButton={false}
@@ -368,10 +375,20 @@ export function PatientSummary({
           <FileText className="size-4" />
           Copia para el paciente
         </Button>
-        <Button nativeButton={false} render={<Link href={`/patients/${patient.id}/edit`} />}>
+        <Button
+          variant={teleconsultaAhora ? "outline" : "default"}
+          nativeButton={false}
+          render={<Link href={`/patients/${patient.id}/edit`} />}
+        >
           <Pencil className="size-4" />
           Editar
         </Button>
+        {teleconsultaAhora && (
+          <TeleconsultaAhora
+            variante="ficha"
+            paciente={{ id: patient.id, nombreYApellido: patient.nombreYApellido, telefono: patient.telefono }}
+          />
+        )}
       </div>
     </div>
   );

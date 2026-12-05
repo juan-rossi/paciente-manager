@@ -12,25 +12,52 @@ type Props = {
   textoBoton?: string;
   // Algo que se muestra arriba de la videollamada (p.ej. el link a la HC).
   barraSuperior?: React.ReactNode;
+  // La videollamada se abre en una pestaña nueva en vez de ocupar esta
+  // página (el médico: así sigue teniendo Semio360 a mano, con la ficha).
+  nuevaPestana?: boolean;
 };
 
-export function SalaVideo({ endpoint, textoBoton = "Entrar a la consulta", barraSuperior }: Props) {
+export function SalaVideo({
+  endpoint,
+  textoBoton = "Entrar a la consulta",
+  barraSuperior,
+  nuevaPestana = false,
+}: Props) {
   const [url, setUrl] = useState<string | null>(null);
+  const [abiertaEnOtraPestana, setAbiertaEnOtraPestana] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function entrar() {
+    // La pestaña se abre YA, en el clic: abrirla después del `await` la
+    // bloquea el navegador como popup. Cuando llega la URL se la navega.
+    const pestana = nuevaPestana ? window.open("", "_blank") : null;
+    if (pestana) {
+      pestana.opener = null;
+      pestana.document.title = "Abriendo la consulta...";
+      pestana.document.body.textContent = "Abriendo la consulta...";
+      pestana.document.body.style.cssText = "font-family:system-ui,sans-serif;padding:2rem;color:#555";
+    }
     setCargando(true);
     setError(null);
     try {
       const response = await fetch(endpoint, { method: "POST" });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.url) {
+        pestana?.close();
         setError(data.error ?? "No se pudo abrir la sala. Probá de nuevo.");
         return;
       }
-      setUrl(data.url);
+      if (pestana) {
+        pestana.location.href = data.url;
+        setAbiertaEnOtraPestana(true);
+      } else {
+        // Sin pestaña nueva (no se pidió, o el navegador la bloqueó): la
+        // videollamada ocupa esta página. Mejor entrar acá que no entrar.
+        setUrl(data.url);
+      }
     } catch {
+      pestana?.close();
       setError("No se pudo conectar con el servidor.");
     } finally {
       setCargando(false);
@@ -63,7 +90,11 @@ export function SalaVideo({ endpoint, textoBoton = "Entrar a la consulta", barra
       </Button>
       {error && <p className="text-center text-sm text-destructive">{error}</p>}
       <p className="text-center text-xs text-muted-foreground">
-        Cuando el navegador lo pida, permití el acceso a la cámara y al micrófono.
+        {abiertaEnOtraPestana
+          ? "La consulta se abrió en otra pestaña. Si la cerraste, podés volver a entrar desde acá."
+          : nuevaPestana
+            ? "Se abre en una pestaña nueva. Cuando el navegador lo pida, permití el acceso a la cámara y al micrófono."
+            : "Cuando el navegador lo pida, permití el acceso a la cámara y al micrófono."}
       </p>
     </div>
   );

@@ -75,6 +75,7 @@ export default async function SalaMedicoPage({ params }: Props) {
     cuerpo = (
       <SalaVideo
         endpoint={`/api/turnos/${turno.id}/sala`}
+        nuevaPestana
         barraSuperior={
           <>
             <span className="truncate font-medium">{turno.nombreYApellido}</span>
