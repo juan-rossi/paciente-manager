@@ -1,4 +1,4 @@
-import { Bone, Camera, Eye, Ear, ScanSearch, type LucideIcon } from "lucide-react";
+import { Accessibility, Bone, Camera, Eye, Ear, ScanSearch, type LucideIcon } from "lucide-react";
 import { FotosConsultaInicial } from "@/components/fotos/fotos-consulta-inicial";
 import type { FotoValue } from "@/lib/foto-clinica";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,7 @@ const ICONOS: Record<string, LucideIcon> = {
   "Examen oftalmológico": Eye,
   "Examen otorrinolaringológico": Ear,
   "Examen osteoarticular": Bone,
+  "Evaluación kinésica": Accessibility,
 };
 
 // Cuántos campos "mitad" seguidos hay justo antes de `idx` (para armar pares).

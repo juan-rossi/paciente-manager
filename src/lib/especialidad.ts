@@ -48,6 +48,7 @@ export type Especialidad =
   | "PSIQUIATRIA_INFANTIL_Y_ADOLESCENTE"
   | "PSICOLOGIA"
   | "FONOAUDIOLOGIA"
+  | "KINESIOLOGIA"
   | "ODONTOLOGIA_GENERAL"
   | "ORTODONCIA"
   | "ENDODONCIA"
@@ -60,8 +61,8 @@ export type Especialidad =
 
 // El orden acá define el orden del <select> -- generales primero, después
 // las más específicas, después las subespecialidades pediátricas (mismo
-// orden en el que las pidió el usuario), psicología, fonoaudiología y por
-// último el bloque de odontología.
+// orden en el que las pidió el usuario), psicología, fonoaudiología,
+// kinesiología y por último el bloque de odontología.
 export const ESPECIALIDAD_LABELS: Record<Especialidad, string> = {
   CLINICA_MEDICA: "Clínica Médica",
   MEDICINA_FAMILIAR_GENERAL: "Medicina Familiar / Medicina General",
@@ -114,6 +115,11 @@ export const ESPECIALIDAD_LABELS: Record<Especialidad, string> = {
   // Fonoaudiología tampoco es médica (Lic. en Fonoaudiología): tiene su grupo
   // propio, sin examen físico. Ver esFonoaudiologia().
   FONOAUDIOLOGIA: "Fonoaudiología",
+  // Kinesiología tampoco es médica (Lic. en Kinesiología y Fisiatría): grupo
+  // propio, con evaluación kinésica en vez del examen físico y sesiones. Ver
+  // esKinesiologia(). No confundir con MEDICINA_FISICA_Y_REHABILITACION_FISIATRIA
+  // (el médico fisiatra, grupo LOCOMOTOR).
+  KINESIOLOGIA: "Kinesiología",
   // Odontología: bloque aparte al final, general primero.
   ODONTOLOGIA_GENERAL: "Odontología General",
   ORTODONCIA: "Ortodoncia y Ortopedia Dentomaxilar",
@@ -181,6 +187,15 @@ export function esPsicologia(especialidad: Especialidad | null | undefined): boo
 // fonoaudiólogo" tiene que pasar por esFonoaudiologia().
 export function esFonoaudiologia(especialidad: Especialidad | null | undefined): boolean {
   return especialidad === "FONOAUDIOLOGIA";
+}
+
+// Kinesiología: grupo propio. Trabaja en sesiones (como fonoaudiología), con
+// derivación médica, y en vez del examen físico usa la evaluación kinésica
+// (que comparte con el examen osteoarticular el dolor, la movilidad y la
+// fuerza). Cualquier lógica que dependa de "es kinesiólogo" tiene que pasar
+// por esKinesiologia().
+export function esKinesiologia(especialidad: Especialidad | null | undefined): boolean {
+  return especialidad === "KINESIOLOGIA";
 }
 
 // Pediatría y sus subespecialidades médicas: historia clínica pediátrica
@@ -289,13 +304,14 @@ export function esGeriatrica(especialidad: Especialidad | null | undefined): boo
 // El examen físico (y sus signos vitales) es cosa de médicos: los odontólogos
 // tienen el odontograma en su lugar, los psiquiatras el examen psíquico, los
 // nutricionistas la evaluación nutricional, oftalmólogos, otorrinos y
-// dermatólogos su examen de órgano, y los psicólogos y fonoaudiólogos no lo
-// usan.
+// dermatólogos su examen de órgano, los kinesiólogos la evaluación kinésica,
+// y los psicólogos y fonoaudiólogos no lo usan.
 export function usaExamenFisico(especialidad: Especialidad | null | undefined): boolean {
   return (
     !esOdontologica(especialidad) &&
     !esPsicologia(especialidad) &&
     !esFonoaudiologia(especialidad) &&
+    !esKinesiologia(especialidad) &&
     !esPsiquiatrica(especialidad) &&
     !esNutricion(especialidad) &&
     !esOftalmologica(especialidad) &&
@@ -328,7 +344,8 @@ export type GrupoEspecialidad =
   | "GERIATRICA"
   | "ODONTOLOGICA"
   | "PSICOLOGIA"
-  | "FONOAUDIOLOGIA";
+  | "FONOAUDIOLOGIA"
+  | "KINESIOLOGIA";
 
 const GRUPOS_MEDICOS: readonly GrupoEspecialidad[] = [
   "MEDICA",
@@ -348,6 +365,7 @@ function grupoDe(especialidad: Especialidad): GrupoEspecialidad {
   if (esOdontologica(especialidad)) return "ODONTOLOGICA";
   if (esPsicologia(especialidad)) return "PSICOLOGIA";
   if (esFonoaudiologia(especialidad)) return "FONOAUDIOLOGIA";
+  if (esKinesiologia(especialidad)) return "KINESIOLOGIA";
   if (esPediatrica(especialidad)) return "PEDIATRICA";
   if (esGinecologica(especialidad)) return "GINECOLOGICA";
   if (esPsiquiatrica(especialidad)) return "PSIQUIATRICA";
@@ -378,14 +396,16 @@ export const ESPECIALIDAD_OPTIONS = ESPECIALIDAD_VALUES.map((value) => ({
 //  - Od./Odont. -> solo las odontológicas.
 //  - Psic./Psi. -> solo Psicología.
 //  - Flgo./Flga. -> solo Fonoaudiología.
+//  - Klgo./Klga. -> solo Kinesiología.
 //  - Dr./Dra./Méd./Med. -> solo las médicas.
-//  - El resto (Lic., Bioq., Klgo., Enf.) o sin título -> médicas y Psicología
+//  - El resto (Lic., Bioq., Enf.) o sin título -> médicas y Psicología
 //    ("Lic." lo usan psicólogos, pero también nutricionistas, kinesiólogos...).
-// Fonoaudiología también se ofrece con los títulos médicos y con el resto
-// (un fonoaudiólogo suele firmar "Lic.").
+// Fonoaudiología y kinesiología también se ofrecen con los títulos médicos y
+// con el resto (un fonoaudiólogo o un kinesiólogo suele firmar "Lic.").
 const TITULOS_ODONTOLOGICOS: ReadonlySet<TituloCortesia> = new Set<TituloCortesia>(["OD", "ODONT"]);
 const TITULOS_PSICOLOGIA: ReadonlySet<TituloCortesia> = new Set<TituloCortesia>(["PSIC", "PSI"]);
 const TITULOS_FONOAUDIOLOGIA: ReadonlySet<TituloCortesia> = new Set<TituloCortesia>(["FLGO", "FLGA"]);
+const TITULOS_KINESIOLOGIA: ReadonlySet<TituloCortesia> = new Set<TituloCortesia>(["KLGO", "KLGA"]);
 const TITULOS_MEDICOS: ReadonlySet<TituloCortesia> = new Set<TituloCortesia>([
   "DR",
   "DRA",
@@ -399,8 +419,9 @@ function gruposParaTitulo(
   if (titulo && TITULOS_ODONTOLOGICOS.has(titulo)) return new Set(["ODONTOLOGICA"]);
   if (titulo && TITULOS_PSICOLOGIA.has(titulo)) return new Set(["PSICOLOGIA"]);
   if (titulo && TITULOS_FONOAUDIOLOGIA.has(titulo)) return new Set(["FONOAUDIOLOGIA"]);
-  if (titulo && TITULOS_MEDICOS.has(titulo)) return new Set([...GRUPOS_MEDICOS, "FONOAUDIOLOGIA"]);
-  return new Set([...GRUPOS_MEDICOS, "PSICOLOGIA", "FONOAUDIOLOGIA"]);
+  if (titulo && TITULOS_KINESIOLOGIA.has(titulo)) return new Set(["KINESIOLOGIA"]);
+  if (titulo && TITULOS_MEDICOS.has(titulo)) return new Set([...GRUPOS_MEDICOS, "FONOAUDIOLOGIA", "KINESIOLOGIA"]);
+  return new Set([...GRUPOS_MEDICOS, "PSICOLOGIA", "FONOAUDIOLOGIA", "KINESIOLOGIA"]);
 }
 
 export function especialidadCompatibleConTitulo(

@@ -98,6 +98,29 @@ Resguardo: las fotos forman parte de la historia clínica, con el mismo secreto 
   },
 ];
 
+// Texto base para kinesiólogos. Los agentes físicos tienen contraindicaciones
+// (marcapasos, metal, embarazo, cáncer): el texto le pide al paciente que las
+// avise. Lo del dictado, igual que en psicoterapia, tiene que coincidir con
+// los términos.
+export const PLANTILLAS_KINESIOLOGIA: readonly PlantillaConsentimiento[] = [
+  {
+    id: "tratamiento-kinesico",
+    label: "Tratamiento kinésico",
+    procedimiento: "Evaluación y tratamiento kinésico",
+    riesgosBeneficios: `Naturaleza del tratamiento: una evaluación inicial (entrevista, examen de la postura, la movilidad, la fuerza y la función, y pruebas según el motivo de consulta) y sesiones periódicas con la frecuencia y la cantidad acordadas o indicadas por el médico que deriva. Puede incluir terapia manual (movilizaciones, masoterapia), ejercicio terapéutico, agentes físicos (calor, frío, electroterapia, ultrasonido, magnetoterapia, láser), vendajes y ejercicios para realizar en el hogar.
+
+Beneficios esperados: disminuir el dolor y recuperar la movilidad, la fuerza y la función, según los objetivos acordados. Los resultados no pueden garantizarse y dependen en parte de la continuidad del tratamiento y de la realización de los ejercicios indicados.
+
+Posibles molestias: dolor muscular o aumento transitorio del dolor después de una sesión, enrojecimiento o irritación de la piel con algunos agentes físicos o vendajes y, con muy baja frecuencia, quemaduras superficiales. El paciente debe avisar si tiene marcapasos u otros implantes, piezas metálicas, si está o puede estar embarazada, o si tiene o tuvo cáncer, porque algunos agentes físicos están contraindicados en esos casos.
+
+Interconsultas: si el profesional lo considera necesario, puede sugerir volver a consultar al médico que deriva u otros estudios, e intercambiar información con él con autorización del paciente.
+
+Registro de las sesiones: el profesional lleva una historia clínica del tratamiento. Para redactar sus notas puede grabar el audio de la sesión, que se envía a un servicio externo de transcripción y no se conserva: solo queda el texto en la historia clínica. Puede pedir que no se grabe en cualquier momento.`,
+    alternativas:
+      "Puede interrumpir el tratamiento cuando lo desee. Otras alternativas: otro profesional o abordaje, solo ejercicios indicados para el hogar, o no realizarlo, asumiendo que el dolor o la limitación pueden persistir o empeorar.",
+  },
+];
+
 // Textos base para odontólogos. Igual que el de psicoterapia, son un punto de
 // partida que el profesional ajusta al caso antes de guardar.
 export const PLANTILLAS_ODONTOLOGIA: readonly PlantillaConsentimiento[] = [
@@ -168,6 +191,7 @@ export function plantillasConsentimiento(grupo: GrupoEspecialidad): readonly Pla
   if (grupo === "PSICOLOGIA") return PLANTILLAS_PSICOLOGIA;
   if (grupo === "ODONTOLOGICA") return PLANTILLAS_ODONTOLOGIA;
   if (grupo === "FONOAUDIOLOGIA") return PLANTILLAS_FONOAUDIOLOGIA;
+  if (grupo === "KINESIOLOGIA") return PLANTILLAS_KINESIOLOGIA;
   if (grupo === "PSIQUIATRICA") return PLANTILLAS_PSIQUIATRIA;
   if (grupo === "DERMATOLOGICA") return PLANTILLAS_DERMATOLOGIA;
   return [];

@@ -103,6 +103,23 @@ const DETALLE_GERIATRIA: Partial<Record<AntecedenteValue["tipo"], string>> = {
 };
 
 // Aparato locomotor y oncología: qué conviene anotar en el detalle.
+// Kinesiología: qué conviene anotar en el detalle.
+const DETALLE_KINESIOLOGIA: Partial<Record<AntecedenteValue["tipo"], string>> = {
+  TRAUMATISMOS_PREVIOS: "Qué, dónde y cuándo; cómo se trató",
+  CIRUGIAS_PREVIAS: "Cuál, de qué lado y fecha",
+  ARTROSIS: "Qué articulaciones",
+  OSTEOPOROSIS: "Densitometría y tratamiento",
+  NEUROLOGICAS: "Cuál, desde cuándo y secuelas",
+  EPOC: "Cuál, oxígeno o inhaladores",
+  TRATAMIENTO_KINESICO_PREVIO: "Por qué, cuándo, cuántas sesiones y cómo le fue",
+  ACTIVIDAD_DEPORTIVA: "Deporte o trabajo, frecuencia y nivel",
+  CARDIOPATIAS: "Cuál (importa para el esfuerzo)",
+  DIABETES: "Tipo y medicación",
+  MARCAPASOS_IMPLANTES: "Qué (marcapasos, prótesis, placas, tornillos) y dónde",
+  NEOPLASIAS: "Cuál, dónde y tratamiento",
+  EMBARAZO: "Semanas",
+};
+
 const DETALLE_LOCOMOTOR: Partial<Record<AntecedenteValue["tipo"], string>> = {
   TRAUMATISMOS_PREVIOS: "Qué, dónde y cuándo; cómo se trató",
   CIRUGIAS_PREVIAS: "Cuál, de qué lado y año",
@@ -255,6 +272,8 @@ function AntecedenteRow({
           ? DETALLE_DERMATOLOGIA
           : grupo === "LOCOMOTOR"
           ? DETALLE_LOCOMOTOR
+          : grupo === "KINESIOLOGIA"
+          ? DETALLE_KINESIOLOGIA
           : grupo === "ONCOLOGICA"
           ? DETALLE_ONCOLOGIA
           : grupo === "GERIATRICA"

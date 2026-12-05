@@ -152,7 +152,7 @@ type Props = {
   transcripcionHabilitada?: boolean;
   // Resume solo apenas termina cada dictado (ver Configuración > Dictado e IA).
   resumirAlTerminar?: boolean;
-  // Psicología y fonoaudiología (ver usaSesiones()): cada entrada es una
+  // Psicología, fonoaudiología y kinesiología (ver usaSesiones()): cada entrada es una
   // "sesión" numerada, con asistencia y modalidad.
   sesiones?: boolean;
   // Psicología y psiquiatría (ver esSaludMental()): riesgo y notas privadas.
@@ -196,7 +196,7 @@ export function EvolucionTab({
   const [contenido, setContenido] = useState("");
   // Texto original dictado, cuando `contenido` pasó a ser un resumen de IA.
   const [dictado, setDictado] = useState("");
-  // Solo sesiones (psicología y fonoaudiología); riesgo y notas privadas,
+  // Solo sesiones (psicología, fonoaudiología y kinesiología); riesgo y notas privadas,
   // solo salud mental (psicología y psiquiatría).
   const [asistencia, setAsistencia] = useState<AsistenciaSesion>("PRESENTE");
   const [modalidad, setModalidad] = useState<ModalidadSesion | null>(null);

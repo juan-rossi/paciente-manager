@@ -1,6 +1,6 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { esSaludMental, etiquetasHistoriaClinica, ETIQUETAS_PSICOLOGIA } from "./constants";
+import { esSaludMental, etiquetasHistoriaClinica, ETIQUETAS_KINESIOLOGIA, ETIQUETAS_PSICOLOGIA } from "./constants";
 import { TextAreaField, TextField } from "./fields";
 import { TranscribableTextAreaField } from "./transcribable-textarea-field";
 import type { PatientFormValues } from "./types";
@@ -15,7 +15,8 @@ type Props = {
   // Etiquetas según el grupo (ver etiquetasHistoriaClinica()). Psicología
   // además va sin autovalidez, con derivación, demanda y encuadre. Pediatría
   // va sin autovalidez (es una escala de adultos mayores). Psiquiatría, como
-  // psicología, va con derivación y sin autovalidez.
+  // psicología, va con derivación y sin autovalidez. Kinesiología suma la
+  // derivación médica (quién, con qué diagnóstico y cuántas sesiones).
   grupo?: GrupoEspecialidad;
 };
 
@@ -30,6 +31,7 @@ export function ConsultaInicialTab({
   const psicologia = grupo === "PSICOLOGIA";
   const saludMental = esSaludMental(grupo);
   const pediatria = grupo === "PEDIATRICA";
+  const kinesiologia = grupo === "KINESIOLOGIA";
   // Salud mental y pediatría hablan de consumo, no de "hábitos tóxicos".
   const consumo = saludMental || pediatria;
   const etiquetas = etiquetasHistoriaClinica(grupo);
@@ -52,23 +54,51 @@ export function ConsultaInicialTab({
           />
         </div>
       ) : pediatria ? null : (
-        <div className="grid gap-6 md:grid-cols-3">
-          <TextField
-            label="AUTOVALIDO Total"
-            value={values.autoValidoTotal}
-            onChange={(v) => onChange("autoValidoTotal", v)}
-          />
-          <TextField
-            label="Parcial"
-            value={values.autoValidoParcial}
-            onChange={(v) => onChange("autoValidoParcial", v)}
-          />
-          <TextField
-            label="Dependiente"
-            value={values.dependiente}
-            onChange={(v) => onChange("dependiente", v)}
-          />
-        </div>
+        <>
+          {kinesiologia && (
+            <fieldset className="flex flex-col gap-4 rounded-lg border bg-muted/30 p-4">
+              <legend className="px-1 text-sm font-medium">Derivación médica</legend>
+              <div className="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <TextField
+                  label={ETIQUETAS_PSICOLOGIA.derivadoPor}
+                  value={values.derivadoPor}
+                  onChange={(v) => onChange("derivadoPor", v)}
+                  helpText="Médico que indicó la kinesiología. Vacío si consultó por su cuenta."
+                />
+                <TextField
+                  label={ETIQUETAS_KINESIOLOGIA.sesionesIndicadas}
+                  value={values.kinSesionesIndicadas}
+                  onChange={(v) => onChange("kinSesionesIndicadas", v)}
+                  helpText="Las de la orden. Ej. 10"
+                />
+              </div>
+              <TextAreaField
+                label={ETIQUETAS_KINESIOLOGIA.diagnosticoMedico}
+                value={values.kinDiagnosticoMedico}
+                onChange={(v) => onChange("kinDiagnosticoMedico", v)}
+                rows={2}
+                helpText="Tal como figura en la orden médica."
+              />
+            </fieldset>
+          )}
+          <div className="grid gap-6 md:grid-cols-3">
+            <TextField
+              label="AUTOVALIDO Total"
+              value={values.autoValidoTotal}
+              onChange={(v) => onChange("autoValidoTotal", v)}
+            />
+            <TextField
+              label="Parcial"
+              value={values.autoValidoParcial}
+              onChange={(v) => onChange("autoValidoParcial", v)}
+            />
+            <TextField
+              label="Dependiente"
+              value={values.dependiente}
+              onChange={(v) => onChange("dependiente", v)}
+            />
+          </div>
+        </>
       )}
 
       <TextAreaField

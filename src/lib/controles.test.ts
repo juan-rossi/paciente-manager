@@ -43,6 +43,10 @@ describe("indicadoresPara", () => {
     expect(indicadoresPara("FONOAUDIOLOGIA")).toEqual([]);
     expect(indicadoresPara("ODONTOLOGICA")).toEqual([]);
   });
+
+  it("kinesiología sigue el dolor (EVA)", () => {
+    expect(camposPara("KINESIOLOGIA")).toEqual(["eva"]);
+  });
 });
 
 describe("parseValor y formatValor", () => {

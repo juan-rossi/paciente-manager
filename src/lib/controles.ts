@@ -218,7 +218,8 @@ function indicadoresMedicos(especialidad: Especialidad | null | undefined): read
 }
 
 // Qué sigue cada grupo en el tiempo. Los grupos sin indicadores no muestran
-// controles (psicología, fonoaudiología, odontología).
+// controles (psicología, fonoaudiología, odontología). Kinesiología sigue solo
+// el dolor (EVA): la goniometría y la fuerza van en la evolución.
 // En el grupo médico, la especialidad afina qué se sigue (ver
 // indicadoresMedicos()).
 export function indicadoresPara(
@@ -241,6 +242,8 @@ export function indicadoresPara(
       return [i.pio];
     case "LOCOMOTOR":
       return [i.eva, i.peso];
+    case "KINESIOLOGIA":
+      return [i.eva];
     case "ONCOLOGICA":
       return [i.peso, i.ecog, i.hemoglobina, i.plaquetas, i.leucocitos];
     case "GERIATRICA":

@@ -26,6 +26,7 @@ import { BreadcrumbTitle } from "@/components/breadcrumb";
 import { FormSection } from "@/components/patient-form/fields";
 import {
   ANTECEDENTE_LABELS,
+  ETIQUETAS_KINESIOLOGIA,
   ETIQUETAS_PSICOLOGIA,
   etiquetasHistoriaClinica,
   alertasClinicas,
@@ -146,6 +147,8 @@ const CAMPO_LABELS: Record<string, string> = {
   tratamiento: "Tratamiento",
   ...ETIQUETAS_PSICOLOGIA,
   ...ETIQUETAS_GINECOLOGIA,
+  kinDiagnosticoMedico: ETIQUETAS_KINESIOLOGIA.diagnosticoMedico,
+  kinSesionesIndicadas: ETIQUETAS_KINESIOLOGIA.sesionesIndicadas,
   ...Object.fromEntries(CAMPOS_CONTROL.map((c) => [c, CAMPO_CONTROL_INFO[c].label])),
   fecha: "Fecha",
   contenido: "Contenido",
@@ -284,6 +287,8 @@ export function PatientSummary({
     patient.motivoConsulta,
     patient.antecedentesEnfermedad,
     patient.derivadoPor,
+    patient.kinDiagnosticoMedico,
+    patient.kinSesionesIndicadas,
     patient.expectativasTratamiento,
     patient.encuadre,
   ].some(hay);
@@ -555,6 +560,8 @@ export function PatientSummary({
       }
     >
       <Bloque label={ETIQUETAS_PSICOLOGIA.derivadoPor} value={patient.derivadoPor} />
+      <Bloque label={ETIQUETAS_KINESIOLOGIA.diagnosticoMedico} value={patient.kinDiagnosticoMedico} />
+      <Bloque label={ETIQUETAS_KINESIOLOGIA.sesionesIndicadas} value={patient.kinSesionesIndicadas} />
       <Bloque label={etiquetas.motivoConsulta} value={patient.motivoConsulta} />
       <Bloque label={etiquetas.antecedentesEnfermedad} value={patient.antecedentesEnfermedad}>
         <DictadoCompleto dictado={patient.antecedentesEnfermedadDictado} />

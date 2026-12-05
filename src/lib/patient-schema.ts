@@ -132,6 +132,8 @@ export const TIPO_ANTECEDENTE_VALUES = [
   "INCONTINENCIA",
   "ULCERAS_PRESION",
   "DEPENDENCIA_FUNCIONAL",
+  "MARCAPASOS_IMPLANTES",
+  "TRATAMIENTO_KINESICO_PREVIO",
   "OTROS",
 ] as const;
 
@@ -284,6 +286,11 @@ export const patientSchema = z.object({
   locMarcha: optionalString,
   locFuncional: optionalString,
   locArticulaciones: optionalString,
+  kinPostura: optionalString,
+  kinEquilibrio: optionalString,
+  kinRespiratorio: optionalString,
+  kinDiagnosticoMedico: optionalString,
+  kinSesionesIndicadas: optionalShortString,
 
   // Examen fisico - signos vitales
   frecuenciaCardiaca: optionalString,

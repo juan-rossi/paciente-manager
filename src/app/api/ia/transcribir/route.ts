@@ -65,6 +65,10 @@ const PROMPT_DERMATOLOGIA =
 const PROMPT_LOCOMOTOR =
   "Consulta de traumatología en español. Dolor de rodilla derecha de tres semanas tras un esguince jugando al fútbol, EVA 7 sobre 10, derrame articular, Lachman positivo, McMurray positivo, flexión 110 grados, extensión completa, fuerza 4 sobre 5. Lumbalgia mecánica con irradiación a miembro inferior izquierdo, Lasègue positivo a 45 grados. Tendinitis del manguito rotador, maniobra de Jobe, epicondilitis, síndrome del túnel carpiano, Phalen y Tinel. Artritis reumatoidea, 6 articulaciones dolorosas y 4 tumefactas, rigidez matinal de una hora, metotrexato. Radiografía, resonancia, ecografía. Ibuprofeno, diclofenac, kinesiología, infiltración con corticoides, inmovilización.";
 
+// Kinesiología: evaluación kinésica, técnicas y agentes físicos.
+const PROMPT_KINESIOLOGIA =
+  "Sesión de kinesiología en español. Paciente derivado por gonalgia derecha, postoperatorio de plástica de ligamento cruzado anterior. EVA 4 sobre 10, flexión de rodilla 95 grados, extensión menos 5, fuerza de cuádriceps 3 más sobre 5 en la escala de Daniels, edema leve, marcha con muletas. Lumbalgia, cervicalgia, tendinopatía del supraespinoso, esguince de tobillo, epicondilitis, fascitis plantar, ACV con hemiparesia, espasticidad Ashworth 2, Parkinson. Terapia manual, movilización, elongación, ejercicios isométricos y de propiocepción, fortalecimiento, reeducación de la marcha, vendaje neuromuscular. Magnetoterapia, ultrasonido, TENS, electroestimulación, láser, crioterapia, fisioterapia. Kinesiología respiratoria: drenaje bronquial, incentivador, saturación 95 por ciento. Escala de Oswestry, Barthel, test de Berg, Timed Up and Go. Ejercicios para el hogar.";
+
 const PROMPT_ONCOLOGIA =
   "Consulta de oncología en español. Carcinoma ductal infiltrante de mama, estadio IIA, T2 N0 M0, receptores hormonales positivos, HER2 negativo. Ciclo 3 de quimioterapia esquema AC, doxorrubicina y ciclofosfamida, luego paclitaxel semanal. ECOG 1. Neutropenia febril, mucositis, náuseas, neuropatía periférica. Hemoglobina 10,2, plaquetas 145.000, leucocitos 3.200, neutrófilos 1.500. Linfoma, leucemia, mieloma, adenocarcinoma de colon, cáncer de pulmón. Radioterapia, inmunoterapia, pembrolizumab, filgrastim, ondansetrón, dexametasona, morfina. Cuidados paliativos.";
 
@@ -87,6 +91,7 @@ const PROMPT_POR_GRUPO: Record<GrupoEspecialidad, string> = {
   ODONTOLOGICA: PROMPT_ODONTOLOGIA,
   PSICOLOGIA: PROMPT_PSICOLOGIA,
   FONOAUDIOLOGIA: PROMPT_FONOAUDIOLOGIA,
+  KINESIOLOGIA: PROMPT_KINESIOLOGIA,
 };
 
 export async function POST(request: NextRequest) {

@@ -40,6 +40,7 @@ Cómo elegir la especialidad:
 - Si la consulta es para un chico o chica (menor de 18), elegí PEDIATRIA salvo que el problema corresponda claramente a una subespecialidad infantil (las que terminan en _INFANTIL, PSIQUIATRIA_INFANTIL_Y_ADOLESCENTE u ODONTOPEDIATRIA para dientes). Nunca elijas una especialidad infantil para un adulto.
 - Para mayores de 65 con varios problemas a la vez, GERIATRIA o CLINICA_MEDICA.
 - Malestar emocional, estrés, angustia o ansiedad sin riesgo: PSICOLOGIA. Síntomas severos, alucinaciones o necesidad de medicación psiquiátrica: PSIQUIATRIA.
+- Dolor, golpe o lesión de huesos, articulaciones o músculos que todavía no vio un médico: TRAUMATOLOGIA_Y_ORTOPEDIA. KINESIOLOGIA solo si ya tiene indicación de kinesiología o pide rehabilitación (después de una cirugía, una lesión ya diagnosticada, un ACV) o kinesiología respiratoria.
 - Dientes y encías: ODONTOLOGIA_GENERAL, salvo que pida algo claramente específico (ortodoncia, implantes, etc.).
 - Embarazo en curso: OBSTETRICIA. Controles ginecológicos y problemas ginecológicos: GINECOLOGIA.
 

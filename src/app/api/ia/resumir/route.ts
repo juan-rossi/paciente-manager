@@ -95,6 +95,26 @@ ${REGLAS_FONOAUDIOLOGIA}`,
 ${REGLAS_FONOAUDIOLOGIA}`,
 };
 
+const REGLAS_KINESIOLOGIA = `Reglas:
+- No inventes ni infieras datos que no estén en el dictado. No agregues diagnósticos ni conclusiones que el kinesiólogo no haya dicho. Si algo es ambiguo, dejalo como está.
+- Conservá exactos el lado (derecho o izquierdo), la región, la escala de dolor (EVA), los grados de movilidad, la fuerza (escala de Daniels, 0 a 5), los puntajes de escalas y pruebas, la saturación y demás valores medidos, los parámetros de los agentes físicos (tiempo, intensidad, frecuencia) y las series y repeticiones de los ejercicios.
+- El texto viene de un reconocimiento de voz: corregí solo errores de transcripción evidentes en términos kinésicos (ej. "goniometría", "propiocepción", "magnetoterapia", "TENS"). Ante la duda, dejá la palabra como está.
+- Eliminá muletillas, repeticiones, autocorrecciones y frases que no aportan información clínica.
+- Usá lenguaje profesional conciso, en español rioplatense neutro, en tercera persona ("Paciente refiere...").
+- Texto plano: sin markdown, sin títulos con #, sin negritas. Podés usar guiones "- " para listar ítems.
+- Respondé solo con el resumen, sin introducción ni comentarios.`;
+
+// Kinesiólogos: trabajan en sesiones con derivación médica; el foco es el
+// dolor, la movilidad, la fuerza y la función, y lo que se hizo en la sesión.
+const SYSTEM_PROMPTS_KINESIOLOGIA: Record<z.infer<typeof resumirInput>["tipo"], string> = {
+  antecedentes: `Sos un asistente que redacta historias clínicas kinésicas. Vas a recibir la transcripción de un dictado de un kinesiólogo sobre el problema actual de un paciente. Resumilo en un párrafo breve (o pocos ítems) con lo clínicamente relevante: quién deriva y con qué diagnóstico, región y lado, mecanismo (traumatismo, cirugía, sobreuso o espontáneo) y desde cuándo, características del dolor, limitación funcional y actividades afectadas, y tratamientos previos.
+
+${REGLAS_KINESIOLOGIA}`,
+  evolucion: `Sos un asistente que redacta historias clínicas kinésicas. Vas a recibir la transcripción de un dictado de un kinesiólogo sobre una sesión. Resumila con lo clínicamente relevante, en este orden y omitiendo lo que no se mencione: cómo llega el paciente (dolor, EVA, cambios desde la sesión anterior), evaluación (movilidad, fuerza, marcha, escalas), técnicas y ejercicios realizados (con series, repeticiones y parámetros), agentes físicos aplicados, respuesta del paciente, indicaciones y ejercicios para el hogar, y plan para la próxima sesión.
+
+${REGLAS_KINESIOLOGIA}`,
+};
+
 const REGLAS_PEDIATRIA = `Reglas:
 - No inventes ni infieras datos que no estén en el dictado. Si algo es ambiguo, dejalo como está.
 - Conservá exactos medicamentos, dosis (incluidas las dosis por kilo), frecuencias, fechas, edades, tiempos de evolución, temperaturas, peso, talla, perímetro cefálico y percentiles.
@@ -264,6 +284,7 @@ const SYSTEM_PROMPTS_POR_GRUPO: Record<
   ODONTOLOGICA: SYSTEM_PROMPTS_ODONTOLOGIA,
   PSICOLOGIA: SYSTEM_PROMPTS_PSICOLOGIA,
   FONOAUDIOLOGIA: SYSTEM_PROMPTS_FONOAUDIOLOGIA,
+  KINESIOLOGIA: SYSTEM_PROMPTS_KINESIOLOGIA,
 };
 
 export async function POST(request: NextRequest) {

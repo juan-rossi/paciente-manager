@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { datosExamen, examenEspecialidad, EXAMENES_ESPECIALIDAD } from "./examenes-especialidad";
+import { datosExamen, datosExamenesParaCopia, examenEspecialidad, EXAMENES_ESPECIALIDAD } from "./examenes-especialidad";
 import { emptyPatientFormValues } from "./utils";
 
 const TEXT_FIELDS_PARA_TEST = Object.keys(emptyPatientFormValues());
@@ -9,6 +9,7 @@ describe("examenEspecialidad", () => {
     expect(examenEspecialidad("OFTALMOLOGICA")?.titulo).toBe("Examen oftalmológico");
     expect(examenEspecialidad("ORL")?.titulo).toBe("Examen otorrinolaringológico");
     expect(examenEspecialidad("DERMATOLOGICA")?.titulo).toBe("Examen dermatológico");
+    expect(examenEspecialidad("KINESIOLOGIA")?.titulo).toBe("Evaluación kinésica");
     expect(examenEspecialidad("MEDICA")).toBeNull();
   });
 
@@ -34,6 +35,24 @@ describe("datosExamen", () => {
       { label: "AV sin corrección", value: "OD: 5/10" },
       { label: "Presión intraocular", value: "OD: 16 · OI: 18" },
       { label: "Pupilas", value: "Isocóricas" },
+    ]);
+  });
+});
+
+describe("datosExamenesParaCopia", () => {
+  const paciente = { locEva: "6", locMovilidad: "Flexión 90°", kinPostura: "Escoliosis leve" };
+
+  it("los campos compartidos salen una sola vez, en el examen de la especialidad actual", () => {
+    const kine = datosExamenesParaCopia("KINESIOLOGIA", paciente);
+    expect(kine[0].titulo).toBe("Evaluación kinésica");
+    expect(kine[0].datos.map((d) => d.label)).toEqual(["Escala de dolor (EVA)", "Postura y alineación", "Goniometría"]);
+    expect(kine.find((e) => e.titulo === "Examen osteoarticular")?.datos).toEqual([]);
+
+    const trauma = datosExamenesParaCopia("LOCOMOTOR", paciente);
+    expect(trauma[0].titulo).toBe("Examen osteoarticular");
+    expect(trauma[0].datos.map((d) => d.label)).toEqual(["Escala de dolor (EVA)", "Movilidad"]);
+    expect(trauma.find((e) => e.titulo === "Evaluación kinésica")?.datos).toEqual([
+      { label: "Postura y alineación", value: "Escoliosis leve" },
     ]);
   });
 });

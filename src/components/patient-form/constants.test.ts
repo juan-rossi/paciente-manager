@@ -25,6 +25,9 @@ describe("antecedentesPara", () => {
     const fono = antecedentesPara("FONOAUDIOLOGIA").orden.map((a) => a.tipo);
     expect(fono).toContain("HIPOACUSIA");
     expect(fono).not.toContain("PROSTATA");
+    const kine = antecedentesPara("KINESIOLOGIA").orden.map((a) => a.tipo);
+    expect(kine).toContain("MARCAPASOS_IMPLANTES");
+    expect(kine).not.toContain("PROSTATA");
     const pediatria = antecedentesPara("PEDIATRICA").orden.map((a) => a.tipo);
     expect(pediatria).toContain("VACUNACION_INCOMPLETA");
     expect(pediatria).not.toContain("PROSTATA");
@@ -57,6 +60,7 @@ describe("antecedentesPara", () => {
       "PSICOLOGIA",
       "ODONTOLOGICA",
       "FONOAUDIOLOGIA",
+      "KINESIOLOGIA",
     ] as const) {
       const tipos = antecedentesPara(grupo).orden.map((a) => a.tipo);
       expect(new Set(tipos).size).toBe(tipos.length);
@@ -81,9 +85,11 @@ describe("etiquetasHistoriaClinica", () => {
 });
 
 describe("usaSesiones", () => {
-  it("psicología y fonoaudiología registran sesiones; médicos y odontólogos no", () => {
+  it("psicología, fonoaudiología y kinesiología registran sesiones; médicos y odontólogos no", () => {
     expect(usaSesiones("PSICOLOGIA")).toBe(true);
     expect(usaSesiones("FONOAUDIOLOGIA")).toBe(true);
+    expect(usaSesiones("KINESIOLOGIA")).toBe(true);
+    expect(usaSesiones("LOCOMOTOR")).toBe(false);
     expect(usaSesiones("MEDICA")).toBe(false);
     expect(usaSesiones("ODONTOLOGICA")).toBe(false);
     expect(usaSesiones("PEDIATRICA")).toBe(false);

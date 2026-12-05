@@ -211,8 +211,80 @@ const LOCOMOTOR: ExamenEspecialidad = {
   ],
 };
 
+// Kinesiología: el dolor, la movilidad, la fuerza, las pruebas, la marcha y
+// las escalas son las mismas columnas que el examen osteoarticular (loc*),
+// con los nombres y ayudas de la evaluación kinésica; postura, equilibrio y
+// la evaluación respiratoria son propios (kin*).
+const KINESIOLOGIA: ExamenEspecialidad = {
+  titulo: "Evaluación kinésica",
+  secciones: [
+    {
+      titulo: "Dolor",
+      campos: [
+        { label: "Escala de dolor (EVA)", ayuda: "De 0 (sin dolor) a 10 (el peor imaginable)", campo: "locEva" },
+        { label: "Región", ayuda: "Ej. hombro derecho, columna lumbar", campo: "locRegion" },
+        {
+          label: "Características del dolor",
+          ayuda: "Qué lo agrava y qué lo alivia, irradiación, horario, rigidez",
+          campo: "locDolor",
+          largo: true,
+        },
+      ],
+    },
+    {
+      titulo: "Postura y examen de la región",
+      campos: [
+        {
+          label: "Postura y alineación",
+          ayuda: "Inspección global: asimetrías, escoliosis, cifosis, lordosis, apoyo plantar",
+          campo: "kinPostura",
+          largo: true,
+        },
+        { label: "Inspección", ayuda: "Edema, atrofia, cicatrices, deformidad", campo: "locInspeccion", largo: true, mitad: true },
+        { label: "Palpación", ayuda: "Puntos dolorosos, contracturas, temperatura", campo: "locPalpacion", largo: true, mitad: true },
+        { label: "Goniometría", ayuda: "Rango articular activo y pasivo, en grados", campo: "locMovilidad", largo: true, mitad: true },
+        { label: "Fuerza muscular", ayuda: "Escala de Daniels (0 a 5) por grupo muscular", campo: "locFuerza", largo: true, mitad: true },
+        {
+          label: "Pruebas especiales",
+          ayuda: "Ej. Lachman, Jobe, Lasègue, Thomas; acortamientos musculares",
+          campo: "locManiobras",
+          largo: true,
+          mitad: true,
+        },
+        {
+          label: "Neurológico",
+          ayuda: "Sensibilidad, reflejos, tono (Ashworth)",
+          campo: "locNeurovascular",
+          largo: true,
+          mitad: true,
+        },
+      ],
+    },
+    {
+      titulo: "Funcionalidad",
+      campos: [
+        { label: "Marcha", ayuda: "Patrón, ayudas técnicas, distancia", campo: "locMarcha" },
+        { label: "Equilibrio y coordinación", ayuda: "Ej. apoyo monopodal, Tinetti, Berg, Timed Up and Go", campo: "kinEquilibrio" },
+        { label: "Escalas funcionales", ayuda: "Ej. Barthel, Oswestry, DASH, Lysholm (con el puntaje)", campo: "locFuncional" },
+      ],
+    },
+    {
+      titulo: "Kinesiología respiratoria",
+      campos: [
+        {
+          label: "Evaluación respiratoria",
+          ayuda: "Si corresponde: patrón y mecánica ventilatoria, auscultación, tos, SatO₂, FR y FC",
+          campo: "kinRespiratorio",
+          largo: true,
+        },
+      ],
+    },
+  ],
+};
+
 const EXAMENES: Partial<Record<GrupoEspecialidad, ExamenEspecialidad>> = {
   LOCOMOTOR,
+  KINESIOLOGIA,
   OFTALMOLOGICA: OFTALMOLOGIA,
   ORL,
   DERMATOLOGICA: DERMATOLOGIA,
@@ -224,7 +296,13 @@ export function examenEspecialidad(grupo: GrupoEspecialidad): ExamenEspecialidad
 
 // Todos los exámenes, para mostrar lo cargado aunque el profesional haya
 // cambiado de especialidad.
-export const EXAMENES_ESPECIALIDAD: readonly ExamenEspecialidad[] = [OFTALMOLOGIA, ORL, DERMATOLOGIA, LOCOMOTOR];
+export const EXAMENES_ESPECIALIDAD: readonly ExamenEspecialidad[] = [
+  OFTALMOLOGIA,
+  ORL,
+  DERMATOLOGIA,
+  LOCOMOTOR,
+  KINESIOLOGIA,
+];
 
 // Lo cargado de un examen como pares rótulo/valor para la copia de la
 // historia clínica. Las filas bilaterales van como "OD: … · OI: …".
@@ -253,4 +331,36 @@ export function datosExamen(
     }
   }
   return datos;
+}
+
+function camposDe(examen: ExamenEspecialidad): CampoTexto[] {
+  return examen.secciones.flatMap((s) => [
+    ...(s.bilaterales ?? []).flatMap((f) => [f.derecho, f.izquierdo]),
+    ...(s.campos ?? []).map((c) => c.campo),
+  ]);
+}
+
+// Los exámenes para la copia de la historia clínica: el de la especialidad
+// actual primero (con sus nombres) y después el resto. Aparato locomotor y
+// kinesiología comparten columnas: un campo que ya salió en un examen no se
+// repite en el siguiente. Los exámenes sin nada cargado vienen vacíos.
+export function datosExamenesParaCopia(
+  grupo: GrupoEspecialidad,
+  p: object
+): { titulo: string; datos: { label: string; value: string }[] }[] {
+  const actual = examenEspecialidad(grupo);
+  const orden = actual ? [actual, ...EXAMENES_ESPECIALIDAD.filter((e) => e !== actual)] : EXAMENES_ESPECIALIDAD;
+  const yaMostrados = new Set<CampoTexto>();
+  return orden.map((examen) => {
+    const pendiente: ExamenEspecialidad = {
+      ...examen,
+      secciones: examen.secciones.map((s) => ({
+        ...s,
+        bilaterales: s.bilaterales?.filter((f) => !yaMostrados.has(f.derecho) && !yaMostrados.has(f.izquierdo)),
+        campos: s.campos?.filter((c) => !yaMostrados.has(c.campo)),
+      })),
+    };
+    for (const campo of camposDe(examen)) yaMostrados.add(campo);
+    return { titulo: examen.titulo, datos: datosExamen(pendiente, p) };
+  });
 }

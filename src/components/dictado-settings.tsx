@@ -20,7 +20,7 @@ type Props = {
   // muestra bloqueada.
   transcripcionHabilitada: boolean;
   // Grupo de la especialidad (ver grupoEspecialidad()): en psicología y
-  // fonoaudiología las evoluciones se llaman "sesiones" y los odontólogos no tienen evoluciones.
+  // fonoaudiología y kinesiología las evoluciones se llaman "sesiones" y los odontólogos no tienen evoluciones.
   grupo?: GrupoEspecialidad;
 };
 

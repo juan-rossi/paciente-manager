@@ -102,6 +102,7 @@ enum Especialidad {
   PSIQUIATRIA_INFANTIL_Y_ADOLESCENTE
   PSICOLOGIA
   FONOAUDIOLOGIA
+  KINESIOLOGIA
   ODONTOLOGIA_GENERAL
   ORTODONCIA
   ENDODONCIA
@@ -287,6 +288,9 @@ enum TipoAntecedente {
   INCONTINENCIA
   ULCERAS_PRESION
   DEPENDENCIA_FUNCIONAL
+  // Kinesiología (ver ANTECEDENTES_KINESIOLOGIA en patient-form/constants.ts).
+  MARCAPASOS_IMPLANTES
+  TRATAMIENTO_KINESICO_PREVIO
   OTROS
 }
 
@@ -1117,7 +1121,8 @@ model Patient {
   habitoDrogas                  Boolean @default(false)
 
   // Consulta inicial / antecedentes / diagnóstico -- solo los usa la
-  // historia clínica de psicología (ver esPsicologia()).
+  // historia clínica de psicología (ver esPsicologia()). `derivadoPor` lo
+  // usan también psiquiatría y kinesiología.
   derivadoPor             String?
   expectativasTratamiento String?
   encuadre                String?
@@ -1211,6 +1216,15 @@ model Patient {
   locMarcha          String?
   locFuncional       String?
   locArticulaciones  String?
+  // Kinesiología: la evaluación kinésica reusa los loc* de arriba y suma
+  // estos (ver KINESIOLOGIA en patient-form/examenes-especialidad.ts). La
+  // derivación (diagnóstico médico y sesiones indicadas) va en la consulta
+  // inicial, junto a `derivadoPor`.
+  kinPostura           String?
+  kinEquilibrio        String?
+  kinRespiratorio      String?
+  kinDiagnosticoMedico String?
+  kinSesionesIndicadas String?
 
   // Examen fisico - signos vitales
   frecuenciaCardiaca     String?

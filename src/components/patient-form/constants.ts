@@ -125,6 +125,38 @@ export const ANTECEDENTES_FONOAUDIOLOGIA_ORDEN = [
   ...ANTECEDENTES_FONOAUDIOLOGIA_COLUMNA_2,
 ];
 
+// Historia clínica de kinesiología (ver esKinesiologia()): lo que cambia la
+// evaluación y qué agentes físicos o maniobras se pueden usar (marcapasos o
+// metal contraindican electroterapia y diatermia; cáncer y embarazo, varios
+// agentes físicos locales; osteoporosis, las manipulaciones). Reusa del enum
+// los de aparato locomotor, NEUROLOGICAS, EPOC, CARDIOPATIAS, HTA, DIABETES,
+// NEOPLASIAS y EMBARAZO.
+export const ANTECEDENTES_KINESIOLOGIA_COLUMNA_1 = [
+  { tipo: "TRAUMATISMOS_PREVIOS", label: "Traumatismos o fracturas previas" },
+  { tipo: "CIRUGIAS_PREVIAS", label: "Cirugías (incluye prótesis y osteosíntesis)" },
+  { tipo: "ARTROSIS", label: "Artrosis" },
+  { tipo: "OSTEOPOROSIS", label: "Osteoporosis" },
+  { tipo: "NEUROLOGICAS", label: "Neurológicas (ACV, Parkinson, lesión medular...)" },
+  { tipo: "EPOC", label: "Enfermedad respiratoria crónica (EPOC, asma)" },
+  { tipo: "TRATAMIENTO_KINESICO_PREVIO", label: "Tratamiento kinésico previo" },
+] as const;
+
+export const ANTECEDENTES_KINESIOLOGIA_COLUMNA_2 = [
+  { tipo: "ACTIVIDAD_DEPORTIVA", label: "Actividad deportiva o trabajo de esfuerzo" },
+  { tipo: "CARDIOPATIAS", label: "Cardiopatías" },
+  { tipo: "HTA", label: "Hipertensión" },
+  { tipo: "DIABETES", label: "Diabetes" },
+  { tipo: "MARCAPASOS_IMPLANTES", label: "Marcapasos o implantes metálicos" },
+  { tipo: "NEOPLASIAS", label: "Cáncer (actual o previo)" },
+  { tipo: "EMBARAZO", label: "Embarazo" },
+  { tipo: "OTROS", label: "Otros" },
+] as const;
+
+export const ANTECEDENTES_KINESIOLOGIA_ORDEN = [
+  ...ANTECEDENTES_KINESIOLOGIA_COLUMNA_1,
+  ...ANTECEDENTES_KINESIOLOGIA_COLUMNA_2,
+];
+
 // Historia clínica pediátrica (ver esPediatrica()): lo que un pediatra
 // pregunta en la primera consulta. Reusa del enum ALERGIA, ASMA,
 // CARDIOPATIAS, OTITIS_REPETICION, ANTECEDENTES_PERINATALES y
@@ -433,6 +465,12 @@ export function antecedentesPara(grupo: GrupoEspecialidad) {
         columna2: ANTECEDENTES_PEDIATRIA_COLUMNA_2,
         orden: ANTECEDENTES_PEDIATRIA_ORDEN,
       };
+    case "KINESIOLOGIA":
+      return {
+        columna1: ANTECEDENTES_KINESIOLOGIA_COLUMNA_1,
+        columna2: ANTECEDENTES_KINESIOLOGIA_COLUMNA_2,
+        orden: ANTECEDENTES_KINESIOLOGIA_ORDEN,
+      };
     case "FONOAUDIOLOGIA":
       return {
         columna1: ANTECEDENTES_FONOAUDIOLOGIA_COLUMNA_1,
@@ -531,6 +569,15 @@ export const ANTECEDENTES_CRITICOS_LOCOMOTOR: ReadonlyMap<string, string> = new 
   ["ALERGIA", "Alergia"],
 ]);
 
+// Kinesiología: lo que contraindica agentes físicos (electroterapia,
+// diatermia, ultrasonido, magnetoterapia) o maniobras (manipulaciones).
+export const ANTECEDENTES_CRITICOS_KINESIOLOGIA: ReadonlyMap<string, string> = new Map([
+  ["MARCAPASOS_IMPLANTES", "Marcapasos o implantes metálicos"],
+  ["NEOPLASIAS", "Cáncer"],
+  ["EMBARAZO", "Embarazo"],
+  ["OSTEOPOROSIS", "Osteoporosis"],
+]);
+
 // Oncología: trombosis, inmunosupresión (riesgo de infección) y alergias.
 export const ANTECEDENTES_CRITICOS_ONCOLOGIA: ReadonlyMap<string, string> = new Map([
   ["TRASTORNOS_COAGULACION", "Trombosis o trastorno de la coagulación"],
@@ -550,6 +597,7 @@ export const ANTECEDENTES_CRITICOS_GERIATRIA: ReadonlyMap<string, string> = new 
 const ANTECEDENTES_CRITICOS: Partial<Record<GrupoEspecialidad, ReadonlyMap<string, string>>> = {
   GERIATRICA: ANTECEDENTES_CRITICOS_GERIATRIA,
   LOCOMOTOR: ANTECEDENTES_CRITICOS_LOCOMOTOR,
+  KINESIOLOGIA: ANTECEDENTES_CRITICOS_KINESIOLOGIA,
   ONCOLOGICA: ANTECEDENTES_CRITICOS_ONCOLOGIA,
   OFTALMOLOGICA: ANTECEDENTES_CRITICOS_OFTALMOLOGIA,
   ORL: ANTECEDENTES_CRITICOS_ORL,
@@ -613,6 +661,7 @@ export function antecedenteAplicaAlSexo(
 // de la mujer, psiquiatría, nutrición, oftalmología, ORL y dermatología.
 export const ANTECEDENTE_LABELS: ReadonlyMap<string, string> = new Map(
   [
+    ...ANTECEDENTES_KINESIOLOGIA_ORDEN,
     ...ANTECEDENTES_GERIATRIA_ORDEN,
     ...ANTECEDENTES_LOCOMOTOR_ORDEN,
     ...ANTECEDENTES_ONCOLOGIA_ORDEN,
@@ -763,6 +812,18 @@ export function etiquetasHistoriaClinica(grupo: GrupoEspecialidad) {
       tratamiento: "Tratamiento e indicaciones",
     };
   }
+  if (grupo === "KINESIOLOGIA") {
+    return {
+      motivoConsulta: "Motivo de consulta",
+      antecedentesEnfermedad: "Historia del problema actual",
+      antecedentesEnfermedadAyuda:
+        "Cómo y cuándo empezó (traumatismo, cirugía, sobreuso o espontáneo), región y lado, cómo evolucionó, qué actividades le cuestan o no puede hacer, y tratamientos previos (kinesiología, medicación, infiltraciones, cirugía).",
+      habitos: "Hábitos Tóxicos",
+      diagnosticoPresuntivo: "Diagnóstico kinésico",
+      metodosComplementarios: "Estudios aportados (RX, ecografía, RMN, EMG)",
+      tratamiento: "Objetivos y plan kinésico",
+    };
+  }
   if (grupo === "FONOAUDIOLOGIA") {
     return {
       motivoConsulta: "Motivo de consulta",
@@ -806,6 +867,14 @@ export const ETIQUETAS_PSICOLOGIA = {
   grupoFamiliar: "Grupo familiar y convivientes",
   historiaVital: "Historia vital",
   enfoqueTerapeutico: "Enfoque terapéutico",
+} as const;
+
+// Campos que solo tiene la historia clínica de kinesiología: la derivación
+// médica (con `derivadoPor`, ver ETIQUETAS_PSICOLOGIA). La evaluación kinésica
+// está en patient-form/examenes-especialidad.ts.
+export const ETIQUETAS_KINESIOLOGIA = {
+  diagnosticoMedico: "Diagnóstico médico de la derivación",
+  sesionesIndicadas: "Sesiones indicadas",
 } as const;
 
 // Campos que solo tiene la historia clínica de salud de la mujer.
@@ -870,6 +939,14 @@ export function ayudasDiagnostico(grupo: GrupoEspecialidad): {
           "Laboratorio (litemia, función tiroidea, hemograma, perfil metabólico), ECG, neuroimágenes y escalas (PHQ-9, GAD-7, MMSE, etc.), con fecha y resultados.",
         tratamiento:
           "Psicofármacos (droga, dosis, horario y desde cuándo), psicoterapia indicada, pautas de alarma y próximo control.",
+      };
+    case "KINESIOLOGIA":
+      return {
+        diagnosticoPresuntivo:
+          "Diagnóstico funcional: qué estructura o función está alterada y qué limitación genera (no hace falta repetir el diagnóstico médico de la derivación).",
+        metodosComplementarios: "Los que trae el paciente, con fecha y lo que informan.",
+        tratamiento:
+          "Objetivos a corto y largo plazo, técnicas (terapia manual, ejercicio terapéutico, agentes físicos, kinesiología respiratoria), frecuencia y cantidad de sesiones, y ejercicios para el hogar.",
       };
     case "LOCOMOTOR":
       return {
@@ -987,11 +1064,11 @@ export function datosEvaluacionNutricional(
   return datos.filter((d): d is { label: string; value: string } => Boolean(d.value?.trim()));
 }
 
-// Psicología y fonoaudiología trabajan por tratamiento en sesiones: cada
-// evolución es una sesión numerada, con asistencia y modalidad. El riesgo y
-// las notas privadas son solo de psicología.
+// Psicología, fonoaudiología y kinesiología trabajan por tratamiento en
+// sesiones: cada evolución es una sesión numerada, con asistencia y
+// modalidad. El riesgo y las notas privadas son solo de psicología.
 export function usaSesiones(grupo: GrupoEspecialidad): boolean {
-  return grupo === "PSICOLOGIA" || grupo === "FONOAUDIOLOGIA";
+  return grupo === "PSICOLOGIA" || grupo === "FONOAUDIOLOGIA" || grupo === "KINESIOLOGIA";
 }
 
 // Cómo se llama cada entrada de la evolución (ver usaSesiones()); los datos

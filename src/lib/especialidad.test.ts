@@ -57,6 +57,23 @@ describe("grupoEspecialidad", () => {
     }
   });
 
+  it("kinesiología es su propio grupo, con evaluación kinésica en vez de examen físico", () => {
+    expect(grupoEspecialidad("KINESIOLOGIA")).toBe("KINESIOLOGIA");
+    expect(usaExamenFisico("KINESIOLOGIA")).toBe(false);
+    // El fisiatra es médico: sigue en aparato locomotor.
+    expect(grupoEspecialidad("MEDICINA_FISICA_Y_REHABILITACION_FISIATRIA")).toBe("LOCOMOTOR");
+  });
+
+  it("Klgo./Klga. solo ofrecen kinesiología; Lic. y Dr. también la ofrecen", () => {
+    expect(especialidadesParaTitulo("KLGO").map((o) => o.value)).toEqual(["KINESIOLOGIA"]);
+    expect(especialidadesParaTitulo("KLGA").map((o) => o.value)).toEqual(["KINESIOLOGIA"]);
+    expect(especialidadesParaTitulo("LIC").map((o) => o.value)).toContain("KINESIOLOGIA");
+    expect(especialidadesParaTitulo("").map((o) => o.value)).toContain("KINESIOLOGIA");
+    expect(especialidadesParaTitulo("DR").map((o) => o.value)).toContain("KINESIOLOGIA");
+    expect(especialidadesParaTitulo("OD").map((o) => o.value)).not.toContain("KINESIOLOGIA");
+    expect(especialidadesParaTitulo("PSIC").map((o) => o.value)).not.toContain("KINESIOLOGIA");
+  });
+
   it("geriatría es su propio grupo y sigue con el examen físico", () => {
     expect(grupoEspecialidad("GERIATRIA")).toBe("GERIATRICA");
     expect(usaExamenFisico("GERIATRIA")).toBe(true);

@@ -128,6 +128,11 @@ export type PatientFormValues = {
   locMarcha: string;
   locFuncional: string;
   locArticulaciones: string;
+  kinPostura: string;
+  kinEquilibrio: string;
+  kinRespiratorio: string;
+  kinDiagnosticoMedico: string;
+  kinSesionesIndicadas: string;
 
   // Examen fisico - signos vitales
   frecuenciaCardiaca: string;

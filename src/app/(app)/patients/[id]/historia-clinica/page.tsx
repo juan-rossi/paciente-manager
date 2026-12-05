@@ -7,11 +7,12 @@ import { edadLegible, esMenorDeEdad } from "@/components/patient-form/utils";
 import { formatIndicador, indicadoresPara, TODOS_LOS_INDICADORES, unidadIndicador } from "@/lib/controles";
 import { formatPercentil, percentilOms, type IndicadorOms } from "@/lib/percentiles-oms";
 import { WHERE_FOTO_VISIBLE } from "@/lib/foto-clinica";
-import { datosExamen, EXAMENES_ESPECIALIDAD } from "@/components/patient-form/examenes-especialidad";
+import { datosExamenesParaCopia } from "@/components/patient-form/examenes-especialidad";
 import { DictadoCompleto } from "@/components/patient-form/dictado-completo";
 import {
   ANTECEDENTE_LABELS,
   ESTADO_CIVIL_OPTIONS,
+  ETIQUETAS_KINESIOLOGIA,
   ETIQUETAS_PSICOLOGIA,
   datosEvaluacionNutricional,
   datosGinecoObstetricos,
@@ -192,7 +193,7 @@ export default async function HistoriaClinicaPage({ params }: Props) {
 
   const edad = edadLegible(patient.fechaNacimiento?.toISOString().slice(0, 10) ?? "");
 
-  // Psicología y fonoaudiología: número de cada sesión (ver numerarSesiones()).
+  // Psicología, fonoaudiología y kinesiología: número de cada sesión (ver numerarSesiones()).
   const numerosSesion = new Map<(typeof patient.evoluciones)[number], number>();
   if (sesiones) {
     const sesiones = patient.evoluciones.map((e) => ({
@@ -265,6 +266,8 @@ export default async function HistoriaClinicaPage({ params }: Props) {
             { label: "Parcial", value: patient.autoValidoParcial },
             { label: "Dependiente", value: patient.dependiente },
             { label: ETIQUETAS_PSICOLOGIA.derivadoPor, value: patient.derivadoPor },
+            { label: ETIQUETAS_KINESIOLOGIA.diagnosticoMedico, value: patient.kinDiagnosticoMedico },
+            { label: ETIQUETAS_KINESIOLOGIA.sesionesIndicadas, value: patient.kinSesionesIndicadas },
             { label: etiquetas.motivoConsulta, value: patient.motivoConsulta },
             { label: etiquetas.antecedentesEnfermedad, value: patient.antecedentesEnfermedad },
             {
@@ -357,8 +360,8 @@ export default async function HistoriaClinicaPage({ params }: Props) {
           ]}
         />
 
-        {EXAMENES_ESPECIALIDAD.map((examen) => (
-          <Seccion key={examen.titulo} titulo={examen.titulo} fields={datosExamen(examen, patient)} />
+        {datosExamenesParaCopia(grupo, patient).map((examen) => (
+          <Seccion key={examen.titulo} titulo={examen.titulo} fields={examen.datos} />
         ))}
 
         <Seccion
