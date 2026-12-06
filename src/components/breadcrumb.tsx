@@ -27,15 +27,15 @@ export function BreadcrumbTitle({
           className="-ml-1 inline-flex min-h-8 max-w-full items-center gap-0.5 self-start rounded-sm pr-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring sm:hidden print:hidden"
         >
           <ChevronLeft aria-hidden className="size-4 shrink-0" />
-          <span className="truncate">{anterior.label}</span>
+          <span className="break-words">{anterior.label}</span>
         </Link>
       )}
-      <ol className="flex min-w-0 items-center gap-2 text-2xl tracking-tight">
+      <ol className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-2xl tracking-tight">
         {items.map((item) => (
           <li key={item.href} className="hidden min-w-0 shrink items-center gap-2 sm:flex print:hidden">
             <Link
               href={item.href}
-              className="max-w-[16rem] truncate rounded-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              className="min-w-0 break-words rounded-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
             >
               {item.label}
             </Link>

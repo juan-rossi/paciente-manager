@@ -1,36 +1,20 @@
-"use client";
+import type { ReactNode } from "react";
 
-import { useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
-import { cn } from "@/lib/utils";
-
-const VISIBLES_INICIALES = 3;
-
-// Lista del historial de auditoría: muestra los registros más recientes y un
-// enlace para expandir el resto. Las filas llegan ya renderizadas desde el
-// server component (patient-summary.tsx).
+// Lista del historial de auditoría: muestra todos los registros, del más
+// reciente al más antiguo. Las filas llegan ya renderizadas desde
+// patient-summary.tsx.
 export function AuditHistoryList({ items }: { items: ReactNode[] }) {
-  const [expandido, setExpandido] = useState(false);
-  const hayOcultos = items.length > VISIBLES_INICIALES;
-  const visibles = expandido || !hayOcultos ? items : items.slice(0, VISIBLES_INICIALES);
+  if (items.length === 0) {
+    return (
+      <p className="col-span-full text-sm text-muted-foreground">
+        Todavía no hay movimientos registrados para este paciente.
+      </p>
+    );
+  }
 
   return (
-    <div className="col-span-full flex flex-col">
-      <div className="flex flex-col divide-y divide-border">{visibles}</div>
-      {hayOcultos && (
-        <button
-          type="button"
-          onClick={() => setExpandido((v) => !v)}
-          aria-expanded={expandido}
-          className="mt-2 inline-flex w-fit cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          {expandido ? "Ver menos" : `Ver todos (${items.length})`}
-          <ChevronDown
-            className={cn("size-3.5 transition-transform", expandido && "rotate-180")}
-            aria-hidden
-          />
-        </button>
-      )}
+    <div className="col-span-full flex flex-col divide-y divide-border/60 overflow-hidden rounded-lg border border-border/60 bg-card shadow-xs">
+      {items}
     </div>
   );
 }

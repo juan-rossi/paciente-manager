@@ -588,6 +588,7 @@ export function PatientForm({
         </Card>
       </Tabs>
 
+      {error && <p className="text-sm text-destructive sm:text-right">{error}</p>}
       <div className="flex items-center justify-between gap-3">
         <div className="flex gap-2">
           <Button
@@ -595,27 +596,26 @@ export function PatientForm({
             variant="outline"
             onClick={handlePrevious}
             disabled={currentTabIndex <= 0}
+            aria-label="Anterior"
           >
             <ChevronLeft className="size-4" />
-            Anterior
+            <span className="max-sm:sr-only">Anterior</span>
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={handleNext}
             disabled={currentTabIndex >= tabOrder.length - 1}
+            aria-label="Siguiente"
           >
-            Siguiente
+            <span className="max-sm:sr-only">Siguiente</span>
             <ChevronRight className="size-4" />
           </Button>
         </div>
-        <div className="flex items-center gap-3">
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          <Button onClick={() => handleSubmit()} disabled={saving || !isDirty}>
-            <Save className="size-4" />
-            {saving ? "Guardando..." : "Guardar"}
-          </Button>
-        </div>
+        <Button onClick={() => handleSubmit()} disabled={saving || !isDirty}>
+          <Save className="size-4" />
+          {saving ? "Guardando..." : "Guardar"}
+        </Button>
       </div>
 
       <Dialog open={dniConflict !== null} onOpenChange={(open) => !open && setDniConflict(null)}>

@@ -17,6 +17,10 @@ import {
   ChevronRight,
   ReceiptText,
   ScrollText,
+  Plus,
+  Printer,
+  RotateCcw,
+  Trash2,
 } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
 import { cn } from "@/lib/utils";
@@ -117,6 +121,16 @@ const AUDIT_LABELS: Record<string, string> = {
   ELIMINAR_PRESUPUESTO: "eliminó un presupuesto",
   EXPORTAR_PRESUPUESTO: "imprimió un presupuesto",
 };
+
+// Ícono y color de cada entrada del historial según la acción.
+const AUDIT_ESTILOS: Record<string, { icon: ComponentType<{ className?: string }>; clase: string }> = {
+  CREAR: { icon: Plus, clase: "bg-primary/10 text-primary" },
+  MODIFICAR: { icon: Pencil, clase: "bg-amber-500/10 text-amber-700 dark:text-amber-400" },
+  ELIMINAR: { icon: Trash2, clase: "bg-destructive/10 text-destructive" },
+  RESTAURAR: { icon: RotateCcw, clase: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
+  EXPORTAR: { icon: Printer, clase: "bg-muted text-muted-foreground" },
+};
+const AUDIT_ESTILO_DEFAULT = { icon: History, clase: "bg-muted text-muted-foreground" };
 
 // Los timestamps de auditoría son instantes reales (no fechas de calendario
 // puras) -- hay que fijar el huso horario explícitamente, porque en
@@ -500,21 +514,30 @@ export function PatientSummary({
         const clave = `${entry.accion}_${entry.entidad}`;
         const actorNombre = `${entry.actor.nombre} ${entry.actor.apellido}`.trim();
         const detalle = entry.detalleAnterior as Record<string, unknown> | null;
+        const estilo = AUDIT_ESTILOS[entry.accion] ?? AUDIT_ESTILO_DEFAULT;
         return (
-          <div key={entry.id} className="flex flex-col gap-1 py-2 text-sm first:pt-0 last:pb-0">
-            <div className="flex flex-wrap items-baseline gap-x-1.5">
-              <span className="text-xs text-muted-foreground">
-                {formatAuditFecha(entry.createdAt)}
-              </span>
-              <span>
-                <strong>{actorNombre}</strong> {(entry.entidad === "EVOLUCION"
-                  ? AUDIT_LABELS[clave]?.replace("una evolución clínica", vocabularioEvolucion(sesiones).una)
-                  : AUDIT_LABELS[clave]) ?? clave.toLowerCase()}.
-              </span>
-            </div>
+          <div key={entry.id} className="flex gap-3 px-4 py-3">
+            <span
+              className={cn(
+                "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full",
+                estilo.clase,
+              )}
+              aria-hidden
+            >
+              <estilo.icon className="size-3.5" />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className="text-sm">
+              <strong className="font-semibold">{actorNombre}</strong> {(entry.entidad === "EVOLUCION"
+                ? AUDIT_LABELS[clave]?.replace("una evolución clínica", vocabularioEvolucion(sesiones).una)
+                : AUDIT_LABELS[clave]) ?? clave.toLowerCase()}.
+            </p>
+            <time dateTime={entry.createdAt.toISOString()} className="text-xs text-muted-foreground tabular-nums">
+              {formatAuditFecha(entry.createdAt)}
+            </time>
             {detalle && Object.keys(detalle).length > 0 && (
-              <details className="ml-1">
-                <summary className="cursor-pointer text-xs text-primary select-none">
+              <details className="mt-1">
+                <summary className="w-fit cursor-pointer text-xs font-medium text-primary select-none">
                   Ver versión anterior
                 </summary>
                 <dl className="mt-1 flex flex-col gap-1.5 rounded-md bg-muted/40 p-2">
@@ -531,6 +554,7 @@ export function PatientSummary({
                 </dl>
               </details>
             )}
+            </div>
           </div>
         );
       })}

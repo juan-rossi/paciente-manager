@@ -322,7 +322,7 @@ export function ControlesManager({
             return (
               <div
                 key={indicador.id}
-                className={cn("flex flex-col gap-2 rounded-lg border border-border/60 p-3", ancha && "sm:col-span-2")}
+                className={cn("flex flex-col gap-2 rounded-lg border border-border/60 bg-card p-3 shadow-xs", ancha && "sm:col-span-2")}
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-xs font-semibold text-muted-foreground">{indicador.label}</span>
@@ -391,7 +391,7 @@ export function ControlesManager({
               el celular la letra es más chica y el año va con dos dígitos, y
               si igual no entra, la tabla se desplaza de costado dentro de su
               borde en vez de encimar valores. */}
-          <div className="overflow-x-auto rounded-md border border-border">
+          <div className="overflow-x-auto rounded-md border border-border bg-card shadow-xs">
             <table className="w-full text-xs sm:text-sm">
               <thead className="bg-muted/50">
                 <tr className="text-[11px] leading-tight text-muted-foreground">

@@ -79,9 +79,9 @@ export function EstudiosPaciente({ patientId, estudios, nombreConsulta = "evoluc
           Todavía no hay estudios adjuntos. Podés subir PDF o fotos de laboratorios, imágenes e informes.
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border/60">
+        <ul className="flex flex-col divide-y divide-border/60 overflow-hidden rounded-lg border border-border/60 bg-card shadow-xs">
           {ordenados.map((e) => (
-            <li key={e.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+            <li key={e.id} className="flex items-start gap-3 py-3 pr-2 pl-3 sm:pl-4">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <IconoEstudio pdf={esPdf(e)} className="size-5" />
               </span>
@@ -144,7 +144,7 @@ export function EstudiosPaciente({ patientId, estudios, nombreConsulta = "evoluc
       )}
 
       <div className="flex justify-end">
-        <Button type="button" variant="outline" onClick={() => setAbierto(true)}>
+        <Button type="button" onClick={() => setAbierto(true)}>
           <Paperclip className="size-4" />
           Adjuntar estudio
         </Button>
