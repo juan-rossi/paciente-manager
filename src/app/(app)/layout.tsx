@@ -170,7 +170,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-screen flex-col">
       {isDoctor && <ConfiguracionTabCookieReset />}
-      <header className="border-b border-border bg-card shadow-sm print:hidden">
+      {/* relative z-30: la barra sticky del resumen del paciente (z-20, -mt-6)
+          llega hasta el borde del header y, sin esto, tapa su sombra en el
+          ancho del contenido. */}
+      <header className="relative z-30 border-b border-border bg-card shadow-sm print:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-6">
             <Link
