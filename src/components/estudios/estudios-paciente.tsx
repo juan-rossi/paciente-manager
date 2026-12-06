@@ -2,8 +2,9 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, ExternalLink, Paperclip, Trash2, Upload } from "lucide-react";
+import { Download, ExternalLink, FileText, Paperclip, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -75,9 +76,17 @@ export function EstudiosPaciente({ patientId, estudios, nombreConsulta = "evoluc
   return (
     <div className="flex flex-col gap-4">
       {ordenados.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Todavía no hay estudios adjuntos. Podés subir PDF o fotos de laboratorios, imágenes e informes.
-        </p>
+        <EmptyState
+          icon={FileText}
+          title="Todavía no hay estudios"
+          description="Subí PDF o fotos de laboratorios, imágenes e informes. Los que adjuntes en una evolución también aparecen acá."
+          action={
+            <Button type="button" onClick={() => setAbierto(true)}>
+              <Paperclip className="size-4" />
+              Adjuntar estudio
+            </Button>
+          }
+        />
       ) : (
         <ul className="flex flex-col divide-y divide-border/60 overflow-hidden rounded-lg border border-border/60 bg-card shadow-xs">
           {ordenados.map((e) => (
@@ -143,12 +152,14 @@ export function EstudiosPaciente({ patientId, estudios, nombreConsulta = "evoluc
         </ul>
       )}
 
-      <div className="flex justify-end">
-        <Button type="button" onClick={() => setAbierto(true)}>
-          <Paperclip className="size-4" />
-          Adjuntar estudio
-        </Button>
-      </div>
+      {ordenados.length > 0 && (
+        <div className="flex justify-end">
+          <Button type="button" onClick={() => setAbierto(true)}>
+            <Paperclip className="size-4" />
+            Adjuntar estudio
+          </Button>
+        </div>
+      )}
 
       <DialogoAdjuntar
         patientId={patientId}

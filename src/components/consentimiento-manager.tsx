@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import type { PlantillaConsentimiento } from "@/lib/consentimiento-plantillas";
 import { Label } from "@/components/ui/label";
@@ -201,9 +202,17 @@ export function ConsentimientoManager({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
         {activos.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            Todavía no hay consentimientos informados registrados.
-          </p>
+          <EmptyState
+            icon={ClipboardSignature}
+            title="Todavía no hay consentimientos"
+            description="Registrá los consentimientos informados, verbales o escritos, antes de cada procedimiento."
+            action={
+              <Button type="button" onClick={() => setOpen(true)}>
+                <Plus className="size-4" />
+                Nuevo consentimiento
+              </Button>
+            }
+          />
         )}
         {activos.map((c) => (
           <Card key={c.id}>
@@ -339,10 +348,12 @@ export function ConsentimientoManager({
             setOpen(next);
           }}
         >
-          <Button type="button" onClick={() => setOpen(true)}>
-            <Plus className="size-4" />
-            Nuevo consentimiento
-          </Button>
+          {activos.length > 0 && (
+            <Button type="button" onClick={() => setOpen(true)}>
+              <Plus className="size-4" />
+              Nuevo consentimiento
+            </Button>
+          )}
           {/* Con plantillas largas (ej. Exodoncia) el formulario no entra en
               pantalla: el diálogo se topea y el cuerpo scrollea entre el header
               y el footer, que quedan fijos. */}
@@ -355,8 +366,11 @@ export function ConsentimientoManager({
             <DialogHeader>
               <DialogTitle>Nuevo consentimiento informado</DialogTitle>
             </DialogHeader>
-            {/* -mx-4 px-4: el scroll llega al borde y no recorta los focus rings. */}
-            <div className="-mx-4 flex min-h-0 flex-col gap-3 overflow-y-auto px-4 py-1">
+            {/* -mx-4 px-4: el scroll llega al borde y no recorta los focus rings.
+                pb-3: el área de click de los radios (after:-inset-y-2) sobresale
+                8px debajo de "Estado"; con menos padding cuenta como overflow y
+                aparece un scrollbar aunque el formulario entre. */}
+            <div className="-mx-4 flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-3">
               {plantillas.length === 1 && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/60 px-3 py-2.5">
                   <p className="text-xs text-muted-foreground">
