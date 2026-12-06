@@ -6,17 +6,11 @@ import {
   Camera,
   Apple,
   ClipboardCheck,
-  ClipboardSignature,
   FileText,
   History,
-  IdCard,
   MessageSquareText,
   NotebookPen,
-  Paperclip,
   Pencil,
-  ChevronRight,
-  ReceiptText,
-  ScrollText,
   Plus,
   Printer,
   RotateCcw,
@@ -423,65 +417,13 @@ export function PatientSummary({
     </div>
   );
 
-  // Ficha odontológica: la información va en la columna lateral angosta, así
-  // que usa 2 columnas fijas en vez de la grilla de 12.
   // Menores de edad: adulto responsable (ver datos-personales-tab.tsx).
   const responsable = patient.responsableNombre?.trim()
     ? `${patient.responsableNombre}${patient.responsableVinculo ? ` (${patient.responsableVinculo})` : ""}`
     : null;
 
-  const informacionCompacta = odontograma && (
-    <FormSection title="Información del Paciente" icon={IdCard} contentClassName="bg-card">
-      <div className="col-span-full grid grid-cols-2 gap-x-4 gap-y-3">
-        <InfoField label="Edad" value={edad || null} />
-        <InfoField label="DNI" value={patient.nroDocumento} />
-        <InfoField label="Teléfono" value={patient.telefono} className="col-span-2" />
-        <InfoField label="Obra Social" value={patient.obraSocial} />
-        <InfoField label="Nro Obra Social" value={patient.obraSocialNro} />
-        {responsable && (
-          <>
-            <InfoField label="Responsable" value={responsable} className="col-span-2" />
-            <InfoField label="Tel. responsable" value={patient.responsableTelefono} className="col-span-2" />
-          </>
-        )}
-      </div>
-    </FormSection>
-  );
-
   const diferenciasTurno = diffs.length > 0 && patientValues && (
     <PatientTurnoDiffSection patientId={patient.id} patientValues={patientValues} diffs={diffs} />
-  );
-
-  const antecedentes = (antecedentesPositivos.length > 0 || tieneHistoriaPersonal || ginecoObstetricos.length > 0) && (
-    <FormSection title="Antecedentes Personales" icon={History} contentClassName="bg-card">
-      {ginecoObstetricos.length > 0 && (
-        <div className="col-span-full grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-          {ginecoObstetricos.map((d) => (
-            <InfoField key={d.label} label={d.label} value={d.value} />
-          ))}
-        </div>
-      )}
-      {antecedentesPositivos.length > 0 && (
-        <div className="col-span-full flex flex-wrap gap-2">
-          {antecedentesPositivos.map((a) => {
-            const detalle = [a.fechaInicio, a.descripcion, a.medicacion, a.resolucion]
-              .filter(Boolean)
-              .join(" · ");
-            return (
-              <span
-                key={a.tipo}
-                className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground"
-                title={detalle || undefined}
-              >
-                {ANTECEDENTE_LABELS.get(a.tipo) ?? a.tipo}
-              </span>
-            );
-          })}
-        </div>
-      )}
-      <Bloque label={ETIQUETAS_PSICOLOGIA.grupoFamiliar} value={patient.grupoFamiliar} />
-      <Bloque label={ETIQUETAS_PSICOLOGIA.historiaVital} value={patient.historiaVital} />
-    </FormSection>
   );
 
   // Nutrición: la evaluación (con el IMC) va en la ficha, a la vista.
@@ -587,18 +529,6 @@ export function PatientSummary({
     </FormSection>
   );
 
-  const seccionEstudios = (
-    <FormSection title="Estudios" icon={Paperclip} contentClassName="bg-card">
-      <div className="col-span-full">
-        <EstudiosPaciente
-          patientId={patient.id}
-          estudios={estudios}
-          nombreConsulta={sesiones ? "sesión" : "evolución"}
-        />
-      </div>
-    </FormSection>
-  );
-
   const consentimientos = (
     <ConsentimientoManager
       patientId={patient.id}
@@ -607,71 +537,10 @@ export function PatientSummary({
     />
   );
 
-  if (odontograma) {
-    const ultimaAuditoria = auditEntries[0];
-    const cantidadAuditoria = `${auditEntries.length}${auditEntries.length === 50 ? "+" : ""} evento${
-      auditEntries.length === 1 ? "" : "s"
-    }`;
-    return (
-      <div className="flex flex-col gap-6">
-        {encabezado}
-
-        <AlertasClinicas alertas={alertas} />
-
-        {diferenciasTurno}
-
-        {/* Columna lateral (25%) con los datos clínicos y el odontograma (75%).
-            Debajo de xl se apilan y las tarjetas laterales pasan a una grilla. */}
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] xl:items-start">
-          <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 md:items-start xl:flex xl:flex-col xl:items-stretch">
-            {informacionCompacta}
-            {consultaInicial}
-            {antecedentes}
-            {diagnostico}
-          </div>
-          <div className="flex min-w-0 flex-col gap-6">
-            <OdontogramaResumen {...odontograma} />
-            <OdontogramaVisitas patientId={odontograma.patientId} visitas={odontograma.historial} />
-            {seccionEstudios}
-            {presupuestos && (
-              <FormSection title="Presupuestos" icon={ReceiptText} contentClassName="bg-card">
-                <div className="col-span-full">
-                  <Presupuestos {...presupuestos} />
-                </div>
-              </FormSection>
-            )}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
-          <SeccionPlegable
-            icon={ClipboardSignature}
-            titulo="Consentimientos informados"
-            resumen={
-              consentimientosActivos === 0
-                ? "Ninguno registrado"
-                : `${consentimientosActivos} registrado${consentimientosActivos === 1 ? "" : "s"}`
-            }
-          >
-            {consentimientos}
-          </SeccionPlegable>
-          {ultimaAuditoria && (
-            <SeccionPlegable
-              icon={ScrollText}
-              titulo="Historial de auditoría"
-              resumen={`${cantidadAuditoria} · último ${formatAuditFecha(ultimaAuditoria.createdAt)}`}
-            >
-              {listaAuditoria}
-            </SeccionPlegable>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  // Ficha general: datos del paciente en una franja compacta y el resto en
-  // pestañas (Resumen, Evolución, Controles, Estudios, Consentimientos,
-  // Auditoría), para no tener que scrollear toda la historia clínica.
+  // Datos del paciente en una franja compacta y el resto en pestañas (Resumen,
+  // Evolución, Controles, Estudios, Consentimientos, Auditoría), para no tener
+  // que scrollear toda la historia clínica. Odontología usa la misma ficha con
+  // otro Resumen (odontograma + prácticas) y Presupuestos en vez de Evolución.
   const vocabulario = vocabularioEvolucion(sesiones);
   const tieneControles = indicadoresPara(grupo, especialidad).length > 0;
   const ultimaEvolucion = evolucionHabilitada ? evolucionValues.at(-1) : undefined;
@@ -767,7 +636,32 @@ export function PatientSummary({
   const resumenVacio =
     !consultaInicial && !diagnostico && !antecedentesResumen && !nutricional && !fotosConsultaInicial;
 
-  const resumen = (
+  const completarFicha = resumenVacio && (
+    <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-border px-5 py-6 text-sm text-muted-foreground">
+      Todavía no se cargó la consulta inicial ni el diagnóstico.
+      <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/patients/${patient.id}/edit`} />}>
+        <Pencil className="size-4" />
+        Completar la ficha
+      </Button>
+    </div>
+  );
+
+  const resumen = odontograma ? (
+    // Odontología: el odontograma (lo que más se usa) va primero y ancho; los
+    // datos clínicos, en una columna angosta al costado. Debajo de xl se apilan.
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] xl:items-start">
+      <div className="flex min-w-0 flex-col gap-6">
+        <OdontogramaResumen {...odontograma} />
+        <OdontogramaVisitas patientId={odontograma.patientId} visitas={odontograma.historial} />
+      </div>
+      <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 md:items-start xl:flex xl:flex-col xl:items-stretch">
+        {consultaInicial}
+        {antecedentesResumen}
+        {diagnostico}
+        {completarFicha}
+      </div>
+    </div>
+  ) : (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
       <div className="flex min-w-0 flex-col gap-6">
         {consultaInicial}
@@ -780,15 +674,7 @@ export function PatientSummary({
         )}
         {antecedentesResumen}
         {nutricional}
-        {resumenVacio && (
-          <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-border px-5 py-6 text-sm text-muted-foreground">
-            Todavía no se cargó la consulta inicial ni el diagnóstico.
-            <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/patients/${patient.id}/edit`} />}>
-              <Pencil className="size-4" />
-              Completar la ficha
-            </Button>
-          </div>
-        )}
+        {completarFicha}
       </div>
       <div className="flex min-w-0 flex-col gap-6">
         {diagnostico}
@@ -799,6 +685,16 @@ export function PatientSummary({
 
   const pestanas: FichaTab[] = [
     { value: "resumen", label: "Resumen", content: resumen },
+    ...(presupuestos
+      ? [
+          {
+            value: "presupuestos",
+            label: "Presupuestos",
+            count: presupuestos.initialPresupuestos.filter((p) => !p.deletedAt).length,
+            content: <Presupuestos {...presupuestos} />,
+          },
+        ]
+      : []),
     ...(evolucionHabilitada
       ? [
           {
@@ -894,28 +790,3 @@ function DatoFranja({ label, value }: { label: string; value: string | null }) {
   );
 }
 
-// Bloque secundario de la ficha odontológica: una línea con el resumen que se
-// despliega para ver y usar el contenido completo.
-function SeccionPlegable({
-  icon: Icon,
-  titulo,
-  resumen,
-  children,
-}: {
-  icon: ComponentType<{ className?: string }>;
-  titulo: string;
-  resumen: string;
-  children: ReactNode;
-}) {
-  return (
-    <details className="group overflow-hidden rounded-xl border border-border/60 bg-card">
-      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2.5 gap-y-0.5 px-4 py-3 text-sm outline-none select-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-5 [&::-webkit-details-marker]:hidden">
-        <Icon className="size-4 shrink-0 text-muted-foreground" />
-        <span className="font-semibold">{titulo}</span>
-        <span className="min-w-0 text-muted-foreground">{resumen}</span>
-        <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none" />
-      </summary>
-      <div className="border-t border-border/60 p-4 sm:p-5">{children}</div>
-    </details>
-  );
-}

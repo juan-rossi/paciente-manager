@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Check, Plus, Printer, ReceiptText, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -213,12 +214,21 @@ export function Presupuestos({ patientId, initialPresupuestos, aranceles, datos 
   return (
     <div className="flex flex-col gap-4">
       {activos.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Todavía no hay presupuestos.{" "}
-          {plan.length > 0
-            ? `El plan de tratamiento tiene ${plan.length} prestación${plan.length === 1 ? "" : "es"} requerida${plan.length === 1 ? "" : "s"} para presupuestar.`
-            : "Marcá prestaciones requeridas en el odontograma para tener un plan de tratamiento que presupuestar."}
-        </p>
+        <EmptyState
+          icon={ReceiptText}
+          title="Todavía no hay presupuestos"
+          description={
+            plan.length > 0
+              ? `El plan de tratamiento tiene ${plan.length} prestación${plan.length === 1 ? "" : "es"} requerida${plan.length === 1 ? "" : "s"} para presupuestar.`
+              : "Marcá prestaciones requeridas en el odontograma para tener un plan de tratamiento que presupuestar."
+          }
+          action={
+            <Button type="button" onClick={abrirNuevo}>
+              <Plus className="size-4" />
+              Nuevo presupuesto
+            </Button>
+          }
+        />
       ) : (
         <ul className="flex flex-col gap-3">
           {activos.map((p) => (
@@ -309,12 +319,15 @@ export function Presupuestos({ patientId, initialPresupuestos, aranceles, datos 
       )}
       {errorLista && <p className="text-sm text-destructive">{errorLista}</p>}
 
-      <div>
-        <Button type="button" onClick={abrirNuevo}>
-          <Plus className="size-4" />
-          Nuevo presupuesto
-        </Button>
-      </div>
+      {/* Sin presupuestos el botón va dentro del estado vacío. */}
+      {activos.length > 0 && (
+        <div className="flex justify-end">
+          <Button type="button" onClick={abrirNuevo}>
+            <Plus className="size-4" />
+            Nuevo presupuesto
+          </Button>
+        </div>
+      )}
 
       <Dialog open={abierto} onOpenChange={(o) => !guardando && setAbierto(o)}>
         {/* grid-cols-1 (minmax(0,1fr)): sin esto la columna implícita del grid
