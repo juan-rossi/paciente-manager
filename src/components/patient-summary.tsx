@@ -652,7 +652,6 @@ export function PatientSummary({
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] xl:items-start">
       <div className="flex min-w-0 flex-col gap-6">
         <OdontogramaResumen {...odontograma} />
-        <OdontogramaVisitas patientId={odontograma.patientId} visitas={odontograma.historial} />
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 md:items-start xl:flex xl:flex-col xl:items-stretch">
         {consultaInicial}
@@ -685,6 +684,16 @@ export function PatientSummary({
 
   const pestanas: FichaTab[] = [
     { value: "resumen", label: "Resumen", content: resumen },
+    ...(odontograma
+      ? [
+          {
+            value: "practicas",
+            label: "Prácticas",
+            count: odontograma.historial.reduce((n, v) => n + v.practicas.length, 0),
+            content: <OdontogramaVisitas patientId={odontograma.patientId} visitas={odontograma.historial} />,
+          },
+        ]
+      : []),
     ...(presupuestos
       ? [
           {

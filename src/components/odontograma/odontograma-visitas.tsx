@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { History, Loader2, Plus } from "lucide-react";
+import { Loader2, Plus, Stethoscope } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FormSection } from "@/components/patient-form/fields";
+import { EmptyState } from "@/components/ui/empty-state";
 import { formatFechaCorta } from "@/components/patient-form/utils";
 import { formatDateParamBA } from "@/lib/timezone";
 import {
@@ -165,45 +165,21 @@ export function OdontogramaVisitas({
   }
 
   return (
-    <FormSection
-      title={
-        // En mobile, título corto para que el encabezado entre en una línea.
-        <>
-          <span className="sm:hidden">Prácticas realizadas</span>
-          <span className="hidden sm:inline">Historial de prácticas realizadas</span>
-        </>
-      }
-      icon={History}
-      contentClassName="bg-card sm:grid-cols-1 lg:grid-cols-1"
-      headerExtra={
-        <span className="flex shrink-0 items-center gap-3">
-          {/* En mobile se omite: las visitas se ven listadas justo abajo. */}
-          {visitas.length > 0 && (
-            <span className="hidden text-xs font-normal text-muted-foreground tabular-nums sm:inline">
-              {visitas.length} {visitas.length === 1 ? "visita" : "visitas"}
-            </span>
-          )}
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={agregarPractica}
-            disabled={creando}
-          >
-            <Plus className="size-3.5" />
-            <span className="sm:hidden">Agregar</span>
-            <span className="hidden sm:inline">Agregar práctica</span>
-          </Button>
-        </span>
-      }
-    >
+    <div className="flex flex-col gap-4">
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       {visitas.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border px-4 py-5 text-sm text-muted-foreground">
-          Todavía no se registró ninguna práctica. Usá &ldquo;Agregar
-          práctica&rdquo; para cargar las que se realicen hoy: quedan asociadas
-          a la visita del día.
-        </p>
+        <EmptyState
+          icon={Stethoscope}
+          title="Todavía no hay prácticas"
+          description="Las que cargues quedan asociadas a la visita del día. Si hoy no hay una visita registrada, se crea al agregar la primera."
+          action={
+            <Button type="button" onClick={agregarPractica} disabled={creando}>
+              <Plus className="size-4" />
+              Agregar práctica
+            </Button>
+          }
+        />
       ) : (
         <ol className="flex flex-col">
           {mostradas.map((v, i) => {
@@ -278,14 +254,18 @@ export function OdontogramaVisitas({
         </ol>
       )}
 
-      {visitas.length > VISIBLES && (
-        <div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setVerTodas((v) => !v)}
-          >
-            {verTodas ? "Ver menos" : `Ver las ${ocultas} anteriores`}
+      {visitas.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {visitas.length > VISIBLES ? (
+            <Button variant="link" className="px-0" onClick={() => setVerTodas((v) => !v)}>
+              {verTodas ? "Ver menos" : `Ver las ${ocultas} anteriores`}
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Button type="button" onClick={agregarPractica} disabled={creando}>
+            <Plus className="size-4" />
+            Agregar práctica
           </Button>
         </div>
       )}
@@ -336,6 +316,6 @@ export function OdontogramaVisitas({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </FormSection>
+    </div>
   );
 }
