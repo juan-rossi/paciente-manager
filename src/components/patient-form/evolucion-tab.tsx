@@ -13,6 +13,7 @@ import {
   Lock,
   Mic,
   MicOff,
+  NotebookPen,
   Pencil,
   Plus,
   Sparkles,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Textarea } from "@/components/ui/textarea";
 import { textoPlano } from "@/lib/evolucion-formato";
 import { Label } from "@/components/ui/label";
@@ -522,7 +524,17 @@ export function EvolucionTab({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-4">
         {evoluciones.length === 0 && (
-          <p className="text-sm text-muted-foreground">{voc.vacio}</p>
+          <EmptyState
+            icon={NotebookPen}
+            title={voc.vacioTitulo}
+            description={voc.vacioDescripcion}
+            action={
+              <Button type="button" onClick={openAddDialog}>
+                <Plus className="size-4" />
+                {voc.nueva}
+              </Button>
+            }
+          />
         )}
         {evoluciones.map((entry, index) => (
           <Card key={entry.id ?? `local-${index}`}>
@@ -650,10 +662,13 @@ export function EvolucionTab({
             setOpen(next);
           }}
         >
-          <Button type="button" onClick={openAddDialog}>
-            <Plus className="size-4" />
-            {voc.nueva}
-          </Button>
+          {/* Sin evoluciones el botón va dentro del estado vacío. */}
+          {evoluciones.length > 0 && (
+            <Button type="button" onClick={openAddDialog}>
+              <Plus className="size-4" />
+              {voc.nueva}
+            </Button>
+          )}
           <DialogContent
             className={sesiones || saludMental ? "sm:max-w-2xl" : "sm:max-w-xl"}
             initialFocus={editorRef}

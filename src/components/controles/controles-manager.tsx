@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Activity, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -304,10 +305,17 @@ export function ControlesManager({
   return (
     <div className="flex flex-col gap-5">
       {controles.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Todavía no hay controles. Cargá {indicadores.map((i) => i.label.toLowerCase()).join(", ")} en cada
-          consulta para ver cómo evolucionan.
-        </p>
+        <EmptyState
+          icon={Activity}
+          title="Todavía no hay controles"
+          description={`Cargá ${indicadores.map((i) => i.label.toLowerCase()).join(", ")} en cada consulta para ver cómo evolucionan.`}
+          action={
+            <Button type="button" onClick={abrirNuevo}>
+              <Plus className="size-4" />
+              Nuevo control
+            </Button>
+          }
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {conDatos.map((indicador, idx) => {
@@ -486,12 +494,15 @@ export function ControlesManager({
         </div>
       )}
 
-      <div className="flex justify-end">
-        <Button type="button" onClick={abrirNuevo}>
-          <Plus className="size-4" />
-          Nuevo control
-        </Button>
-      </div>
+      {/* Sin controles el botón va dentro del estado vacío. */}
+      {controles.length > 0 && (
+        <div className="flex justify-end">
+          <Button type="button" onClick={abrirNuevo}>
+            <Plus className="size-4" />
+            Nuevo control
+          </Button>
+        </div>
+      )}
 
       <Dialog open={abierto} onOpenChange={(next) => !guardando && setAbierto(next)}>
         <DialogContent className="sm:max-w-lg">

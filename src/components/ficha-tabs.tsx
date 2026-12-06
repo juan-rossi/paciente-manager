@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import { cn } from "@/lib/utils";
 
 export type FichaTab = {
@@ -39,28 +39,55 @@ export function FichaTabs({ tabs, initialTab }: { tabs: FichaTab[]; initialTab?:
 
   return (
     <IrAPestanaContext.Provider value={setTab}>
-      <Tabs value={tab} onValueChange={(value) => setTab(value as string)} className="gap-5">
-        {/* En mobile las pestañas no entran: se desplazan de costado. */}
-        <div className="overflow-x-auto subtle-scrollbar print:hidden">
-          <TabsList variant="line" className="w-full flex-nowrap gap-5 border-b border-border">
+      <TabsPrimitive.Root
+        value={tab}
+        onValueChange={(value) => setTab(value as string)}
+        className="flex flex-col"
+      >
+        {/* Estilo "carpeta": la pestaña activa es una solapa del mismo color
+            que la tarjeta del contenido y tapa su borde superior (la tira se
+            monta 1px sobre la tarjeta), así quedan unidas. En mobile las
+            pestañas no entran: se desplazan de costado. */}
+        <div className="relative z-10 -mb-px overflow-x-auto subtle-scrollbar print:hidden">
+          <TabsPrimitive.List className="flex w-max min-w-full flex-nowrap gap-0.5 px-2">
             {tabs.map((t) => (
-              <TabsTrigger key={t.value} value={t.value} className="-mb-px py-2.5">
+              <TabsPrimitive.Tab
+                key={t.value}
+                value={t.value}
+                className={cn(
+                  "group/tab inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-t-xl border border-b-0 border-transparent px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors outline-none motion-reduce:transition-none",
+                  "hover:bg-muted/60 hover:text-foreground",
+                  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                  "data-active:border-border data-active:bg-card data-active:text-foreground data-active:shadow-[inset_0_2px_0_var(--primary)] data-active:hover:bg-card"
+                )}
+              >
                 {t.label}
                 {t.count !== undefined && (
-                  <span className="rounded-full bg-muted px-1.5 text-xs font-medium text-muted-foreground tabular-nums">
+                  <span
+                    className={cn(
+                      "rounded-full bg-muted px-1.5 text-xs font-semibold text-muted-foreground tabular-nums",
+                      "group-data-active/tab:bg-primary/10 group-data-active/tab:text-primary",
+                      t.count === 0 && "opacity-60 group-data-active/tab:opacity-100"
+                    )}
+                  >
                     {t.count}
                   </span>
                 )}
-              </TabsTrigger>
+              </TabsPrimitive.Tab>
             ))}
-          </TabsList>
+          </TabsPrimitive.List>
         </div>
         {tabs.map((t) => (
-          <TabsContent key={t.value} value={t.value} keepMounted>
+          <TabsPrimitive.Panel
+            key={t.value}
+            value={t.value}
+            keepMounted
+            className="rounded-xl border border-border bg-card p-4 text-sm outline-none sm:p-5 print:border-0 print:bg-transparent print:p-0"
+          >
             {t.content}
-          </TabsContent>
+          </TabsPrimitive.Panel>
         ))}
-      </Tabs>
+      </TabsPrimitive.Root>
     </IrAPestanaContext.Provider>
   );
 }
