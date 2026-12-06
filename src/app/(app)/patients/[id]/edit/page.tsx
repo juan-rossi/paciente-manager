@@ -13,6 +13,7 @@ import { tenantEsOdontologo } from "@/lib/odontograma-server";
 import { tenantEspecialidad } from "@/lib/especialidad-server";
 import { grupoEspecialidad, usaExamenFisico } from "@/lib/especialidad";
 import { fotoFromDb, SELECT_FOTO_SIN_DATOS, WHERE_FOTO_VISIBLE } from "@/lib/foto-clinica";
+import { estudioFromDb, SELECT_ESTUDIO_SIN_DATOS, WHERE_ESTUDIO_VISIBLE } from "@/lib/estudio-clinico";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -72,6 +73,15 @@ export default async function EditPatientPage({ params, searchParams }: Props) {
         ).map(fotoFromDb)
       : null;
 
+  // Estudios adjuntos a las evoluciones (sin los bytes).
+  const estudios = (
+    await prisma.patientEstudio.findMany({
+      where: { patientId: patient.id, ...WHERE_ESTUDIO_VISIBLE },
+      orderBy: [{ fecha: "asc" }, { createdAt: "asc" }],
+      select: SELECT_ESTUDIO_SIN_DATOS,
+    })
+  ).map(estudioFromDb);
+
   return (
     <PageEnter>
       <div className="flex flex-col gap-4">
@@ -94,6 +104,7 @@ export default async function EditPatientPage({ params, searchParams }: Props) {
           examenFisicoHabilitado={examenFisicoHabilitado}
           grupo={grupo}
           fotos={fotos}
+          estudios={estudios}
           initialOdontogramas={odontogramas.map(odontogramaFromApi)}
           initialTab={tab}
         />

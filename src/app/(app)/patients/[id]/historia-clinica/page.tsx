@@ -7,6 +7,7 @@ import { edadLegible, esMenorDeEdad } from "@/components/patient-form/utils";
 import { formatIndicador, indicadoresPara, TODOS_LOS_INDICADORES, unidadIndicador } from "@/lib/controles";
 import { formatPercentil, percentilOms, type IndicadorOms } from "@/lib/percentiles-oms";
 import { WHERE_FOTO_VISIBLE } from "@/lib/foto-clinica";
+import { WHERE_ESTUDIO_VISIBLE } from "@/lib/estudio-clinico";
 import { datosExamenesParaCopia } from "@/components/patient-form/examenes-especialidad";
 import { DictadoCompleto } from "@/components/patient-form/dictado-completo";
 import {
@@ -143,6 +144,13 @@ export default async function HistoriaClinicaPage({ params }: Props) {
     where: { patientId: patient.id, ...WHERE_FOTO_VISIBLE },
     orderBy: [{ fecha: "asc" }, { createdAt: "asc" }],
     select: { id: true, evolucionId: true, fecha: true, zona: true, nota: true },
+  });
+
+  // Estudios adjuntos: igual que las fotos, listados sin el archivo.
+  const estudios = await prisma.patientEstudio.findMany({
+    where: { patientId: patient.id, ...WHERE_ESTUDIO_VISIBLE },
+    orderBy: [{ fecha: "asc" }, { createdAt: "asc" }],
+    select: { id: true, fecha: true, titulo: true, nota: true },
   });
 
   const visitasOdontograma = (
@@ -466,6 +474,22 @@ export default async function HistoriaClinicaPage({ params }: Props) {
             </ul>
             <p className="mt-1 text-xs text-muted-foreground">
               Las imágenes se conservan en la historia clínica digital.
+            </p>
+          </Seccion>
+        )}
+
+        {estudios.length > 0 && (
+          <Seccion titulo="Estudios adjuntos">
+            <ul className="flex flex-col gap-1 text-sm">
+              {estudios.map((e) => (
+                <li key={e.id}>
+                  <span className="tabular-nums">{formatFecha(e.fecha)}</span> — <strong>{e.titulo}</strong>
+                  {e.nota && <span className="text-muted-foreground">{` — ${e.nota}`}</span>}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Los archivos se conservan en la historia clínica digital.
             </p>
           </Seccion>
         )}

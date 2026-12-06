@@ -13,6 +13,7 @@ import {
   IdCard,
   MessageSquareText,
   NotebookPen,
+  Paperclip,
   Pencil,
   ChevronRight,
   ReceiptText,
@@ -54,6 +55,8 @@ import { EvolucionManager } from "@/components/evolucion-manager";
 import { ControlesManager } from "@/components/controles/controles-manager";
 import { FotosConsultaInicial } from "@/components/fotos/fotos-consulta-inicial";
 import type { FotoValue } from "@/lib/foto-clinica";
+import { EstudiosPaciente } from "@/components/estudios/estudios-paciente";
+import type { EstudioValue } from "@/lib/estudio-clinico";
 import { CAMPO_CONTROL_INFO, CAMPOS_CONTROL, controlFromDb, indicadoresPara } from "@/lib/controles";
 import { ConsentimientoManager, type ConsentimientoValue } from "@/components/consentimiento-manager";
 import { plantillasConsentimiento } from "@/lib/consentimiento-plantillas";
@@ -94,6 +97,8 @@ const AUDIT_LABELS: Record<string, string> = {
   CREAR_CONTROL: "registró un control",
   CREAR_FOTO: "agregó una foto clínica",
   ELIMINAR_FOTO: "eliminó una foto clínica",
+  CREAR_ESTUDIO: "adjuntó un estudio",
+  ELIMINAR_ESTUDIO: "eliminó un estudio adjunto",
   MODIFICAR_CONTROL: "modificó un control",
   ELIMINAR_CONTROL: "eliminó un control",
   EXPORTAR_PACIENTE: "generó una copia de la historia clínica",
@@ -246,6 +251,7 @@ export function PatientSummary({
   odontograma = null,
   presupuestos = null,
   fotos = null,
+  estudios = [],
   grupo = "MEDICA",
   especialidad = null,
   teleconsultaAhora = false,
@@ -266,6 +272,8 @@ export function PatientSummary({
   presupuestos?: PresupuestosProps | null;
   // Dermatología: fotos clínicas (null = la especialidad no las usa).
   fotos?: FotoValue[] | null;
+  // Estudios adjuntos (PDF o imagen), sueltos o de una evolución.
+  estudios?: EstudioValue[];
   // Grupo de la especialidad (ver grupoEspecialidad()): otros nombres y
   // campos propios en consulta inicial, antecedentes y diagnóstico.
   grupo?: GrupoEspecialidad;
@@ -574,6 +582,18 @@ export function PatientSummary({
     </FormSection>
   );
 
+  const seccionEstudios = (
+    <FormSection title="Estudios" icon={Paperclip} contentClassName="bg-card">
+      <div className="col-span-full">
+        <EstudiosPaciente
+          patientId={patient.id}
+          estudios={estudios}
+          nombreConsulta={sesiones ? "sesión" : "evolución"}
+        />
+      </div>
+    </FormSection>
+  );
+
   const consentimientos = (
     <ConsentimientoManager
       patientId={patient.id}
@@ -607,6 +627,7 @@ export function PatientSummary({
           <div className="flex min-w-0 flex-col gap-6">
             <OdontogramaResumen {...odontograma} />
             <OdontogramaVisitas patientId={odontograma.patientId} visitas={odontograma.historial} />
+            {seccionEstudios}
             {presupuestos && (
               <FormSection title="Presupuestos" icon={ReceiptText} contentClassName="bg-card">
                 <div className="col-span-full">
@@ -696,6 +717,8 @@ export function PatientSummary({
             </FormSection>
           )}
 
+          {seccionEstudios}
+
           {evolucionHabilitada && (
             <FormSection
               title={vocabularioEvolucion(sesiones).titulo}
@@ -712,6 +735,7 @@ export function PatientSummary({
                   saludMental={saludMental}
                   fotosHabilitadas={fotos !== null}
                   fotosIniciales={fotos ?? undefined}
+                  estudiosIniciales={estudios}
                 />
               </div>
             </FormSection>

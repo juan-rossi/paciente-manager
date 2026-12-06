@@ -17,6 +17,7 @@ import type { OdontogramaResumenProps } from "@/components/odontograma/odontogra
 import type { PresupuestosProps } from "@/components/odontograma/presupuestos";
 import { presupuestoFromDb } from "@/lib/presupuesto";
 import { fotoFromDb, SELECT_FOTO_SIN_DATOS, WHERE_FOTO_VISIBLE } from "@/lib/foto-clinica";
+import { estudioFromDb, SELECT_ESTUDIO_SIN_DATOS, WHERE_ESTUDIO_VISIBLE } from "@/lib/estudio-clinico";
 import { lugarParaTeleconsultaAhora } from "@/lib/teleconsulta-ahora";
 
 type Props = {
@@ -74,6 +75,9 @@ export default async function PatientDetailPage({ params, searchParams }: Props)
   const fotoIds = (
     await prisma.patientFoto.findMany({ where: { patientId: id }, select: { id: true } })
   ).map((f) => f.id);
+  const estudioIds = (
+    await prisma.patientEstudio.findMany({ where: { patientId: id }, select: { id: true } })
+  ).map((e) => e.id);
   const consentimientoIds = (
     await prisma.consentimientoInformado.findMany({ where: { patientId: id }, select: { id: true } })
   ).map((c) => c.id);
@@ -105,6 +109,7 @@ export default async function PatientDetailPage({ params, searchParams }: Props)
           ? [{ entidad: "CONTROL" as const, entidadId: { in: controlIds } }]
           : []),
         ...(fotoIds.length > 0 ? [{ entidad: "FOTO" as const, entidadId: { in: fotoIds } }] : []),
+        ...(estudioIds.length > 0 ? [{ entidad: "ESTUDIO" as const, entidadId: { in: estudioIds } }] : []),
         ...(consentimientoIds.length > 0
           ? [{ entidad: "CONSENTIMIENTO" as const, entidadId: { in: consentimientoIds } }]
           : []),
@@ -223,6 +228,15 @@ export default async function PatientDetailPage({ params, searchParams }: Props)
         ).map(fotoFromDb)
       : null;
 
+  // Estudios adjuntos, de cualquier especialidad (sin los bytes).
+  const estudios = (
+    await prisma.patientEstudio.findMany({
+      where: { patientId: id, ...WHERE_ESTUDIO_VISIBLE },
+      orderBy: [{ fecha: "asc" }, { createdAt: "asc" }],
+      select: SELECT_ESTUDIO_SIN_DATOS,
+    })
+  ).map(estudioFromDb);
+
   return (
     <PageEnter>
       <PatientSummary
@@ -236,6 +250,7 @@ export default async function PatientDetailPage({ params, searchParams }: Props)
         odontograma={odontograma}
         presupuestos={presupuestos}
         fotos={fotos}
+        estudios={estudios}
         grupo={grupo}
         especialidad={especialidad}
         teleconsultaAhora={teleconsultaAhora}

@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { EvolucionTab } from "@/components/patient-form/evolucion-tab";
 import type { EvolucionValue } from "@/components/patient-form/types";
 import type { FotoValue } from "@/lib/foto-clinica";
+import type { EstudioValue } from "@/lib/estudio-clinico";
 
 type Props = {
   patientId: string;
@@ -14,6 +16,7 @@ type Props = {
   saludMental?: boolean;
   fotosHabilitadas?: boolean;
   fotosIniciales?: FotoValue[];
+  estudiosIniciales?: EstudioValue[];
 };
 
 export function EvolucionManager({
@@ -25,7 +28,9 @@ export function EvolucionManager({
   saludMental,
   fotosHabilitadas,
   fotosIniciales,
+  estudiosIniciales,
 }: Props) {
+  const router = useRouter();
   const [evoluciones, setEvoluciones] = useState<EvolucionValue[]>(initialEvoluciones);
 
   return (
@@ -39,6 +44,9 @@ export function EvolucionManager({
       saludMental={saludMental}
       fotosHabilitadas={fotosHabilitadas}
       fotosIniciales={fotosIniciales}
+      estudiosIniciales={estudiosIniciales}
+      // La ficha lista los estudios aparte: se refresca para que aparezcan.
+      onEstudiosCambiados={() => router.refresh()}
     />
   );
 }

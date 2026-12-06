@@ -17,6 +17,7 @@ type AuditEntidad =
   | "EVOLUCION"
   | "CONTROL"
   | "FOTO"
+  | "ESTUDIO"
   | "CONSENTIMIENTO"
   | "ODONTOGRAMA"
   | "PRACTICA_ODONTOLOGICA"

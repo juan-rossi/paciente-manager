@@ -774,6 +774,7 @@ enum AuditEntidad {
   EVOLUCION
   CONTROL
   FOTO
+  ESTUDIO
   CONSENTIMIENTO
   ODONTOGRAMA
   PRACTICA_ODONTOLOGICA
@@ -1171,51 +1172,51 @@ model Patient {
   // Exámenes de órgano -- en lugar del examen físico (ver
   // EXAMENES_ESPECIALIDAD en patient-form/examenes-especialidad.ts).
   // Oftalmología (Od/Oi = ojo derecho/izquierdo):
-  ofAvScOd           String?
-  ofAvScOi           String?
-  ofAvCcOd           String?
-  ofAvCcOi           String?
-  ofRefraccionOd     String?
-  ofRefraccionOi     String?
-  ofPioOd            String?
-  ofPioOi            String?
-  ofBiomicroscopiaOd String?
-  ofBiomicroscopiaOi String?
-  ofFondoOjoOd       String?
-  ofFondoOjoOi       String?
-  ofMotilidad        String?
-  ofPupilas          String?
+  ofAvScOd             String?
+  ofAvScOi             String?
+  ofAvCcOd             String?
+  ofAvCcOi             String?
+  ofRefraccionOd       String?
+  ofRefraccionOi       String?
+  ofPioOd              String?
+  ofPioOi              String?
+  ofBiomicroscopiaOd   String?
+  ofBiomicroscopiaOi   String?
+  ofFondoOjoOd         String?
+  ofFondoOjoOi         String?
+  ofMotilidad          String?
+  ofPupilas            String?
   // Otorrinolaringología (Od/Oi = oído derecho/izquierdo):
-  orlOtoscopiaOd     String?
-  orlOtoscopiaOi     String?
-  orlRinoscopia      String?
-  orlOrofaringe      String?
-  orlLaringoscopia   String?
-  orlCuello          String?
-  orlAcumetria       String?
-  orlAudiometria     String?
-  orlVestibular      String?
+  orlOtoscopiaOd       String?
+  orlOtoscopiaOi       String?
+  orlRinoscopia        String?
+  orlOrofaringe        String?
+  orlLaringoscopia     String?
+  orlCuello            String?
+  orlAcumetria         String?
+  orlAudiometria       String?
+  orlVestibular        String?
   // Dermatología:
-  dermFototipo       String?
-  dermLesiones       String?
-  dermLocalizacion   String?
-  dermDescripcion    String?
-  dermDermatoscopia  String?
-  dermFaneras        String?
-  dermMucosas        String?
+  dermFototipo         String?
+  dermLesiones         String?
+  dermLocalizacion     String?
+  dermDescripcion      String?
+  dermDermatoscopia    String?
+  dermFaneras          String?
+  dermMucosas          String?
   // Aparato locomotor (examen osteoarticular):
-  locEva             String?
-  locDolor           String?
-  locRegion          String?
-  locInspeccion      String?
-  locPalpacion       String?
-  locMovilidad       String?
-  locFuerza          String?
-  locManiobras       String?
-  locNeurovascular   String?
-  locMarcha          String?
-  locFuncional       String?
-  locArticulaciones  String?
+  locEva               String?
+  locDolor             String?
+  locRegion            String?
+  locInspeccion        String?
+  locPalpacion         String?
+  locMovilidad         String?
+  locFuerza            String?
+  locManiobras         String?
+  locNeurovascular     String?
+  locMarcha            String?
+  locFuncional         String?
+  locArticulaciones    String?
   // Kinesiología: la evaluación kinésica reusa los loc* de arriba y suma
   // estos (ver KINESIOLOGIA en patient-form/examenes-especialidad.ts). La
   // derivación (diagnóstico médico y sesiones indicadas) va en la consulta
@@ -1309,6 +1310,7 @@ model Patient {
   evoluciones     PatientEvolucion[]
   controles       PatientControl[]
   fotos           PatientFoto[]
+  estudios        PatientEstudio[]
   turnos          Turno[]
   consentimientos ConsentimientoInformado[]
   odontogramas    PatientOdontograma[]
@@ -1429,6 +1431,37 @@ model PatientFoto {
   @@index([evolucionId])
 }
 
+// Estudios complementarios adjuntos (laboratorio, imágenes, informes): un PDF
+// o una imagen. Igual que las fotos clínicas se guardan en la base, para que
+// valga el mismo control de acceso (solo el médico), y nunca se borran
+// físicamente. Las imágenes se re-codifican a JPEG en el servidor (sin
+// metadatos); los PDF se guardan tal cual, validados por sus bytes.
+model PatientEstudio {
+  id          String            @id @default(cuid())
+  patientId   String
+  patient     Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  // Fecha en que se hizo el estudio (no la de carga).
+  fecha       DateTime
+  // Consulta en la que se adjuntó, si fue desde una evolución. Si la
+  // evolución se elimina, sus estudios se ocultan con ella.
+  evolucionId String?
+  evolucion   PatientEvolucion? @relation(fields: [evolucionId], references: [id], onDelete: SetNull)
+  // "Laboratorio", "Ecografía abdominal"...
+  titulo      String
+  nota        String?
+  // Nombre original del archivo, para descargarlo con un nombre reconocible.
+  nombre      String
+  // "application/pdf" o "image/jpeg".
+  tipo        String
+  tamano      Int
+  datos       Bytes
+  createdAt   DateTime          @default(now())
+  deletedAt   DateTime?
+
+  @@index([patientId, fecha])
+  @@index([evolucionId])
+}
+
 model PatientEvolucion {
   id               String   @id @default(cuid())
   patientId        String
@@ -1451,7 +1484,9 @@ model PatientEvolucion {
   deletedAt DateTime?
 
   // Fotos clínicas de esta consulta (dermatología).
-  fotos PatientFoto[]
+  fotos    PatientFoto[]
+  // Estudios que se adjuntaron en esta consulta.
+  estudios PatientEstudio[]
 }
 
 enum AsistenciaSesion {

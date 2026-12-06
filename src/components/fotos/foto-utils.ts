@@ -7,9 +7,9 @@ import type { FotoValue } from "@/lib/foto-clinica";
 // vuelve a validar y re-codificar (ver normalizarFotoClinica()).
 const LADO_SUBIDA = 2000;
 
-export async function achicarFoto(archivo: File): Promise<Blob> {
+export async function achicarFoto(archivo: File, lado = LADO_SUBIDA): Promise<Blob> {
   const imagen = await createImageBitmap(archivo, { imageOrientation: "from-image" });
-  const escala = Math.min(1, LADO_SUBIDA / Math.max(imagen.width, imagen.height));
+  const escala = Math.min(1, lado / Math.max(imagen.width, imagen.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(imagen.width * escala);
   canvas.height = Math.round(imagen.height * escala);

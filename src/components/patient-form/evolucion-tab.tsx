@@ -4,6 +4,9 @@ import { useRef, useState } from "react";
 import { FotosEvolucionEditor, MiniaturasEvolucion } from "@/components/fotos/fotos-evolucion";
 import { subirFotosPendientes, type FotoPendiente } from "@/components/fotos/foto-utils";
 import type { FotoValue } from "@/lib/foto-clinica";
+import { ChipsEstudios, EstudiosEvolucionEditor } from "@/components/estudios/estudios-evolucion";
+import { subirEstudiosPendientes, type EstudioPendiente } from "@/components/estudios/estudio-utils";
+import type { EstudioValue } from "@/lib/estudio-clinico";
 import {
   ChevronDown,
   Loader2,
@@ -160,9 +163,14 @@ type Props = {
   // Dermatología: cada evolución lleva sus fotos clínicas (ver PatientFoto).
   fotosHabilitadas?: boolean;
   fotosIniciales?: FotoValue[];
+  // Estudios adjuntos (PDF o imagen) de todas las evoluciones del paciente.
+  estudiosIniciales?: EstudioValue[];
+  // Avisa que se subieron estudios (la ficha los lista aparte).
+  onEstudiosCambiados?: () => void;
 };
 
 const SIN_FOTOS: FotoValue[] = [];
+const SIN_ESTUDIOS: EstudioValue[] = [];
 
 export function EvolucionTab({
   patientId,
@@ -176,6 +184,8 @@ export function EvolucionTab({
   saludMental = false,
   fotosHabilitadas = false,
   fotosIniciales = SIN_FOTOS,
+  estudiosIniciales = SIN_ESTUDIOS,
+  onEstudiosCambiados,
 }: Props) {
   const voc = vocabularioEvolucion(sesiones);
   // Fotos de todas las evoluciones del paciente; si la página se refresca,
@@ -189,6 +199,14 @@ export function EvolucionTab({
   // Fotos elegidas en el diálogo, que se suben al guardar la evolución.
   const [pendientes, setPendientes] = useState<FotoPendiente[]>([]);
   const zonasConocidas = [...new Set(fotos.map((f) => f.zona))];
+  // Lo mismo para los estudios adjuntos.
+  const [estudios, setEstudios] = useState<EstudioValue[]>(estudiosIniciales);
+  const [estudiosPrevios, setEstudiosPrevios] = useState(estudiosIniciales);
+  if (estudiosIniciales !== estudiosPrevios) {
+    setEstudiosPrevios(estudiosIniciales);
+    setEstudios(estudiosIniciales);
+  }
+  const [estudiosPendientes, setEstudiosPendientes] = useState<EstudioPendiente[]>([]);
   const editorRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -246,12 +264,36 @@ export function EvolucionTab({
     setEditingIndex(null);
     for (const p of pendientes) URL.revokeObjectURL(p.previa);
     setPendientes([]);
+    setEstudiosPendientes([]);
     formularioRef.current += 1;
   }
 
-  // Sube las fotos elegidas a la evolución recién guardada. Si alguna falla,
-  // quedan pendientes (para reintentar) y devuelve false.
+  // Sube las fotos y los estudios elegidos a la evolución recién guardada. Si
+  // alguno falla, quedan pendientes (para reintentar) y devuelve false.
   async function subirPendientes(evolucionId: string): Promise<boolean> {
+    const fotosOk = await subirFotos(evolucionId);
+    const estudiosOk = await subirEstudios(evolucionId);
+    return fotosOk && estudiosOk;
+  }
+
+  async function subirEstudios(evolucionId: string): Promise<boolean> {
+    if (!patientId || estudiosPendientes.length === 0) return true;
+    const { subidos, fallidos, motivo } = await subirEstudiosPendientes(patientId, evolucionId, estudiosPendientes);
+    if (subidos.length > 0) {
+      setEstudios((prev) => [...prev, ...subidos]);
+      onEstudiosCambiados?.();
+    }
+    setEstudiosPendientes(fallidos);
+    if (fallidos.length > 0) {
+      setError(
+        `${voc.esta} se guardó, pero no se pudo subir ${fallidos.length === 1 ? "un estudio" : `${fallidos.length} estudios`}: ${motivo}`
+      );
+      return false;
+    }
+    return true;
+  }
+
+  async function subirFotos(evolucionId: string): Promise<boolean> {
     if (!patientId || pendientes.length === 0) return true;
     const { subidas, fallidas, motivo } = await subirFotosPendientes(patientId, { evolucionId }, pendientes);
     if (subidas.length > 0) {
@@ -331,6 +373,10 @@ export function EvolucionTab({
     setError(null);
     if (pendientes.some((p) => !p.zona.trim())) {
       setError("Indicá la zona del cuerpo de cada foto.");
+      return;
+    }
+    if (estudiosPendientes.some((p) => !p.titulo.trim())) {
+      setError("Indicá qué estudio es cada archivo adjunto.");
       return;
     }
 
@@ -531,6 +577,12 @@ export function EvolucionTab({
                   fotos={fotos.filter((f) => f.evolucionId === entry.id)}
                   todas={fotos}
                   onEliminada={(id) => setFotos((prev) => prev.filter((f) => f.id !== id))}
+                />
+              )}
+              {patientId && entry.id && (
+                <ChipsEstudios
+                  patientId={patientId}
+                  estudios={estudios.filter((e) => e.evolucionId === entry.id)}
                 />
               )}
               {entry.notasPrivadas && (
@@ -788,6 +840,18 @@ export function EvolucionTab({
                   pendientes={pendientes}
                   onChangePendientes={setPendientes}
                   zonasConocidas={zonasConocidas}
+                />
+              )}
+              {patientId && (
+                <EstudiosEvolucionEditor
+                  patientId={patientId}
+                  existentes={
+                    editingIndex !== null && evoluciones[editingIndex]?.id
+                      ? estudios.filter((e) => e.evolucionId === evoluciones[editingIndex].id)
+                      : []
+                  }
+                  pendientes={estudiosPendientes}
+                  onChangePendientes={setEstudiosPendientes}
                 />
               )}
               {saludMental && (

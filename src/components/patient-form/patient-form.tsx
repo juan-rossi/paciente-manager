@@ -50,6 +50,7 @@ import { alertasOdontologicas, esSaludMental, usaSesiones, vocabularioEvolucion 
 import { AlertasClinicas } from "@/components/alertas-clinicas";
 import type { GrupoEspecialidad } from "@/lib/especialidad";
 import type { FotoValue } from "@/lib/foto-clinica";
+import type { EstudioValue } from "@/lib/estudio-clinico";
 import type {
   AntecedenteValue,
   EvolucionValue,
@@ -76,6 +77,8 @@ type Props = {
   grupo?: GrupoEspecialidad;
   // Dermatología: fotos clínicas de las evoluciones (null = no se usan).
   fotos?: FotoValue[] | null;
+  // Estudios adjuntos a las evoluciones (solo al editar).
+  estudios?: EstudioValue[];
   initialOdontogramas?: OdontogramaValue[];
   // Pestaña con la que abre (ej. ?tab=odontograma desde el detalle). Se ignora
   // si no existe para este modo/especialidad.
@@ -166,6 +169,7 @@ export function PatientForm({
   examenFisicoHabilitado = true,
   grupo = "MEDICA",
   fotos = null,
+  estudios,
   initialOdontogramas = [],
   initialTab,
 }: Props) {
@@ -576,6 +580,7 @@ export function PatientForm({
                   saludMental={saludMental}
                   fotosHabilitadas={fotos !== null}
                   fotosIniciales={fotos ?? undefined}
+                  estudiosIniciales={estudios}
                 />
               </TabsContent>
             )}
