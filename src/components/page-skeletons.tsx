@@ -213,18 +213,22 @@ export function PatientSkeleton() {
             <Skeleton className="h-8 w-24" />
           </div>
         </div>
+        {/* Franja de datos del paciente + pestañas (ver patient-summary.tsx). */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border/60 bg-card px-5 py-3.5">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-4 w-44" />
+        </div>
+        <div className="flex gap-5 border-b border-border pb-2.5">
+          <Skeleton className="h-5 w-20" />
+          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-5 w-20" />
+          <Skeleton className="hidden h-5 w-20 sm:block" />
+          <Skeleton className="hidden h-5 w-32 sm:block" />
+        </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="flex flex-col gap-6">
-            <SectionSkeleton titleWidth="w-44">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
-                <FieldSkeleton className="sm:col-span-4" />
-                <FieldSkeleton className="sm:col-span-2" />
-                <FieldSkeleton className="sm:col-span-3" />
-                <FieldSkeleton className="sm:col-span-3" />
-                <FieldSkeleton className="sm:col-span-6" />
-                <FieldSkeleton className="sm:col-span-6" />
-              </div>
-            </SectionSkeleton>
             <SectionSkeleton titleWidth="w-28">
               <FieldSkeleton />
               <FieldSkeleton />

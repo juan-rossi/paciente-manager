@@ -22,7 +22,7 @@ import { lugarParaTeleconsultaAhora } from "@/lib/teleconsulta-ahora";
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ turnoId?: string }>;
+  searchParams: Promise<{ turnoId?: string; tab?: string }>;
 };
 
 export default async function PatientDetailPage({ params, searchParams }: Props) {
@@ -33,7 +33,7 @@ export default async function PatientDetailPage({ params, searchParams }: Props)
   const tenantId = getTenantId(user);
 
   const { id } = await params;
-  const { turnoId } = await searchParams;
+  const { turnoId, tab } = await searchParams;
 
   const patient = await prisma.patient.findFirst({
     where: { id, doctorId: tenantId, deletedAt: null },
@@ -254,6 +254,7 @@ export default async function PatientDetailPage({ params, searchParams }: Props)
         grupo={grupo}
         especialidad={especialidad}
         teleconsultaAhora={teleconsultaAhora}
+        tabInicial={tab}
       />
     </PageEnter>
   );

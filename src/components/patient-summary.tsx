@@ -2,7 +2,6 @@ import Link from "next/link";
 import { textoPlano } from "@/lib/evolucion-formato";
 import type { ComponentType, ReactNode } from "react";
 import {
-  Activity,
   AlertTriangle,
   Camera,
   Apple,
@@ -74,6 +73,7 @@ import {
 import { OdontogramaVisitas } from "@/components/odontograma/odontograma-visitas";
 import { Presupuestos, type PresupuestosProps } from "@/components/odontograma/presupuestos";
 import { TeleconsultaAhora } from "@/components/teleconsulta/teleconsulta-ahora";
+import { FichaTabs, IrAPestana, type FichaTab } from "@/components/ficha-tabs";
 
 type PatientWithRelations = Prisma.PatientGetPayload<{
   include: { antecedentes: true; evoluciones: true; controles: true; consentimientos: true };
@@ -255,6 +255,7 @@ export function PatientSummary({
   grupo = "MEDICA",
   especialidad = null,
   teleconsultaAhora = false,
+  tabInicial,
 }: {
   patient: PatientWithRelations;
   diffs?: TurnoDiff[];
@@ -281,6 +282,8 @@ export function PatientSummary({
   especialidad?: Especialidad | null;
   // Botón "Videollamada ahora" (ver `lugarParaTeleconsultaAhora`).
   teleconsultaAhora?: boolean;
+  // Pestaña abierta al entrar (`?tab=evolucion`); solo en la ficha general.
+  tabInicial?: string;
 }) {
   const saludMental = esSaludMental(grupo);
   const sesiones = usaSesiones(grupo);
@@ -425,28 +428,6 @@ export function PatientSummary({
           <>
             <InfoField label="Responsable" value={responsable} className="col-span-2" />
             <InfoField label="Tel. responsable" value={patient.responsableTelefono} className="col-span-2" />
-          </>
-        )}
-      </div>
-    </FormSection>
-  );
-
-  const informacion = (
-    <FormSection title="Información del Paciente" icon={IdCard} contentClassName="bg-card">
-      <div className="col-span-full grid grid-cols-1 gap-4 sm:grid-cols-12">
-        <InfoField label="Edad" value={edad || null} className="sm:col-span-3" />
-        <InfoField label="DNI" value={patient.nroDocumento} className="sm:col-span-4" />
-        <InfoField label="Teléfono" value={patient.telefono} className="sm:col-span-5" />
-        <InfoField label="Obra Social" value={patient.obraSocial} className="sm:col-span-6" />
-        <InfoField label="Nro Obra Social" value={patient.obraSocialNro} className="sm:col-span-6" />
-        {responsable && (
-          <>
-            <InfoField label="Responsable" value={responsable} className="sm:col-span-6" />
-            <InfoField
-              label="Tel. responsable"
-              value={patient.responsableTelefono}
-              className="sm:col-span-6"
-            />
           </>
         )}
       </div>
@@ -664,6 +645,202 @@ export function PatientSummary({
     );
   }
 
+  // Ficha general: datos del paciente en una franja compacta y el resto en
+  // pestañas (Resumen, Evolución, Controles, Estudios, Consentimientos,
+  // Auditoría), para no tener que scrollear toda la historia clínica.
+  const vocabulario = vocabularioEvolucion(sesiones);
+  const tieneControles = indicadoresPara(grupo, especialidad).length > 0;
+  const ultimaEvolucion = evolucionHabilitada ? evolucionValues.at(-1) : undefined;
+  const fotosConsultaInicial = fotos && fotos.some((f) => f.evolucionId === null);
+  const obraSocial = [patient.obraSocial, patient.obraSocialNro && `Nro ${patient.obraSocialNro}`]
+    .filter((v) => v?.trim())
+    .join(" · ");
+
+  const franjaPaciente = (
+    <div className="flex flex-col gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 text-sm sm:px-5 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+      <dl className="flex flex-wrap gap-x-6 gap-y-1.5">
+        <DatoFranja label="Edad" value={edad || null} />
+        <DatoFranja label="DNI" value={patient.nroDocumento} />
+        <DatoFranja label="Tel." value={patient.telefono} />
+        <DatoFranja label="Obra social" value={obraSocial || null} />
+        {responsable && (
+          <DatoFranja
+            label="Responsable"
+            value={[responsable, patient.responsableTelefono].filter((v) => v?.trim()).join(" · ")}
+          />
+        )}
+      </dl>
+      {antecedentesPositivos.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 lg:justify-end" aria-label="Antecedentes personales">
+          {antecedentesPositivos.map((a) => {
+            const detalle = [a.fechaInicio, a.descripcion, a.medicacion, a.resolucion]
+              .filter(Boolean)
+              .join(" · ");
+            return (
+              <span
+                key={a.tipo}
+                className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground"
+                title={detalle || undefined}
+              >
+                {ANTECEDENTE_LABELS.get(a.tipo) ?? a.tipo}
+              </span>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
+  // Lo que la franja no muestra de los antecedentes (gineco-obstétricos,
+  // historia personal) va en el resumen.
+  const antecedentesResumen = (tieneHistoriaPersonal || ginecoObstetricos.length > 0) && (
+    <FormSection title="Antecedentes Personales" icon={History} contentClassName="bg-card">
+      {ginecoObstetricos.length > 0 && (
+        <div className="col-span-full grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+          {ginecoObstetricos.map((d) => (
+            <InfoField key={d.label} label={d.label} value={d.value} />
+          ))}
+        </div>
+      )}
+      <Bloque label={ETIQUETAS_PSICOLOGIA.grupoFamiliar} value={patient.grupoFamiliar} />
+      <Bloque label={ETIQUETAS_PSICOLOGIA.historiaVital} value={patient.historiaVital} />
+    </FormSection>
+  );
+
+  const tarjetaUltimaEvolucion = evolucionHabilitada && (
+    <FormSection
+      title={sesiones ? "Última sesión" : "Última evolución"}
+      icon={NotebookPen}
+      contentClassName="bg-card"
+      headerExtra={
+        ultimaEvolucion && (
+          <span className="text-xs font-normal text-muted-foreground">
+            {formatFechaCorta(ultimaEvolucion.fecha)}
+          </span>
+        )
+      }
+    >
+      <div className="col-span-full flex flex-col gap-3">
+        {ultimaEvolucion ? (
+          <p className="line-clamp-5 whitespace-pre-wrap text-sm">
+            {textoPlano(ultimaEvolucion.contenido) || "—"}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">{vocabulario.vacio}</p>
+        )}
+        <div className="flex flex-wrap gap-x-5 gap-y-1">
+          {evolucionValues.length > 1 && (
+            <IrAPestana value="evolucion">
+              Ver las {evolucionValues.length} {sesiones ? "sesiones" : "evoluciones"}
+            </IrAPestana>
+          )}
+          <IrAPestana value="evolucion">+ {vocabulario.nueva}</IrAPestana>
+        </div>
+      </div>
+    </FormSection>
+  );
+
+  const resumenVacio =
+    !consultaInicial && !diagnostico && !antecedentesResumen && !nutricional && !fotosConsultaInicial;
+
+  const resumen = (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+      <div className="flex min-w-0 flex-col gap-6">
+        {consultaInicial}
+        {fotosConsultaInicial && (
+          <FormSection title="Fotos de la consulta inicial" icon={Camera} contentClassName="bg-card">
+            <div className="col-span-full">
+              <FotosConsultaInicial patientId={patient.id} fotos={fotos} editable={false} />
+            </div>
+          </FormSection>
+        )}
+        {antecedentesResumen}
+        {nutricional}
+        {resumenVacio && (
+          <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-border px-5 py-6 text-sm text-muted-foreground">
+            Todavía no se cargó la consulta inicial ni el diagnóstico.
+            <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/patients/${patient.id}/edit`} />}>
+              <Pencil className="size-4" />
+              Completar la ficha
+            </Button>
+          </div>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-col gap-6">
+        {diagnostico}
+        {tarjetaUltimaEvolucion}
+      </div>
+    </div>
+  );
+
+  const pestanas: FichaTab[] = [
+    { value: "resumen", label: "Resumen", content: resumen },
+    ...(evolucionHabilitada
+      ? [
+          {
+            value: "evolucion",
+            label: sesiones ? "Sesiones" : "Evolución",
+            count: evolucionValues.length,
+            content: (
+              <EvolucionManager
+                patientId={patient.id}
+                initialEvoluciones={evolucionValues}
+                transcripcionHabilitada={transcripcionHabilitada}
+                resumirAlTerminar={resumirEvolucionesAlTerminar}
+                sesiones={sesiones}
+                saludMental={saludMental}
+                fotosHabilitadas={fotos !== null}
+                fotosIniciales={fotos ?? undefined}
+                estudiosIniciales={estudios}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(tieneControles
+      ? [
+          {
+            value: "controles",
+            label: "Controles",
+            count: patient.controles.length,
+            content: (
+              <ControlesManager
+                patientId={patient.id}
+                grupo={grupo}
+                especialidad={especialidad}
+                initialControles={patient.controles.map(controlFromDb)}
+                fechaNacimiento={patient.fechaNacimiento?.toISOString().slice(0, 10) ?? null}
+                fum={patient.fum}
+                estatura={patient.estatura}
+                sexo={patient.sexo}
+              />
+            ),
+          },
+        ]
+      : []),
+    {
+      value: "estudios",
+      label: "Estudios",
+      count: estudios.length,
+      content: (
+        <EstudiosPaciente
+          patientId={patient.id}
+          estudios={estudios}
+          nombreConsulta={sesiones ? "sesión" : "evolución"}
+        />
+      ),
+    },
+    {
+      value: "consentimientos",
+      label: "Consentimientos",
+      count: consentimientosActivos,
+      content: consentimientos,
+    },
+    ...(auditEntries.length > 0
+      ? [{ value: "auditoria", label: "Auditoría", content: listaAuditoria }]
+      : []),
+  ];
+
   return (
     <div className="flex flex-col gap-6">
       {encabezado}
@@ -672,84 +849,23 @@ export function PatientSummary({
 
       {alertaRiesgo}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="contents lg:sticky lg:top-20 lg:-m-1 lg:flex lg:max-h-[calc(100vh-6rem)] lg:flex-col lg:gap-6 lg:self-start lg:overflow-y-auto lg:p-1 lg:*:shrink-0 subtle-scrollbar">
-          {informacion}
-          {diferenciasTurno}
-          {antecedentes}
-          {nutricional}
-          {diagnostico}
+      {diferenciasTurno}
 
-          {auditEntries.length > 0 && (
-            <div className="order-last lg:order-none">
-              <FormSection title="Historial de auditoría" icon={ScrollText} contentClassName="bg-card">
-                {listaAuditoria}
-              </FormSection>
-            </div>
-          )}
-        </div>
+      {franjaPaciente}
 
-        <div className="contents lg:flex lg:flex-col lg:gap-6">
-          {consultaInicial}
+      <FichaTabs tabs={pestanas} initialTab={tabInicial} />
+    </div>
+  );
+}
 
-          {fotos && fotos.some((f) => f.evolucionId === null) && (
-            <FormSection title="Fotos de la consulta inicial" icon={Camera} contentClassName="bg-card">
-              <div className="col-span-full">
-                <FotosConsultaInicial patientId={patient.id} fotos={fotos} editable={false} />
-              </div>
-            </FormSection>
-          )}
-
-          {indicadoresPara(grupo, especialidad).length > 0 && (
-            <FormSection title="Controles" icon={Activity} contentClassName="bg-card">
-              <div className="col-span-full">
-                <ControlesManager
-                  patientId={patient.id}
-                  grupo={grupo}
-                  especialidad={especialidad}
-                  initialControles={patient.controles.map(controlFromDb)}
-                  fechaNacimiento={patient.fechaNacimiento?.toISOString().slice(0, 10) ?? null}
-                  fum={patient.fum}
-                  estatura={patient.estatura}
-                  sexo={patient.sexo}
-                />
-              </div>
-            </FormSection>
-          )}
-
-          {seccionEstudios}
-
-          {evolucionHabilitada && (
-            <FormSection
-              title={vocabularioEvolucion(sesiones).titulo}
-              icon={NotebookPen}
-              contentClassName="bg-card"
-            >
-              <div className="col-span-full">
-                <EvolucionManager
-                  patientId={patient.id}
-                  initialEvoluciones={evolucionValues}
-                  transcripcionHabilitada={transcripcionHabilitada}
-                  resumirAlTerminar={resumirEvolucionesAlTerminar}
-                  sesiones={sesiones}
-                  saludMental={saludMental}
-                  fotosHabilitadas={fotos !== null}
-                  fotosIniciales={fotos ?? undefined}
-                  estudiosIniciales={estudios}
-                />
-              </div>
-            </FormSection>
-          )}
-
-          <FormSection
-            title="Consentimientos Informados"
-            icon={ClipboardSignature}
-            contentClassName="bg-card"
-          >
-            <div className="col-span-full">{consentimientos}</div>
-          </FormSection>
-        </div>
-      </div>
+// Un dato de la franja del paciente ("DNI 23.456.789"). No pinta nada si está
+// vacío, para que la franja quede en una sola línea.
+function DatoFranja({ label, value }: { label: string; value: string | null }) {
+  if (!value?.trim()) return null;
+  return (
+    <div className="flex items-baseline gap-1.5">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-medium">{value}</dd>
     </div>
   );
 }
