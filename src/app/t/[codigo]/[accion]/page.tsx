@@ -72,7 +72,7 @@ export default async function LinkTurnoPage({ params }: Props) {
     );
     const medico = formatNombreConTitulo(
       turno.doctor.tituloCortesia as TituloCortesia | null,
-      turno.doctor.nombre,
+      `${turno.doctor.nombre} ${turno.doctor.apellido}`.trim(),
     );
     const esTeleconsulta = turno.teleconsulta;
     const lugar = esTeleconsulta

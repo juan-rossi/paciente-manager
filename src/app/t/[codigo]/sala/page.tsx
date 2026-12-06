@@ -57,7 +57,7 @@ export default async function SalaPacientePage({ params }: Props) {
     );
     const medico = formatNombreConTitulo(
       turno.doctor.tituloCortesia as TituloCortesia | null,
-      turno.doctor.nombre,
+      `${turno.doctor.nombre} ${turno.doctor.apellido}`.trim(),
     );
     const estado = estadoSala(turno);
 

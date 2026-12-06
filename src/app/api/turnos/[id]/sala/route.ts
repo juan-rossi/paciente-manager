@@ -67,7 +67,7 @@ export async function POST(_request: NextRequest, { params }: RouteParams) {
       salaVideoNombre: true,
       salaVideoCierraAt: true,
       teleconsulta: true,
-      doctor: { select: { nombre: true, tituloCortesia: true } },
+      doctor: { select: { nombre: true, apellido: true, tituloCortesia: true } },
     },
   });
   if (!turno || !turno.teleconsulta) {
@@ -105,7 +105,7 @@ export async function POST(_request: NextRequest, { params }: RouteParams) {
     const url = await urlIngresoSala(turno, {
       nombreVisible: formatNombreConTitulo(
         turno.doctor.tituloCortesia as TituloCortesia | null,
-        turno.doctor.nombre
+        `${turno.doctor.nombre} ${turno.doctor.apellido}`.trim()
       ),
       esMedico: true,
     });

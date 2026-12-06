@@ -76,7 +76,7 @@ export async function buscarTurnoPorLinkCodigo(codigo: string) {
       salaVideoCierraAt: true,
       teleconsulta: true,
       lugar: { select: { tipo: true, nombre: true, direccion: true, ciudad: true } },
-      doctor: { select: { nombre: true, tituloCortesia: true } },
+      doctor: { select: { nombre: true, apellido: true, tituloCortesia: true } },
     },
   });
 }
