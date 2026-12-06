@@ -633,6 +633,12 @@ export function alertasClinicas(grupo: GrupoEspecialidad, antecedentes: readonly
   return alertas;
 }
 
+// Si un antecedente es de los críticos del grupo (los mismos que arman las
+// alertas de arriba de la ficha). La ficha los destaca en ámbar.
+export function esAntecedenteCritico(grupo: GrupoEspecialidad, tipo: string): boolean {
+  return ANTECEDENTES_CRITICOS[grupo]?.has(tipo) ?? false;
+}
+
 export function alertasOdontologicas(antecedentes: readonly AntecedenteParaAlerta[]): string[] {
   return alertasClinicas("ODONTOLOGICA", antecedentes);
 }

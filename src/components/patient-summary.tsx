@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   FileText,
   History,
+  MessageCircle,
   MessageSquareText,
   NotebookPen,
   Pencil,
@@ -28,6 +29,7 @@ import {
   ETIQUETAS_PSICOLOGIA,
   etiquetasHistoriaClinica,
   alertasClinicas,
+  esAntecedenteCritico,
   datosEvaluacionNutricional,
   datosGinecoObstetricos,
   esSaludMental,
@@ -72,6 +74,7 @@ import { OdontogramaVisitas } from "@/components/odontograma/odontograma-visitas
 import { Presupuestos, type PresupuestosProps } from "@/components/odontograma/presupuestos";
 import { TeleconsultaAhora } from "@/components/teleconsulta/teleconsulta-ahora";
 import { FichaTabs, IrAPestana, type FichaTab } from "@/components/ficha-tabs";
+import { buildWhatsAppHref } from "@/lib/recordatorio-mensaje";
 
 type PatientWithRelations = Prisma.PatientGetPayload<{
   include: { antecedentes: true; evoluciones: true; controles: true; consentimientos: true };
@@ -422,6 +425,82 @@ export function PatientSummary({
     ? `${patient.responsableNombre}${patient.responsableVinculo ? ` (${patient.responsableVinculo})` : ""}`
     : null;
 
+  // Fecha de calendario pura: se guarda a medianoche UTC.
+  const fechaNacimiento = patient.fechaNacimiento?.toLocaleDateString("es-AR", { timeZone: "UTC" }) ?? null;
+
+  // Los críticos del grupo (los de las alertas) primero y en ámbar; el
+  // detalle (medicación, desde cuándo) en el tooltip.
+  const antecedentesOrdenados = [...antecedentesPositivos].sort(
+    (a, b) => Number(esAntecedenteCritico(grupo, b.tipo)) - Number(esAntecedenteCritico(grupo, a.tipo))
+  );
+
+  // Datos del paciente en una grilla: cada dato en su celda, rótulo arriba y
+  // valor abajo, siempre en el mismo lugar. Desde sm, una sola fila; en mobile,
+  // 2 columnas (si quedan impares, la última ocupa el ancho). Las líneas entre
+  // celdas son el fondo del contenedor asomando por el gap de 1px.
+  const franjaPaciente = (
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-card">
+      <dl className="grid grid-cols-2 gap-px bg-border/60 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
+        <DatoFranja label="Edad" value={edad || null} detalle={fechaNacimiento} />
+        <DatoFranja label="DNI" value={patient.nroDocumento} numerico />
+        <DatoFranja
+          label="Teléfono"
+          value={patient.telefono}
+          accion={
+            hay(patient.telefono) && (
+              <a
+                href={buildWhatsAppHref(patient.telefono!, "")}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Escribir por WhatsApp a ${patient.nombreYApellido}`}
+                title="Escribir por WhatsApp"
+                className="-my-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-emerald-500/10 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-ring dark:hover:text-emerald-400 print:hidden"
+              >
+                <MessageCircle className="size-4" />
+              </a>
+            )
+          }
+        />
+        <DatoFranja
+          label="Obra social"
+          value={patient.obraSocial}
+          detalle={hay(patient.obraSocialNro) ? `Nro ${patient.obraSocialNro}` : null}
+        />
+        {responsable && (
+          <DatoFranja label="Responsable" value={responsable} detalle={patient.responsableTelefono} />
+        )}
+      </dl>
+      {antecedentesOrdenados.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/60 px-4 py-2.5 sm:px-5">
+          <span className="text-xs font-medium text-muted-foreground">Antecedentes</span>
+          <ul className="flex flex-wrap gap-1.5" aria-label="Antecedentes personales">
+            {antecedentesOrdenados.map((a) => {
+              const detalle = [a.fechaInicio, a.descripcion, a.medicacion, a.resolucion]
+                .filter(Boolean)
+                .join(" · ");
+              const critico = esAntecedenteCritico(grupo, a.tipo);
+              return (
+                <li
+                  key={a.tipo}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
+                    critico
+                      ? "bg-amber-500/12 text-amber-800 dark:text-amber-300"
+                      : "bg-muted text-foreground"
+                  )}
+                  title={detalle || undefined}
+                >
+                  {critico && <AlertTriangle aria-hidden className="size-3" />}
+                  {ANTECEDENTE_LABELS.get(a.tipo) ?? a.tipo}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+
   const diferenciasTurno = diffs.length > 0 && patientValues && (
     <PatientTurnoDiffSection patientId={patient.id} patientValues={patientValues} diffs={diffs} />
   );
@@ -545,45 +624,6 @@ export function PatientSummary({
   const tieneControles = indicadoresPara(grupo, especialidad).length > 0;
   const ultimaEvolucion = evolucionHabilitada ? evolucionValues.at(-1) : undefined;
   const fotosConsultaInicial = fotos && fotos.some((f) => f.evolucionId === null);
-  const obraSocial = [patient.obraSocial, patient.obraSocialNro && `Nro ${patient.obraSocialNro}`]
-    .filter((v) => v?.trim())
-    .join(" · ");
-
-  const franjaPaciente = (
-    <div className="flex flex-col gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 text-sm sm:px-5 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-      <dl className="flex flex-wrap gap-x-6 gap-y-1.5">
-        <DatoFranja label="Edad" value={edad || null} />
-        <DatoFranja label="DNI" value={patient.nroDocumento} />
-        <DatoFranja label="Tel." value={patient.telefono} />
-        <DatoFranja label="Obra social" value={obraSocial || null} />
-        {responsable && (
-          <DatoFranja
-            label="Responsable"
-            value={[responsable, patient.responsableTelefono].filter((v) => v?.trim()).join(" · ")}
-          />
-        )}
-      </dl>
-      {antecedentesPositivos.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 lg:justify-end" aria-label="Antecedentes personales">
-          {antecedentesPositivos.map((a) => {
-            const detalle = [a.fechaInicio, a.descripcion, a.medicacion, a.resolucion]
-              .filter(Boolean)
-              .join(" · ");
-            return (
-              <span
-                key={a.tipo}
-                className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground"
-                title={detalle || undefined}
-              >
-                {ANTECEDENTE_LABELS.get(a.tipo) ?? a.tipo}
-              </span>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-
   // Lo que la franja no muestra de los antecedentes (gineco-obstétricos,
   // historia personal) va en el resumen.
   const antecedentesResumen = (tieneHistoriaPersonal || ginecoObstetricos.length > 0) && (
@@ -787,15 +827,38 @@ export function PatientSummary({
   );
 }
 
-// Un dato de la franja del paciente ("DNI 23.456.789"). No pinta nada si está
-// vacío, para que la franja quede en una sola línea.
-function DatoFranja({ label, value }: { label: string; value: string | null }) {
-  if (!value?.trim()) return null;
+// Una celda de la grilla de datos del paciente. Vacía muestra un guion, para
+// que cada dato quede siempre en el mismo lugar.
+function DatoFranja({
+  label,
+  value,
+  detalle,
+  accion,
+  numerico = false,
+}: {
+  label: string;
+  value: string | null;
+  detalle?: string | null;
+  accion?: ReactNode;
+  numerico?: boolean;
+}) {
+  const tiene = Boolean(value?.trim());
   return (
-    <div className="flex items-baseline gap-1.5">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium">{value}</dd>
+    <div className="flex min-w-0 flex-col gap-0.5 bg-card px-4 py-3 sm:px-5">
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dd className="flex min-w-0 items-center gap-1">
+        <span
+          className={cn(
+            "min-w-0 break-words text-sm font-semibold",
+            numerico && "tabular-nums",
+            !tiene && "font-normal text-muted-foreground"
+          )}
+        >
+          {tiene ? value : "—"}
+        </span>
+        {tiene && accion}
+      </dd>
+      {detalle?.trim() && <dd className="text-xs text-muted-foreground">{detalle}</dd>}
     </div>
   );
 }
-
