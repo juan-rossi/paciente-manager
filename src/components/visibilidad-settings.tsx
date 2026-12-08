@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { SettingsSection } from "@/components/settings-section";
 import { CompartirAgendaButton } from "@/components/compartir-agenda-button";
+import { PlacaPerfilDialog } from "@/components/placa-perfil-dialog";
 import { irAConfiguracionTab } from "@/lib/configuracion-tabs";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -335,6 +336,11 @@ export function VisibilidadSettings({
     !fueraDelDirectorio &&
     !sinPracticas &&
     lugares.some((l) => l.perfilVisible);
+  // Mismo criterio que la placa del servidor (medicoConAgendaVirtual): agenda
+  // pública prendida y algún lugar visible que tome turnos online.
+  const agendaVirtual =
+    reservaPublicaHabilitada &&
+    lugares.some((l) => l.perfilVisible && reservaPorLugar[l.id] && !!l.publicSlug);
 
   async function handleToggleReservaLugar(lugarId: string, checked: boolean) {
     const previous = reservaPorLugar[lugarId];
@@ -639,6 +645,22 @@ export function VisibilidadSettings({
                 <p className="text-xs text-muted-foreground">
                   Así te ven los pacientes en el directorio.
                 </p>
+                {publicSlug && (
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-3">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-sm font-medium">Placa para redes</span>
+                      <span className="text-xs text-muted-foreground">
+                        Una imagen con tu foto y especialidad para publicar en Instagram, WhatsApp o
+                        Facebook.
+                      </span>
+                    </div>
+                    <PlacaPerfilDialog
+                      publicLink={publicLink}
+                      publicSlug={publicSlug}
+                      agendaVirtual={agendaVirtual}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>

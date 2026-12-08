@@ -68,7 +68,10 @@ export async function POST(request: NextRequest) {
       longitud: parsed.data.longitud ?? null,
       ciudad: parsed.data.ciudad ?? null,
       permiteTeleconsulta: parsed.data.permiteTeleconsulta ?? false,
-      publicSlug: await slugParaLugarNuevo(tenantId, parsed.data.nombre ?? null),
+      publicSlug: await slugParaLugarNuevo(tenantId, {
+        tipo: parsed.data.tipo,
+        nombre: parsed.data.nombre ?? null,
+      }),
     },
   });
 
