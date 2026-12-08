@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumero, formatUsd, getCotizacion, labelMes, mesActual } from "@/lib/admin-costos-ia";
 import { formatMoneyARS } from "@/lib/admin-metrics";
 import { getCostosNeon, type CostoNeonMes } from "@/lib/neon-costos";
+import { costoVercelDelMes, vercelEsPro } from "@/lib/vercel-costos";
 import { cn } from "@/lib/utils";
 
 const MESES_HISTORIA = 6;
@@ -19,7 +20,8 @@ export async function InfraestructuraCard() {
           <div>
             <h2 className="font-heading text-sm font-semibold">Infraestructura</h2>
             <p className="text-xs text-muted-foreground">
-              Calculado desde el consumo informado por cada proveedor · se suma solo al resultado mensual
+              Neon según el consumo que informa · Vercel por el cargo fijo del plan · se suma solo al resultado
+              mensual
             </p>
           </div>
           {neon.estado === "ok" && (
@@ -62,9 +64,15 @@ export async function InfraestructuraCard() {
           <Proveedor
             icon={Server}
             nombre="Vercel"
-            plan="Hosting · plan Hobby"
-            valor={formatUsd(0)}
-            sub="sin cargo"
+            plan={vercelEsPro(actual) ? "Hosting · plan Pro" : "Hosting · plan Hobby"}
+            valor={formatUsd(costoVercelDelMes(actual))}
+            sub={
+              vercelEsPro(actual)
+                ? cotizacion
+                  ? `≈ ${formatMoneyARS(costoVercelDelMes(actual) * cotizacion.arsPorUsd)} · cargo fijo mensual`
+                  : "cargo fijo mensual · sin cotización del dólar"
+                : "sin cargo"
+            }
           />
         </div>
       </CardContent>

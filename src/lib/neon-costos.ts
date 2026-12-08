@@ -12,7 +12,7 @@ import { mesActual, sumarMeses } from "@/lib/admin-costos-ia";
  * Se cuentan todos los proyectos de la organización (`NEON_ORG_ID`), porque
  * es lo que llega en la factura. Consultar la API no despierta los computes.
  *
- * Vercel no se consulta: el plan Hobby no tiene cargos.
+ * Vercel va aparte, en `vercel-costos.ts`.
  */
 
 export const TARIFAS_LAUNCH = {

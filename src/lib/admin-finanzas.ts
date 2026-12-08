@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { inicioDeMes, mesDeFecha, sumarMeses, type Cotizacion } from "@/lib/admin-costos-ia";
 import { costoNeonDelMes, getCostosNeon } from "@/lib/neon-costos";
+import { costoVercelDelMes } from "@/lib/vercel-costos";
 
 /**
  * Estado de resultados mes a mes para `/admin/finanzas`:
@@ -11,7 +12,8 @@ import { costoNeonDelMes, getCostosNeon } from "@/lib/neon-costos";
  * - Costos IA: `UsoIA` en USD convertido con la cotización de cada mes (la
  *   misma que usa `/admin/finanzas/costos-ia`, heredada si el mes no tiene).
  * - Infraestructura: base de datos en Neon (USD, calculado desde la API de
- *   consumo en `neon-costos.ts`), con la misma cotización. Vercel es Hobby: $0.
+ *   consumo en `neon-costos.ts`) + hosting en Vercel (cargo fijo del plan Pro,
+ *   `vercel-costos.ts`), con la misma cotización.
  *
  * Mismo criterio que `admin-metrics.ts`: se trae el rango y se agrupa en JS.
  */
@@ -26,7 +28,7 @@ export type MesResultado = {
   costoIAUsd: number;
   // null = no hay ninguna cotización cargada para convertir el mes.
   costoIAArs: number | null;
-  // null = no se pudo consultar Neon (sin configurar o error).
+  // Neon + Vercel. null = no se pudo consultar Neon (sin configurar o error).
   infraUsd: number | null;
   // null = sin dato de Neon, o sin cotización para convertirlo.
   infraArs: number | null;
@@ -82,7 +84,8 @@ export async function getEstadoResultados(hastaMes: string): Promise<MesResultad
     const costoIAUsd = usos.filter((u) => mesDeFecha(u.createdAt) === mes).reduce((sum, u) => sum + u.costoUsd, 0);
     const cotizacion = cotizacionDe(mes);
     const costoIAArs = cotizacion ? costoIAUsd * cotizacion.arsPorUsd : costoIAUsd === 0 ? 0 : null;
-    const infraUsd = costoNeonDelMes(neon, mes);
+    const neonUsd = costoNeonDelMes(neon, mes);
+    const infraUsd = neonUsd === null ? null : neonUsd + costoVercelDelMes(mes);
     const infraArs =
       infraUsd === null ? null : cotizacion ? infraUsd * cotizacion.arsPorUsd : infraUsd === 0 ? 0 : null;
     const costos = gastosMes + (costoIAArs ?? 0) + (infraArs ?? 0);

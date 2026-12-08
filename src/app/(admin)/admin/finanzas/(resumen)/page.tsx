@@ -126,7 +126,7 @@ export default async function AdminFinanzasPage({ searchParams }: { searchParams
 
         <p className="text-xs text-muted-foreground">
           Ingresos = cobros aprobados por MercadoPago en el mes (suscripciones y pagos únicos, sin descontar
-          comisiones). Los costos de IA e infraestructura (Neon; Vercel Hobby no tiene cargo) se convierten con la
+          comisiones). Los costos de IA e infraestructura (Neon y el plan Pro de Vercel) se convierten con la
           cotización cargada en Costos IA para cada mes. El MRR
           usa precios de plan placeholder (<code>PLAN_PRICING</code> en <code>src/lib/plan.ts</code>).
         </p>
