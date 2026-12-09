@@ -109,11 +109,12 @@ export function NuevoTicketDialog({ open, onOpenChange, tipoInicial = "SUGERENCI
           <form onSubmit={enviar} className="flex flex-col gap-5">
             <DialogHeader>
               <DialogTitle className="font-heading text-base">¿Cómo podemos mejorar?</DialogTitle>
-              <DialogDescription>
-                Que estés conforme con Semio360 es lo más importante para nosotros. Contanos qué te falta, qué
-                cambiarías o qué no está funcionando: leemos cada mensaje y te respondemos.
-              </DialogDescription>
             </DialogHeader>
+
+            <DialogDescription>
+              Que estés conforme con Semio360 es lo más importante para nosotros. Contanos qué te falta, qué
+              cambiarías o qué no está funcionando: leemos cada mensaje y te respondemos.
+            </DialogDescription>
 
             <div role="radiogroup" aria-label="Tipo de mensaje" className="grid grid-cols-3 gap-2">
               {TIPOS.map(({ value, label, icon: Icon }) => (
