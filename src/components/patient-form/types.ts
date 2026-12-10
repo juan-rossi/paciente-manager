@@ -44,6 +44,13 @@ export type PatientFormValues = {
   habitoCigarrillos: boolean;
   habitoDrogas: boolean;
 
+  // Solo historia clínica de neumonología (ver esNeumonologica()).
+  tabaquismo: "NUNCA" | "ACTUAL" | "EX" | "";
+  tabacoCigarrillosDia: string;
+  tabacoAnios: string;
+  tabacoAnioCese: string;
+  tabacoVapeo: boolean;
+
   // Solo historia clínica de psicología (ver esPsicologia()).
   derivadoPor: string;
   expectativasTratamiento: string;

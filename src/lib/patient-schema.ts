@@ -134,6 +134,14 @@ export const TIPO_ANTECEDENTE_VALUES = [
   "DEPENDENCIA_FUNCIONAL",
   "MARCAPASOS_IMPLANTES",
   "TRATAMIENTO_KINESICO_PREVIO",
+  "BRONQUIECTASIAS",
+  "ENFERMEDAD_INTERSTICIAL",
+  "TUBERCULOSIS",
+  "NEUMONIAS_RECURRENTES",
+  "TROMBOEMBOLISMO_PULMONAR",
+  "EXPOSICION_LABORAL_RESPIRATORIA",
+  "OXIGENOTERAPIA_DOMICILIARIA",
+  "VENTILACION_NO_INVASIVA",
   "OTROS",
 ] as const;
 
@@ -201,6 +209,19 @@ export const patientSchema = z.object({
   habitoAlcohol: z.boolean().default(false),
   habitoCigarrillos: z.boolean().default(false),
   habitoDrogas: z.boolean().default(false),
+
+  // Solo historia clínica de neumonología (ver esNeumonologica()).
+  tabaquismo: z
+    .string()
+    .trim()
+    .transform((value) => (value.length === 0 ? null : value))
+    .nullable()
+    .optional()
+    .pipe(z.enum(["NUNCA", "ACTUAL", "EX"]).nullable().optional()),
+  tabacoCigarrillosDia: optionalShortString,
+  tabacoAnios: optionalShortString,
+  tabacoAnioCese: optionalShortString,
+  tabacoVapeo: z.boolean().default(false),
 
   // Solo historia clínica de psicología (ver esPsicologia()).
   derivadoPor: optionalShortString,

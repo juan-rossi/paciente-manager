@@ -76,7 +76,12 @@ const PROMPT_ONCOLOGIA =
 const PROMPT_GERIATRIA =
   "Consulta de geriatría en español. Valoración geriátrica integral, índice de Barthel 75, Lawton, minimental 22, deterioro cognitivo, demencia, delirium, caídas, fragilidad, sarcopenia, polifarmacia, desprescripción, incontinencia, úlceras por presión. Escala de depresión geriátrica de Yesavage. Donepecilo, memantina, quetiapina, vitamina D, calcio.";
 
+// Neumonología: espirometría, escalas, tabaquismo, inhaladores y soportes.
+const PROMPT_NEUMONOLOGIA =
+  "Consulta de neumonología en español. Saturación 94 por ciento, espirometría con VEF1 62 por ciento del predicho, CVF 80 por ciento, relación VEF1 sobre CVF 0,65, prueba broncodilatadora positiva. Disnea mMRC 2, CAT 18, ACT 19. Tabaquismo de 30 paquetes año. EPOC GOLD, asma, bronquiectasias, fibrosis pulmonar, nódulo pulmonar, apnea del sueño, polisomnografía, CPAP. Tomografía de tórax, test de marcha de 6 minutos. Salbutamol, budesonida formoterol, tiotropio, montelukast, prednisona, oxigenoterapia domiciliaria.";
+
 const PROMPT_POR_GRUPO: Record<GrupoEspecialidad, string> = {
+  RESPIRATORIA: PROMPT_NEUMONOLOGIA,
   GERIATRICA: PROMPT_GERIATRIA,
   LOCOMOTOR: PROMPT_LOCOMOTOR,
   ONCOLOGICA: PROMPT_ONCOLOGIA,

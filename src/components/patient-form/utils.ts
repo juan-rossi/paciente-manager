@@ -59,6 +59,9 @@ const TEXT_FIELDS = [
   "actividadFisica",
   "habitosAlimentarios",
   "recordatorio24h",
+  "tabacoCigarrillosDia",
+  "tabacoAnios",
+  "tabacoAnioCese",
   "ofAvScOd",
   "ofAvScOi",
   "ofAvCcOd",
@@ -199,6 +202,8 @@ export function emptyPatientFormValues(grupo: GrupoEspecialidad = "MEDICA"): Pat
     habitoAlcohol: false,
     habitoCigarrillos: false,
     habitoDrogas: false,
+    tabaquismo: "",
+    tabacoVapeo: false,
     antecedentes: emptyAntecedentes(grupo),
   };
 }
@@ -223,6 +228,8 @@ export function patientFromApi(patient: any, grupo: GrupoEspecialidad = "MEDICA"
   base.habitoAlcohol = Boolean(patient.habitoAlcohol);
   base.habitoCigarrillos = Boolean(patient.habitoCigarrillos);
   base.habitoDrogas = Boolean(patient.habitoDrogas);
+  base.tabaquismo = patient.tabaquismo ?? "";
+  base.tabacoVapeo = Boolean(patient.tabacoVapeo);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const antecedentesByTipo = new Map<string, any>(

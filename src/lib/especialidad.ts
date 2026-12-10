@@ -301,6 +301,14 @@ export function esGeriatrica(especialidad: Especialidad | null | undefined): boo
   return especialidad === "GERIATRIA";
 }
 
+// Neumonología (adultos): grupo propio por sus antecedentes (tuberculosis,
+// exposición laboral, oxígeno domiciliario), el detalle del tabaquismo
+// (paquetes-año) y sus controles (espirometría, mMRC, CAT, ACT). Sigue con el
+// examen físico. Neumonología infantil queda en pediatría.
+export function esNeumonologica(especialidad: Especialidad | null | undefined): boolean {
+  return especialidad === "NEUMONOLOGIA";
+}
+
 // El examen físico (y sus signos vitales) es cosa de médicos: los odontólogos
 // tienen el odontograma en su lugar, los psiquiatras el examen psíquico, los
 // nutricionistas la evaluación nutricional, oftalmólogos, otorrinos y
@@ -342,6 +350,7 @@ export type GrupoEspecialidad =
   | "LOCOMOTOR"
   | "ONCOLOGICA"
   | "GERIATRICA"
+  | "RESPIRATORIA"
   | "ODONTOLOGICA"
   | "PSICOLOGIA"
   | "FONOAUDIOLOGIA"
@@ -359,6 +368,7 @@ const GRUPOS_MEDICOS: readonly GrupoEspecialidad[] = [
   "LOCOMOTOR",
   "ONCOLOGICA",
   "GERIATRICA",
+  "RESPIRATORIA",
 ];
 
 function grupoDe(especialidad: Especialidad): GrupoEspecialidad {
@@ -376,6 +386,7 @@ function grupoDe(especialidad: Especialidad): GrupoEspecialidad {
   if (esLocomotor(especialidad)) return "LOCOMOTOR";
   if (esOncologica(especialidad)) return "ONCOLOGICA";
   if (esGeriatrica(especialidad)) return "GERIATRICA";
+  if (esNeumonologica(especialidad)) return "RESPIRATORIA";
   return "MEDICA";
 }
 

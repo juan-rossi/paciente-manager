@@ -28,6 +28,7 @@ import {
   numerarSesiones,
 } from "@/components/patient-form/constants";
 import { grupoEspecialidad } from "@/lib/especialidad";
+import { datosTabaquismo } from "@/lib/tabaquismo";
 import { TIME_ZONE } from "@/lib/timezone";
 import { practicaVisitaFromDb } from "@/lib/practica-odontologica";
 import { PrintButton } from "@/components/print-button";
@@ -301,6 +302,8 @@ export default async function HistoriaClinicaPage({ params }: Props) {
             </div>
           )}
         </Seccion>
+
+        <Seccion titulo="Tabaquismo" fields={datosTabaquismo(patient)} />
 
         <Seccion
           titulo="Antecedentes gineco-obstétricos"

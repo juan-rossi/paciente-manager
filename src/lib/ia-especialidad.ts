@@ -16,8 +16,6 @@ export const VOCABULARIO_DICTADO: Partial<Record<Especialidad, string>> = {
     "Consulta de endocrinología en español. Hipotiroidismo, TSH 6,2, T4 libre 0,9, anticuerpos antiTPO positivos, nódulo tiroideo, ecografía tiroidea, punción, TIRADS. Levotiroxina 75 microgramos, metimazol. Hipertiroidismo, enfermedad de Graves, síndrome de ovario poliquístico, osteoporosis, densitometría, vitamina D, cortisol, prolactina, insuficiencia suprarrenal.",
   NEFROLOGIA:
     "Consulta de nefrología en español. Enfermedad renal crónica estadio 3b, creatinina 1,8, filtrado glomerular 38, proteinuria de 24 horas, relación albúmina creatinina, potasio 5,4, hiperpotasemia, acidosis metabólica, anemia renal. Hemodiálisis, diálisis peritoneal, fístula arteriovenosa, trasplante renal. Enalapril, losartán, dapagliflozina, furosemida, bicarbonato, eritropoyetina, calcitriol, sevelamer.",
-  NEUMONOLOGIA:
-    "Consulta de neumonología en español. Saturación 94 por ciento, espirometría con VEF1 62 por ciento del predicho, relación VEF1 sobre CVF 0,65, prueba broncodilatadora positiva. EPOC, asma, bronquiectasias, fibrosis pulmonar, nódulo pulmonar, apnea del sueño, polisomnografía, CPAP. Tomografía de tórax. Salbutamol, budesonida formoterol, fluticasona, tiotropio, montelukast, prednisona, oxigenoterapia domiciliaria.",
   GASTROENTEROLOGIA:
     "Consulta de gastroenterología en español. Videoendoscopía digestiva alta con gastritis, Helicobacter pylori, esofagitis por reflujo, Barrett. Videocolonoscopía con pólipos, biopsia. Enfermedad celíaca, colon irritable, enfermedad de Crohn, colitis ulcerosa, dispepsia, constipación, diarrea crónica. Omeprazol, pantoprazol, domperidona, mesalazina, lactulosa, polietilenglicol.",
   HEPATOLOGIA:
@@ -44,8 +42,6 @@ export const REGLA_RESUMEN: Partial<Record<Especialidad, string>> = {
     "- Conservá exactos los valores hormonales (TSH, T4 libre, cortisol, etc.), los hallazgos de la ecografía (TIRADS, tamaño de los nódulos) y las dosis de levotiroxina u otras hormonas.",
   NEFROLOGIA:
     "- Conservá exactos creatinina, filtrado glomerular, proteinuria, electrolitos (potasio, sodio) y el esquema de diálisis si lo hay.",
-  NEUMONOLOGIA:
-    "- Conservá exactos la saturación, los valores de la espirometría (VEF1, CVF, relación, respuesta broncodilatadora) y los inhaladores con su dosis.",
   GASTROENTEROLOGIA:
     "- Conservá exactos los hallazgos endoscópicos y de biopsia, y las dosis indicadas.",
   HEPATOLOGIA:

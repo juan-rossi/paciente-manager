@@ -407,8 +407,44 @@ export const ANTECEDENTES_GERIATRIA_COLUMNA_2 = [
 
 export const ANTECEDENTES_GERIATRIA_ORDEN = [...ANTECEDENTES_GERIATRIA_COLUMNA_1, ...ANTECEDENTES_GERIATRIA_COLUMNA_2];
 
+// Neumonología (ver esNeumonologica()): enfermedades respiratorias, lo que
+// las causa o agrava (exposición, internaciones) y los soportes que usa el
+// paciente (oxígeno, CPAP). El tabaquismo va aparte, con su detalle.
+export const ANTECEDENTES_RESPIRATORIA_COLUMNA_1 = [
+  { tipo: "EPOC", label: "EPOC" },
+  { tipo: "ASMA", label: "Asma" },
+  { tipo: "BRONQUIECTASIAS", label: "Bronquiectasias" },
+  { tipo: "ENFERMEDAD_INTERSTICIAL", label: "Enfermedad pulmonar intersticial" },
+  { tipo: "TUBERCULOSIS", label: "Tuberculosis (enfermedad o infección latente)" },
+  { tipo: "NEUMONIAS_RECURRENTES", label: "Neumonías a repetición" },
+  { tipo: "RONQUIDO_APNEAS", label: "Apnea del sueño o ronquido" },
+  { tipo: "TROMBOEMBOLISMO_PULMONAR", label: "Tromboembolismo pulmonar o trombosis venosa" },
+] as const;
+
+export const ANTECEDENTES_RESPIRATORIA_COLUMNA_2 = [
+  { tipo: "EXPOSICION_LABORAL_RESPIRATORIA", label: "Exposición laboral o ambiental (polvos, humo, aves)" },
+  { tipo: "INTERNACIONES_PREVIAS", label: "Internaciones por causa respiratoria" },
+  { tipo: "OXIGENOTERAPIA_DOMICILIARIA", label: "Oxígeno domiciliario" },
+  { tipo: "VENTILACION_NO_INVASIVA", label: "CPAP o BiPAP" },
+  { tipo: "VACUNACION_INCOMPLETA", label: "Vacunas respiratorias incompletas" },
+  { tipo: "CARDIOPATIAS", label: "Cardiopatías" },
+  { tipo: "ALERGIA", label: "Alergias" },
+  { tipo: "OTROS", label: "Otros" },
+] as const;
+
+export const ANTECEDENTES_RESPIRATORIA_ORDEN = [
+  ...ANTECEDENTES_RESPIRATORIA_COLUMNA_1,
+  ...ANTECEDENTES_RESPIRATORIA_COLUMNA_2,
+];
+
 export function antecedentesPara(grupo: GrupoEspecialidad) {
   switch (grupo) {
+    case "RESPIRATORIA":
+      return {
+        columna1: ANTECEDENTES_RESPIRATORIA_COLUMNA_1,
+        columna2: ANTECEDENTES_RESPIRATORIA_COLUMNA_2,
+        orden: ANTECEDENTES_RESPIRATORIA_ORDEN,
+      };
     case "GERIATRICA":
       return {
         columna1: ANTECEDENTES_GERIATRIA_COLUMNA_1,
@@ -594,7 +630,18 @@ export const ANTECEDENTES_CRITICOS_GERIATRIA: ReadonlyMap<string, string> = new 
   ["ALERGIA", "Alergia"],
 ]);
 
+// Neumonología: los soportes que el paciente trae a la consulta (y que
+// cambian qué se le indica), la tuberculosis (contagio, o latente antes de un
+// inmunosupresor) y las alergias.
+export const ANTECEDENTES_CRITICOS_RESPIRATORIA: ReadonlyMap<string, string> = new Map([
+  ["OXIGENOTERAPIA_DOMICILIARIA", "Oxígeno domiciliario"],
+  ["VENTILACION_NO_INVASIVA", "Usa CPAP o BiPAP"],
+  ["TUBERCULOSIS", "Tuberculosis"],
+  ["ALERGIA", "Alergia"],
+]);
+
 const ANTECEDENTES_CRITICOS: Partial<Record<GrupoEspecialidad, ReadonlyMap<string, string>>> = {
+  RESPIRATORIA: ANTECEDENTES_CRITICOS_RESPIRATORIA,
   GERIATRICA: ANTECEDENTES_CRITICOS_GERIATRIA,
   LOCOMOTOR: ANTECEDENTES_CRITICOS_LOCOMOTOR,
   KINESIOLOGIA: ANTECEDENTES_CRITICOS_KINESIOLOGIA,
@@ -667,6 +714,7 @@ export function antecedenteAplicaAlSexo(
 // de la mujer, psiquiatría, nutrición, oftalmología, ORL y dermatología.
 export const ANTECEDENTE_LABELS: ReadonlyMap<string, string> = new Map(
   [
+    ...ANTECEDENTES_RESPIRATORIA_ORDEN,
     ...ANTECEDENTES_KINESIOLOGIA_ORDEN,
     ...ANTECEDENTES_GERIATRIA_ORDEN,
     ...ANTECEDENTES_LOCOMOTOR_ORDEN,
@@ -696,6 +744,18 @@ export function etiquetasHistoriaClinica(grupo: GrupoEspecialidad) {
       diagnosticoPresuntivo: "Diagnóstico",
       metodosComplementarios: "Estudios complementarios (Rx, panorámica, etc.)",
       tratamiento: "Plan de tratamiento",
+    };
+  }
+  if (grupo === "RESPIRATORIA") {
+    return {
+      motivoConsulta: "Motivo de consulta",
+      antecedentesEnfermedad: "Enfermedad actual",
+      antecedentesEnfermedadAyuda:
+        "Síntomas (tos, expectoración, disnea, sibilancias, dolor torácico, ronquido o somnolencia), desde cuándo y cómo evolucionaron, exacerbaciones e internaciones, y tratamiento que usa (inhaladores con dosis y técnica, oxígeno, CPAP).",
+      habitos: "Hábitos Tóxicos",
+      diagnosticoPresuntivo: "Diagnóstico Presuntivo",
+      metodosComplementarios: "Métodos Complementarios",
+      tratamiento: "Tratamiento e indicaciones",
     };
   }
   if (grupo === "GERIATRICA") {
@@ -958,6 +1018,14 @@ export function ayudasDiagnostico(grupo: GrupoEspecialidad): {
       return {
         tratamiento:
           "Medicación (droga, dosis y duración), kinesiología, reposo u ortesis, infiltraciones o cirugía, y próximo control.",
+      };
+    case "RESPIRATORIA":
+      return {
+        diagnosticoPresuntivo: "Con su clasificación si la tiene (GOLD, control del asma, IAH de la apnea).",
+        metodosComplementarios:
+          "Espirometría (VEF1, CVF, relación y respuesta broncodilatadora), RX o TC de tórax, test de marcha, polisomnografía, laboratorio, con fecha y resultados.",
+        tratamiento:
+          "Inhaladores (droga, dosis, dispositivo y técnica), oxígeno (litros y horas), CPAP, rehabilitación respiratoria, vacunas y próximo control.",
       };
     case "GERIATRICA":
       return {

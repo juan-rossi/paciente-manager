@@ -38,6 +38,11 @@ describe("indicadoresPara", () => {
     expect(camposPara("GERIATRICA")).toEqual(["peso", "presionSistolica", "presionDiastolica", "barthel"]);
   });
 
+  it("neumonología sigue la espirometría, la saturación y las escalas de síntomas", () => {
+    expect(camposPara("RESPIRATORIA")).toEqual(["saturacion", "vef1", "cvf", "vef1Cvf", "mmrc", "cat", "act", "peso"]);
+    expect(indicadoresPara("RESPIRATORIA").find((i) => i.id === "cat")?.escala).toEqual({ min: 0, max: 40 });
+  });
+
   it("psicología, fonoaudiología y odontología no tienen controles", () => {
     expect(indicadoresPara("PSICOLOGIA")).toEqual([]);
     expect(indicadoresPara("FONOAUDIOLOGIA")).toEqual([]);

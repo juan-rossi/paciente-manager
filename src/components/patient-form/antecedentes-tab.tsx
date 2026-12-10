@@ -1,10 +1,12 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 import type { GrupoEspecialidad } from "@/lib/especialidad";
-import { Venus } from "lucide-react";
+import { Cigarette, Venus } from "lucide-react";
 import { edadGestacional, formatEdadGestacional, formulaObstetrica } from "@/lib/obstetricia";
+import { formatPaquetesAnio, paquetesAnio, TABAQUISMO_OPTIONS } from "@/lib/tabaquismo";
 import { formatFechaCorta } from "./utils";
 import {
   antecedenteAplicaAlSexo,
@@ -83,6 +85,25 @@ const DETALLE_PSIQUIATRIA: Partial<Record<AntecedenteValue["tipo"], string>> = {
   NEUROLOGICAS: "Diagnóstico y tratamiento",
   CARDIOPATIAS: "Cuál, ECG y medicación",
   EMBARAZO: "Semanas de gestación o meses de lactancia",
+  ALERGIA: "A qué y qué reacción",
+};
+
+// Neumonología: qué conviene anotar en el detalle de cada antecedente.
+const DETALLE_RESPIRATORIA: Partial<Record<AntecedenteValue["tipo"], string>> = {
+  EPOC: "GOLD, exacerbaciones en el último año e inhaladores",
+  ASMA: "Desencadenantes, crisis, corticoides orales e inhaladores",
+  BRONQUIECTASIAS: "Causa y colonización (ej. Pseudomonas)",
+  ENFERMEDAD_INTERSTICIAL: "Tipo (FPI, NINE, neumonitis) y tratamiento",
+  TUBERCULOSIS: "Año, si completó el tratamiento, PPD o IGRA",
+  NEUMONIAS_RECURRENTES: "Cuántas, cuándo y si requirieron internación",
+  RONQUIDO_APNEAS: "Polisomnografía (IAH) y somnolencia diurna",
+  TROMBOEMBOLISMO_PULMONAR: "Causa y anticoagulación",
+  EXPOSICION_LABORAL_RESPIRATORIA: "Qué (asbesto, sílice, humo de leña, aves, químicos), oficio y años",
+  INTERNACIONES_PREVIAS: "Motivo, si pasó por terapia intensiva o fue intubado",
+  OXIGENOTERAPIA_DOMICILIARIA: "Litros por minuto, horas por día y equipo",
+  VENTILACION_NO_INVASIVA: "Equipo, presión y adherencia",
+  VACUNACION_INCOMPLETA: "Cuáles faltan: antigripal, neumococo, COVID, VSR",
+  CARDIOPATIAS: "Cuál y medicación",
   ALERGIA: "A qué y qué reacción",
 };
 
@@ -278,6 +299,8 @@ function AntecedenteRow({
           ? DETALLE_ONCOLOGIA
           : grupo === "GERIATRICA"
           ? DETALLE_GERIATRIA
+          : grupo === "RESPIRATORIA"
+          ? DETALLE_RESPIRATORIA
           : grupo === "PEDIATRICA"
           ? DETALLE_PEDIATRIA
           : grupo === "GINECOLOGICA"
@@ -424,6 +447,88 @@ function AntecedentesGinecoObstetricos({
   );
 }
 
+// Neumonología: tabaquismo con cantidades para calcular los paquetes-año. El
+// casillero "Cigarrillos" de los hábitos se deriva de acá (fuma = marcado),
+// así el resto de los profesionales lo sigue viendo.
+function Tabaquismo({ values, onChange }: { values: PatientFormValues; onChange: Props["onChange"] }) {
+  const fumo = values.tabaquismo === "ACTUAL" || values.tabaquismo === "EX";
+  const paquetes = fumo ? paquetesAnio(values.tabacoCigarrillosDia, values.tabacoAnios) : null;
+  const numero = (
+    field: "tabacoCigarrillosDia" | "tabacoAnios" | "tabacoAnioCese",
+    label: string,
+    maxLength: number,
+    helpText?: string
+  ) => (
+    <TextField
+      label={label}
+      numeric="digits"
+      maxLength={maxLength}
+      helpText={helpText}
+      value={values[field]}
+      onChange={(v) => onChange(field, v)}
+    />
+  );
+
+  return (
+    <FormSection title="Tabaquismo" icon={Cigarette}>
+      <RadioGroup
+        className="col-span-full flex w-auto flex-wrap gap-x-6 gap-y-2"
+        value={values.tabaquismo}
+        onValueChange={(v) => {
+          const estado = v as PatientFormValues["tabaquismo"];
+          onChange("tabaquismo", estado);
+          onChange("habitoCigarrillos", estado === "ACTUAL");
+        }}
+      >
+        {TABAQUISMO_OPTIONS.map((o) => (
+          <div key={o.value} className="flex items-center gap-2">
+            <RadioGroupItem value={o.value} id={`tabaquismo-${o.value}`} />
+            <Label htmlFor={`tabaquismo-${o.value}`} className="font-normal">
+              {o.label}
+            </Label>
+          </div>
+        ))}
+      </RadioGroup>
+
+      {values.tabaquismo === "" && values.habitoCigarrillos && (
+        <p className="col-span-full -mt-1 text-xs text-muted-foreground">
+          En los hábitos figura que fuma: elegí si fuma o si ya dejó para cargar el detalle.
+        </p>
+      )}
+
+      {fumo && (
+        <>
+          {numero("tabacoCigarrillosDia", "Cigarrillos por día", 3)}
+          {numero("tabacoAnios", "Años fumando", 2)}
+          {values.tabaquismo === "EX" && numero("tabacoAnioCese", "Año en que dejó", 4, "Ej. 2018")}
+          <div className="col-span-full -mt-1 text-sm">
+            {paquetes != null ? (
+              <span>
+                Carga tabáquica: <strong className="tabular-nums">{formatPaquetesAnio(paquetes)}</strong>
+              </span>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                Con cigarrillos por día y años fumando se calculan los paquetes-año.
+              </span>
+            )}
+          </div>
+        </>
+      )}
+
+      <div className="col-span-full flex items-center gap-2">
+        <Checkbox
+          id="tabaco-vapeo"
+          checked={values.tabacoVapeo}
+          onCheckedChange={(checked) => onChange("tabacoVapeo", checked === true)}
+        />
+        <Label htmlFor="tabaco-vapeo" className="font-normal">
+          Usa cigarrillo electrónico o vapeador
+        </Label>
+      </div>
+    </FormSection>
+  );
+}
+
 export function AntecedentesTab({ values, onAntecedenteChange, onChange, grupo = "MEDICA" }: Props) {
   const saludMental = esSaludMental(grupo);
   // Mastología también atiende hombres: a ellos no se les pregunta la historia
@@ -455,6 +560,7 @@ export function AntecedentesTab({ values, onAntecedenteChange, onChange, grupo =
   return (
     <div className="flex flex-col gap-6">
       {ginecoObstetricos && <AntecedentesGinecoObstetricos values={values} onChange={onChange} />}
+      {grupo === "RESPIRATORIA" && <Tabaquismo values={values} onChange={onChange} />}
 
       <div className="grid gap-3 md:grid-cols-2">
         {columna(columna1)}

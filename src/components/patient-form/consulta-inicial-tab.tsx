@@ -61,9 +61,14 @@ export function ConsultaInicialTab({
   const consumo = saludMental || pediatria;
   const etiquetas = etiquetasHistoriaClinica(grupo);
 
+  // Neumonología carga el tabaquismo con detalle en Antecedentes (y de ahí
+  // sale el casillero "Cigarrillos"): acá no se repite.
+  const tabaquismoDetallado = grupo === "RESPIRATORIA";
   const habitos: { field: "habitoAlcohol" | "habitoCigarrillos" | "habitoDrogas"; label: string }[] = [
     { field: "habitoAlcohol", label: "Alcohol" },
-    { field: "habitoCigarrillos", label: consumo ? "Tabaco" : "Cigarrillos" },
+    ...(tabaquismoDetallado
+      ? []
+      : [{ field: "habitoCigarrillos" as const, label: consumo ? "Tabaco" : "Cigarrillos" }]),
     { field: "habitoDrogas", label: consumo ? "Otras sustancias" : "Drogas" },
   ];
 
@@ -192,6 +197,9 @@ export function ConsultaInicialTab({
           <p className="text-xs text-muted-foreground">
             El detalle (frecuencia, cantidad, desde cuándo) va en Antecedentes → Consumo de sustancias.
           </p>
+        )}
+        {tabaquismoDetallado && (
+          <p className="text-xs text-muted-foreground">El tabaquismo va en Antecedentes → Tabaquismo.</p>
         )}
         {pediatria && (
           <p className="text-xs text-muted-foreground">

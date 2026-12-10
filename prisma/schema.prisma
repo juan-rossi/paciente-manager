@@ -291,6 +291,15 @@ enum TipoAntecedente {
   // Kinesiología (ver ANTECEDENTES_KINESIOLOGIA en patient-form/constants.ts).
   MARCAPASOS_IMPLANTES
   TRATAMIENTO_KINESICO_PREVIO
+  // Neumonología (ver ANTECEDENTES_RESPIRATORIA en patient-form/constants.ts).
+  BRONQUIECTASIAS
+  ENFERMEDAD_INTERSTICIAL
+  TUBERCULOSIS
+  NEUMONIAS_RECURRENTES
+  TROMBOEMBOLISMO_PULMONAR
+  EXPOSICION_LABORAL_RESPIRATORIA
+  OXIGENOTERAPIA_DOMICILIARIA
+  VENTILACION_NO_INVASIVA
   OTROS
 }
 
@@ -1121,6 +1130,15 @@ model Patient {
   habitoCigarrillos             Boolean @default(false)
   habitoDrogas                  Boolean @default(false)
 
+  // Detalle del tabaquismo -- solo lo carga la historia clínica de
+  // neumonología (ver esNeumonologica()). `tabaquismo` es NUNCA, ACTUAL o EX;
+  // los paquetes-año se calculan (ver src/lib/tabaquismo.ts).
+  tabaquismo           String?
+  tabacoCigarrillosDia String?
+  tabacoAnios          String?
+  tabacoAnioCese       String?
+  tabacoVapeo          Boolean @default(false)
+
   // Consulta inicial / antecedentes / diagnóstico -- solo los usa la
   // historia clínica de psicología (ver esPsicologia()). `derivadoPor` lo
   // usan también psiquiatría y kinesiología.
@@ -1389,6 +1407,11 @@ model PatientControl {
   filtradoGlomerular      Float?
   saturacion              Float?
   vef1                    Float?
+  cvf                     Float?
+  vef1Cvf                 Float?
+  mmrc                    Float?
+  cat                     Float?
+  act                     Float?
   cd4                     Float?
   cargaViral              Float?
   psa                     Float?

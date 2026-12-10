@@ -75,6 +75,7 @@ import { Presupuestos, type PresupuestosProps } from "@/components/odontograma/p
 import { TeleconsultaAhora } from "@/components/teleconsulta/teleconsulta-ahora";
 import { FichaTabs, IrAPestana, type FichaTab } from "@/components/ficha-tabs";
 import { buildWhatsAppHref } from "@/lib/recordatorio-mensaje";
+import { datosTabaquismo } from "@/lib/tabaquismo";
 
 type PatientWithRelations = Prisma.PatientGetPayload<{
   include: { antecedentes: true; evoluciones: true; controles: true; consentimientos: true };
@@ -324,6 +325,7 @@ export function PatientSummary({
       : [];
   const tieneEvaluacionNutricional =
     evaluacionNutricional.length > 0 || hay(patient.habitosAlimentarios) || hay(patient.recordatorio24h);
+  const tabaquismo = datosTabaquismo(patient);
   const ginecoObstetricos = datosGinecoObstetricos(
     patient,
     patient.antecedentes.some((a) => a.tipo === "EMBARAZO" && a.respuesta)
@@ -626,8 +628,15 @@ export function PatientSummary({
   const fotosConsultaInicial = fotos && fotos.some((f) => f.evolucionId === null);
   // Lo que la franja no muestra de los antecedentes (gineco-obstétricos,
   // historia personal) va en el resumen.
-  const antecedentesResumen = (tieneHistoriaPersonal || ginecoObstetricos.length > 0) && (
+  const antecedentesResumen = (tieneHistoriaPersonal || ginecoObstetricos.length > 0 || tabaquismo.length > 0) && (
     <FormSection title="Antecedentes Personales" icon={History} contentClassName="bg-card">
+      {tabaquismo.length > 0 && (
+        <div className="col-span-full grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+          {tabaquismo.map((d) => (
+            <InfoField key={d.label} label={d.label} value={d.value} />
+          ))}
+        </div>
+      )}
       {ginecoObstetricos.length > 0 && (
         <div className="col-span-full grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
           {ginecoObstetricos.map((d) => (

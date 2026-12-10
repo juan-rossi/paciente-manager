@@ -80,6 +80,13 @@ describe("grupoEspecialidad", () => {
     expect(especialidadesParaTitulo("DR").map((o) => o.value)).toContain("GERIATRIA");
   });
 
+  it("neumonología es su propio grupo y sigue con el examen físico; la infantil queda en pediatría", () => {
+    expect(grupoEspecialidad("NEUMONOLOGIA")).toBe("RESPIRATORIA");
+    expect(usaExamenFisico("NEUMONOLOGIA")).toBe(true);
+    expect(grupoEspecialidad("NEUMONOLOGIA_INFANTIL")).toBe("PEDIATRICA");
+    expect(especialidadesParaTitulo("DR").map((o) => o.value)).toContain("NEUMONOLOGIA");
+  });
+
   it("psicólogos y psiquiatras dictan hasta una hora; el resto, 10 minutos", () => {
     expect(limitesDictado("PSICOLOGIA").maxGrabacionSegundos).toBe(60 * 60);
     expect(limitesDictado("PSIQUIATRIA").maxGrabacionSegundos).toBe(60 * 60);

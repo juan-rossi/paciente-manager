@@ -252,6 +252,20 @@ ${REGLAS_ONCOLOGIA}`,
 ${REGLAS_ONCOLOGIA}`,
 };
 
+// Neumonología: los prompts médicos, con lo que la consulta respiratoria
+// tiene que conservar exacto.
+const REGLAS_NEUMONOLOGIA = `${REGLAS_COMUNES}
+- Conservá exactos la saturación (en reposo o con oxígeno, y los litros), los valores de la espirometría (VEF1, CVF, relación, respuesta broncodilatadora), los puntajes de las escalas (mMRC, CAT, ACT, Epworth), los paquetes-año, el test de marcha y los inhaladores con su dosis y dispositivo.`;
+
+const SYSTEM_PROMPTS_NEUMONOLOGIA: Record<z.infer<typeof resumirInput>["tipo"], string> = {
+  antecedentes: `Sos un asistente que redacta historias clínicas de neumonología. Vas a recibir la transcripción de un dictado de un médico sobre la enfermedad actual de un paciente. Resumila en un párrafo breve (o pocos ítems) con lo clínicamente relevante: síntomas respiratorios (tos, expectoración, disnea, sibilancias, ronquido, somnolencia) y desde cuándo, exacerbaciones e internaciones, tabaquismo y exposiciones, estudios previos y tratamiento que usa.
+
+${REGLAS_NEUMONOLOGIA}`,
+  evolucion: `Sos un asistente que redacta historias clínicas de neumonología. Vas a recibir la transcripción de un dictado de un médico sobre una consulta. Resumila con lo clínicamente relevante, en este orden y omitiendo lo que no se mencione: lo que refiere el paciente, disnea y escalas, exacerbaciones desde el último control, examen (saturación, auscultación), espirometría y otros estudios, diagnóstico, tratamiento (inhaladores, oxígeno, CPAP), vacunas, indicaciones y próximo control.
+
+${REGLAS_NEUMONOLOGIA}`,
+};
+
 // Geriatría: los prompts médicos, con lo que la valoración geriátrica tiene
 // que conservar exacto.
 const REGLAS_GERIATRIA = `${REGLAS_COMUNES}
@@ -281,6 +295,7 @@ const SYSTEM_PROMPTS_POR_GRUPO: Record<
   LOCOMOTOR: SYSTEM_PROMPTS_LOCOMOTOR,
   ONCOLOGICA: SYSTEM_PROMPTS_ONCOLOGIA,
   GERIATRICA: SYSTEM_PROMPTS_GERIATRIA,
+  RESPIRATORIA: SYSTEM_PROMPTS_NEUMONOLOGIA,
   ODONTOLOGICA: SYSTEM_PROMPTS_ODONTOLOGIA,
   PSICOLOGIA: SYSTEM_PROMPTS_PSICOLOGIA,
   FONOAUDIOLOGIA: SYSTEM_PROMPTS_FONOAUDIOLOGIA,

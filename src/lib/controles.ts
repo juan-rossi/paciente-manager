@@ -33,6 +33,11 @@ export const CAMPOS_CONTROL = [
   "filtradoGlomerular",
   "saturacion",
   "vef1",
+  "cvf",
+  "vef1Cvf",
+  "mmrc",
+  "cat",
+  "act",
   "cd4",
   "cargaViral",
   "psa",
@@ -75,6 +80,12 @@ export const CAMPO_CONTROL_INFO: Record<
   filtradoGlomerular: { label: "Filtrado glomerular", corto: "FG", min: 1, max: 200, decimales: 0 },
   saturacion: { label: "Saturación de O₂", corto: "SatO₂", min: 50, max: 100, decimales: 0 },
   vef1: { label: "VEF1", corto: "VEF1", min: 5, max: 150, decimales: 0, ejemplo: "% del predicho" },
+  cvf: { label: "CVF", corto: "CVF", min: 5, max: 150, decimales: 0, ejemplo: "% del predicho" },
+  // En porcentaje, como lo informa la espirometría (0,65 se carga como 65).
+  vef1Cvf: { label: "VEF1/CVF", corto: "VEF1/CVF", min: 20, max: 120, decimales: 0, ejemplo: "Ej. 65" },
+  mmrc: { label: "Disnea (mMRC)", corto: "mMRC", min: 0, max: 4, decimales: 0 },
+  cat: { label: "CAT (EPOC)", corto: "CAT", min: 0, max: 40, decimales: 0 },
+  act: { label: "ACT (asma)", corto: "ACT", min: 5, max: 25, decimales: 0 },
   cd4: { label: "CD4", corto: "CD4", min: 0, max: 5000, decimales: 0 },
   cargaViral: { label: "Carga viral", corto: "CV", min: 0, max: 10_000_000, decimales: 0, ejemplo: "Indetectable: 0" },
   psa: { label: "PSA", corto: "PSA", min: 0, max: 1000, decimales: 2, ejemplo: "Ej. 1,8" },
@@ -167,7 +178,18 @@ const INDICADORES = {
     campos: ["filtradoGlomerular"],
   },
   saturacion: { id: "saturacion", corto: "SatO₂", label: "Saturación de O₂", unidad: "%", campos: ["saturacion"] },
-  vef1: { id: "vef1", corto: "VEF1", label: "VEF1", unidad: "% pred.", campos: ["vef1"] },
+  // VEF1 y CVF en el mismo gráfico: los dos en % del predicho.
+  espirometria: {
+    id: "espirometria",
+    corto: "Espirom.",
+    label: "Espirometría",
+    unidad: "% pred.",
+    campos: ["vef1", "cvf"],
+  },
+  vef1Cvf: { id: "vef1Cvf", corto: "VEF1/CVF", label: "Relación VEF1/CVF", unidad: "%", campos: ["vef1Cvf"] },
+  mmrc: { id: "mmrc", corto: "mMRC", label: "Disnea (mMRC)", unidad: "", escala: { min: 0, max: 4 }, campos: ["mmrc"] },
+  cat: { id: "cat", corto: "CAT", label: "CAT (EPOC)", unidad: "", escala: { min: 0, max: 40 }, campos: ["cat"] },
+  act: { id: "act", corto: "ACT", label: "ACT (asma)", unidad: "", escala: { min: 5, max: 25 }, campos: ["act"] },
   cd4: { id: "cd4", corto: "CD4", label: "CD4", unidad: "/mm³", campos: ["cd4"] },
   cargaViral: { id: "cargaViral", corto: "CV", label: "Carga viral", unidad: "copias/ml", campos: ["cargaViral"] },
   psa: { id: "psa", corto: "PSA", label: "PSA", unidad: "ng/ml", campos: ["psa"] },
@@ -199,8 +221,6 @@ function indicadoresMedicos(especialidad: Especialidad | null | undefined): read
       return [i.peso, i.tsh, i.glucemia, i.hba1c];
     case "NEFROLOGIA":
       return [i.presion, i.creatinina, i.filtradoGlomerular, i.peso];
-    case "NEUMONOLOGIA":
-      return [i.saturacion, i.vef1, i.frecuenciaCardiaca, i.peso];
     case "INFECTOLOGIA":
       return [i.peso, i.cd4, i.cargaViral];
     case "UROLOGIA":
@@ -248,6 +268,12 @@ export function indicadoresPara(
       return [i.peso, i.ecog, i.hemoglobina, i.plaquetas, i.leucocitos];
     case "GERIATRICA":
       return [i.peso, i.presion, i.barthel];
+    // Neumonología: espirometría, saturación y las escalas de síntomas
+    // (mMRC para la disnea, CAT en EPOC, ACT en asma). La frecuencia cardíaca
+    // que se cargó antes de que tuviera grupo propio sigue en la copia de la
+    // historia clínica (ver TODOS_LOS_INDICADORES).
+    case "RESPIRATORIA":
+      return [i.saturacion, i.espirometria, i.vef1Cvf, i.mmrc, i.cat, i.act, i.peso];
     default:
       return [];
   }

@@ -57,6 +57,7 @@ describe("antecedentesPara", () => {
       "LOCOMOTOR",
       "ONCOLOGICA",
       "GERIATRICA",
+      "RESPIRATORIA",
       "PSICOLOGIA",
       "ODONTOLOGICA",
       "FONOAUDIOLOGIA",
@@ -226,6 +227,23 @@ describe("geriatría", () => {
         { tipo: "POLIFARMACIA", respuesta: true },
       ])
     ).toEqual(["Caídas (2 en el año)", "Deterioro cognitivo"]);
+  });
+});
+
+describe("neumonología", () => {
+  it("avisa oxígeno domiciliario, CPAP y tuberculosis", () => {
+    expect(
+      alertasClinicas("RESPIRATORIA", [
+        { tipo: "TUBERCULOSIS", respuesta: true, descripcion: "2019, tratamiento completo" },
+        { tipo: "OXIGENOTERAPIA_DOMICILIARIA", respuesta: true, descripcion: "2 l/min, 16 h" },
+        { tipo: "EPOC", respuesta: true },
+      ])
+    ).toEqual(["Oxígeno domiciliario (2 l/min, 16 h)", "Tuberculosis (2019, tratamiento completo)"]);
+  });
+
+  it("los tipos que reusa de otras listas conservan su etiqueta de siempre", () => {
+    expect(ANTECEDENTE_LABELS.get("INTERNACIONES_PREVIAS")).toBe("Internaciones");
+    expect(ANTECEDENTE_LABELS.get("TUBERCULOSIS")).toBe("Tuberculosis (enfermedad o infección latente)");
   });
 });
 
