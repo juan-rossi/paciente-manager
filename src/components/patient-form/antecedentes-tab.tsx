@@ -1,12 +1,12 @@
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { GrupoEspecialidad } from "@/lib/especialidad";
-import { Cigarette, Venus } from "lucide-react";
+import { Cigarette, Info, Venus } from "lucide-react";
 import { edadGestacional, formatEdadGestacional, formulaObstetrica } from "@/lib/obstetricia";
-import { formatPaquetesAnio, paquetesAnio, TABAQUISMO_OPTIONS } from "@/lib/tabaquismo";
+import { paquetesAnio, TABAQUISMO_OPTIONS, UMBRAL_TAMIZAJE_PAQUETES_ANIO } from "@/lib/tabaquismo";
 import { formatFechaCorta } from "./utils";
 import {
   antecedenteAplicaAlSexo,
@@ -453,78 +453,117 @@ function AntecedentesGinecoObstetricos({
 function Tabaquismo({ values, onChange }: { values: PatientFormValues; onChange: Props["onChange"] }) {
   const fumo = values.tabaquismo === "ACTUAL" || values.tabaquismo === "EX";
   const paquetes = fumo ? paquetesAnio(values.tabacoCigarrillosDia, values.tabacoAnios) : null;
+
+  // Número con la unidad adentro del campo, para leer la fila como una
+  // cuenta: [25] cig/día × [15] años = 18,8 paquetes-año.
   const numero = (
     field: "tabacoCigarrillosDia" | "tabacoAnios" | "tabacoAnioCese",
     label: string,
     maxLength: number,
-    helpText?: string
+    { prefijo, sufijo, ancho }: { prefijo?: string; sufijo?: string; ancho: string }
   ) => (
-    <TextField
-      label={label}
-      numeric="digits"
-      maxLength={maxLength}
-      helpText={helpText}
-      value={values[field]}
-      onChange={(v) => onChange(field, v)}
-    />
+    <label className="flex h-9 items-center gap-1.5 rounded-lg border border-input px-3 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30">
+      {prefijo && <span className="text-sm text-muted-foreground">{prefijo}</span>}
+      <input
+        aria-label={label}
+        inputMode="numeric"
+        maxLength={maxLength}
+        placeholder={field === "tabacoAnioCese" ? "año" : undefined}
+        value={values[field]}
+        onChange={(e) => onChange(field, e.target.value.replace(/\D/g, ""))}
+        className={cn(
+          "bg-transparent text-sm font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground",
+          sufijo && "text-right",
+          ancho
+        )}
+      />
+      {sufijo && <span className="text-sm text-muted-foreground">{sufijo}</span>}
+    </label>
   );
 
   return (
-    <FormSection title="Tabaquismo" icon={Cigarette}>
-      <RadioGroup
-        className="col-span-full flex w-auto flex-wrap gap-x-6 gap-y-2"
-        value={values.tabaquismo}
-        onValueChange={(v) => {
-          const estado = v as PatientFormValues["tabaquismo"];
-          onChange("tabaquismo", estado);
-          onChange("habitoCigarrillos", estado === "ACTUAL");
-        }}
-      >
-        {TABAQUISMO_OPTIONS.map((o) => (
-          <div key={o.value} className="flex items-center gap-2">
-            <RadioGroupItem value={o.value} id={`tabaquismo-${o.value}`} />
-            <Label htmlFor={`tabaquismo-${o.value}`} className="font-normal">
-              {o.label}
-            </Label>
-          </div>
-        ))}
-      </RadioGroup>
+    <FormSection title="Tabaquismo" icon={Cigarette} contentClassName="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div role="radiogroup" aria-label="Tabaquismo" className="inline-flex gap-0.5 rounded-lg bg-muted p-0.5">
+          {TABAQUISMO_OPTIONS.map((o) => {
+            const elegida = values.tabaquismo === o.value;
+            return (
+              <button
+                key={o.value}
+                type="button"
+                role="radio"
+                aria-checked={elegida}
+                onClick={() => {
+                  onChange("tabaquismo", o.value);
+                  onChange("habitoCigarrillos", o.value === "ACTUAL");
+                }}
+                className={cn(
+                  "h-8 rounded-md px-3.5 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  elegida
+                    ? "bg-background font-semibold text-foreground shadow-xs"
+                    : "font-medium text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <label className="flex items-center gap-2.5 text-sm">
+          <Switch
+            checked={values.tabacoVapeo}
+            onCheckedChange={(checked) => onChange("tabacoVapeo", checked)}
+          />
+          Cigarrillo electrónico o vapeador
+        </label>
+      </div>
 
       {values.tabaquismo === "" && values.habitoCigarrillos && (
-        <p className="col-span-full -mt-1 text-xs text-muted-foreground">
+        <p className="-mt-1 text-xs text-muted-foreground">
           En los hábitos figura que fuma: elegí si fuma o si ya dejó para cargar el detalle.
         </p>
       )}
 
       {fumo && (
-        <>
-          {numero("tabacoCigarrillosDia", "Cigarrillos por día", 3)}
-          {numero("tabacoAnios", "Años fumando", 2)}
-          {values.tabaquismo === "EX" && numero("tabacoAnioCese", "Año en que dejó", 4, "Ej. 2018")}
-          <div className="col-span-full -mt-1 text-sm">
-            {paquetes != null ? (
-              <span>
-                Carga tabáquica: <strong className="tabular-nums">{formatPaquetesAnio(paquetes)}</strong>
-              </span>
-            ) : (
-              <span className="text-xs text-muted-foreground">
-                Con cigarrillos por día y años fumando se calculan los paquetes-año.
-              </span>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {numero("tabacoCigarrillosDia", "Cigarrillos por día", 3, { sufijo: "cig/día", ancho: "w-9" })}
+            <span aria-hidden="true" className="text-muted-foreground">
+              ×
+            </span>
+            {numero("tabacoAnios", "Años fumando", 2, { sufijo: "años", ancho: "w-7" })}
+            <span aria-hidden="true" className="text-muted-foreground">
+              =
+            </span>
+            <output
+              aria-label="Carga tabáquica"
+              className="inline-flex h-9 items-baseline gap-1.5 rounded-lg bg-primary/10 px-3.5 pt-[7px] text-primary"
+            >
+              <strong className="text-base tabular-nums">
+                {paquetes != null ? paquetes.toLocaleString("es-AR", { maximumFractionDigits: 1 }) : "—"}
+              </strong>
+              <span className="text-sm">paquetes-año</span>
+            </output>
+            {values.tabaquismo === "EX" && (
+              <div className="sm:ml-3">
+                {numero("tabacoAnioCese", "Año en que dejó", 4, { prefijo: "Dejó en", ancho: "w-11" })}
+              </div>
             )}
           </div>
-        </>
+          {paquetes == null ? (
+            <p className="text-xs text-muted-foreground">Cigarrillos por día ÷ 20 × años fumando.</p>
+          ) : (
+            paquetes >= UMBRAL_TAMIZAJE_PAQUETES_ANIO && (
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Info className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                {UMBRAL_TAMIZAJE_PAQUETES_ANIO} o más paquetes-año: con 50 a 80 años (y, si dejó, hace menos de 15) es
+                criterio para TC de tórax de baja dosis.
+              </p>
+            )
+          )}
+        </div>
       )}
-
-      <div className="col-span-full flex items-center gap-2">
-        <Checkbox
-          id="tabaco-vapeo"
-          checked={values.tabacoVapeo}
-          onCheckedChange={(checked) => onChange("tabacoVapeo", checked === true)}
-        />
-        <Label htmlFor="tabaco-vapeo" className="font-normal">
-          Usa cigarrillo electrónico o vapeador
-        </Label>
-      </div>
     </FormSection>
   );
 }

@@ -21,6 +21,11 @@ function numero(texto: string | null | undefined): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+// Desde cuántos paquetes-año el tamizaje de cáncer de pulmón con TC de baja
+// dosis está indicado (USPSTF 2021: 50 a 80 años, y si dejó, hace menos de
+// 15). La ficha lo avisa al lado de la carga tabáquica.
+export const UMBRAL_TAMIZAJE_PAQUETES_ANIO = 20;
+
 // Paquetes-año = (cigarrillos por día / 20) x años fumando. Sin alguno de los
 // dos datos no se puede calcular.
 export function paquetesAnio(
