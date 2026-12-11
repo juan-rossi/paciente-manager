@@ -29,6 +29,7 @@ import {
 } from "@/components/patient-form/constants";
 import { grupoEspecialidad } from "@/lib/especialidad";
 import { datosTabaquismo } from "@/lib/tabaquismo";
+import { describirProcedimiento, procedimientosDesdeDb } from "@/lib/procedimientos";
 import { TIME_ZONE } from "@/lib/timezone";
 import { practicaVisitaFromDb } from "@/lib/practica-odontologica";
 import { PrintButton } from "@/components/print-button";
@@ -454,6 +455,13 @@ export default async function HistoriaClinicaPage({ params }: Props) {
                   </p>
                   {/* El riesgo y las notas privadas del psicólogo no van en la copia. */}
                   {e.contenido && <TextoConFormato texto={e.contenido} />}
+                  {procedimientosDesdeDb(e.procedimientos).length > 0 && (
+                    <ul className="mt-1 list-disc pl-5">
+                      {procedimientosDesdeDb(e.procedimientos).map((p, i) => (
+                        <li key={i}>{describirProcedimiento(p)}</li>
+                      ))}
+                    </ul>
+                  )}
                   <div className="mt-1 print:hidden">
                     <DictadoCompleto dictado={e.contenidoDictado} />
                   </div>

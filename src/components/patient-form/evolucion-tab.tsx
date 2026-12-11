@@ -8,6 +8,12 @@ import { ChipsEstudios, EstudiosEvolucionEditor } from "@/components/estudios/es
 import { subirEstudiosPendientes, type EstudioPendiente } from "@/components/estudios/estudio-utils";
 import type { EstudioValue } from "@/lib/estudio-clinico";
 import {
+  ListaProcedimientos,
+  ProcedimientosEditor,
+  procedimientosCargados,
+} from "@/components/procedimientos/procedimientos";
+import type { Procedimiento } from "@/lib/procedimientos";
+import {
   ChevronDown,
   Loader2,
   Lock,
@@ -169,6 +175,8 @@ type Props = {
   estudiosIniciales?: EstudioValue[];
   // Avisa que se subieron estudios (la ficha los lista aparte).
   onEstudiosCambiados?: () => void;
+  // Cirugía plástica (ver usaProcedimientos()): productos aplicados con lote.
+  procedimientosHabilitados?: boolean;
 };
 
 const SIN_FOTOS: FotoValue[] = [];
@@ -188,6 +196,7 @@ export function EvolucionTab({
   fotosIniciales = SIN_FOTOS,
   estudiosIniciales = SIN_ESTUDIOS,
   onEstudiosCambiados,
+  procedimientosHabilitados = false,
 }: Props) {
   const voc = vocabularioEvolucion(sesiones);
   // Fotos de todas las evoluciones del paciente; si la página se refresca,
@@ -222,6 +231,14 @@ export function EvolucionTab({
   const [modalidad, setModalidad] = useState<ModalidadSesion | null>(null);
   const [riesgo, setRiesgo] = useState<NivelRiesgo | null>(null);
   const [notasPrivadas, setNotasPrivadas] = useState("");
+  const [procedimientos, setProcedimientos] = useState<Procedimiento[]>([]);
+  // Para sugerir los productos que ya se usaron con este paciente, el más
+  // reciente primero.
+  const productosConocidos = [
+    ...new Set(
+      [...evoluciones].reverse().flatMap((e) => (e.procedimientos ?? []).map((p) => p.producto))
+    ),
+  ];
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -243,6 +260,7 @@ export function EvolucionTab({
   const sesion = {
     ...(sesiones ? { asistencia, modalidad } : {}),
     ...(saludMental ? { riesgo, notasPrivadas: notasPrivadas.trim() || null } : {}),
+    ...(procedimientosHabilitados ? { procedimientos: procedimientosCargados(procedimientos) } : {}),
   };
   const isRecording =
     transcription.recordingStatus === "grabando" || transcription.recordingStatus === "conectando";
@@ -260,6 +278,7 @@ export function EvolucionTab({
     setModalidad(evoluciones.at(-1)?.modalidad ?? null);
     setRiesgo(null);
     setNotasPrivadas("");
+    setProcedimientos([]);
     setError(null);
     resumen.limpiarError();
     resumen.marcarResumido("");
@@ -348,6 +367,14 @@ export function EvolucionTab({
     setDictado("");
   }
 
+  // Cerrar sin guardar (la X, Escape o "Cancelar"): descarta el dictado en
+  // curso y lo cargado.
+  function cerrarDialogo() {
+    transcription.detener({ descartar: true });
+    resetForm();
+    setOpen(false);
+  }
+
   function openAddDialog() {
     resetForm();
     setOpen(true);
@@ -363,6 +390,7 @@ export function EvolucionTab({
     setModalidad(entry.modalidad ?? null);
     setRiesgo(entry.riesgo ?? null);
     setNotasPrivadas(entry.notasPrivadas ?? "");
+    setProcedimientos(entry.procedimientos ?? []);
     setError(null);
     resumen.limpiarError();
     // Si la evolución guardada trae dictado, ese dictado ya se resumió.
@@ -379,6 +407,10 @@ export function EvolucionTab({
     }
     if (estudiosPendientes.some((p) => !p.titulo.trim())) {
       setError("Indicá qué estudio es cada archivo adjunto.");
+      return;
+    }
+    if (procedimientosHabilitados && procedimientosCargados(procedimientos).some((p) => !p.producto)) {
+      setError("Indicá el producto de cada procedimiento.");
       return;
     }
 
@@ -583,6 +615,7 @@ export function EvolucionTab({
               </div>
               {entry.contenido && <TextoConFormato texto={entry.contenido} className="text-sm" />}
               <DictadoCompleto dictado={entry.contenidoDictado} />
+              <ListaProcedimientos procedimientos={entry.procedimientos ?? []} />
               {fotosHabilitadas && patientId && entry.id && (
                 <MiniaturasEvolucion
                   patientId={patientId}
@@ -655,11 +688,8 @@ export function EvolucionTab({
         <Dialog
           open={open}
           onOpenChange={(next) => {
-            if (!next) {
-              transcription.detener({ descartar: true });
-              resetForm();
-            }
-            setOpen(next);
+            if (next) setOpen(true);
+            else cerrarDialogo();
           }}
         >
           {/* Sin evoluciones el botón va dentro del estado vacío. */}
@@ -824,7 +854,11 @@ export function EvolucionTab({
                       // fuera del viewport.
                       className={cn(
                         "overflow-y-auto",
-                        sesiones ? "max-h-[35dvh] min-h-[10rem]" : "max-h-[50dvh] min-h-[15rem]"
+                        // Con procedimientos, el texto deja lugar a la carga
+                        // de productos.
+                        sesiones || procedimientosHabilitados
+                          ? "max-h-[35dvh] min-h-[10rem]"
+                          : "max-h-[50dvh] min-h-[15rem]"
                       )}
                       value={contenido}
                       onChange={setContenido}
@@ -844,30 +878,47 @@ export function EvolucionTab({
               {transcripcionHabilitada && (
                 <DictadoCompleto dictado={dictado} onRestaurar={handleRestaurarDictado} />
               )}
-              {fotosHabilitadas && (
-                <FotosEvolucionEditor
-                  patientId={patientId}
-                  existentes={
-                    editingIndex !== null && evoluciones[editingIndex]?.id
-                      ? fotos.filter((f) => f.evolucionId === evoluciones[editingIndex].id)
-                      : []
-                  }
-                  pendientes={pendientes}
-                  onChangePendientes={setPendientes}
-                  zonasConocidas={zonasConocidas}
+              {procedimientosHabilitados && (
+                <ProcedimientosEditor
+                  value={procedimientos}
+                  onChange={setProcedimientos}
+                  productosConocidos={productosConocidos}
                 />
               )}
-              {patientId && (
-                <EstudiosEvolucionEditor
-                  patientId={patientId}
-                  existentes={
-                    editingIndex !== null && evoluciones[editingIndex]?.id
-                      ? estudios.filter((e) => e.evolucionId === evoluciones[editingIndex].id)
-                      : []
-                  }
-                  pendientes={estudiosPendientes}
-                  onChangePendientes={setEstudiosPendientes}
-                />
+              {(fotosHabilitadas || patientId) && (
+                // Fotos y estudios en una sola sección: los dos botones en una
+                // fila y lo cargado de cada uno abajo, a todo el ancho (cada
+                // editor reparte sus partes con `order`, ver `enAdjuntos`).
+                <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+                  <Label className="mr-auto">Adjuntos</Label>
+                  {fotosHabilitadas && (
+                    <FotosEvolucionEditor
+                      enAdjuntos
+                      patientId={patientId}
+                      existentes={
+                        editingIndex !== null && evoluciones[editingIndex]?.id
+                          ? fotos.filter((f) => f.evolucionId === evoluciones[editingIndex].id)
+                          : []
+                      }
+                      pendientes={pendientes}
+                      onChangePendientes={setPendientes}
+                      zonasConocidas={zonasConocidas}
+                    />
+                  )}
+                  {patientId && (
+                    <EstudiosEvolucionEditor
+                      enAdjuntos
+                      patientId={patientId}
+                      existentes={
+                        editingIndex !== null && evoluciones[editingIndex]?.id
+                          ? estudios.filter((e) => e.evolucionId === evoluciones[editingIndex].id)
+                          : []
+                      }
+                      pendientes={estudiosPendientes}
+                      onChangePendientes={setEstudiosPendientes}
+                    />
+                  )}
+                </div>
               )}
               {saludMental && (
                 <div className="flex flex-col gap-1.5">
@@ -890,6 +941,9 @@ export function EvolucionTab({
               {error && <p className="text-sm text-destructive">{error}</p>}
             </div>
             <DialogFooter>
+              <Button type="button" variant="outline" onClick={cerrarDialogo} disabled={saving}>
+                Cancelar
+              </Button>
               <Button type="button" onClick={handleGuardar} disabled={saving || isRecording || ocupado || !puedeGuardar}>
                 {saving ? "Guardando..." : isEditing ? "Guardar" : "Agregar"}
               </Button>

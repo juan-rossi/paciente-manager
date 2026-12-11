@@ -142,6 +142,11 @@ export const TIPO_ANTECEDENTE_VALUES = [
   "EXPOSICION_LABORAL_RESPIRATORIA",
   "OXIGENOTERAPIA_DOMICILIARIA",
   "VENTILACION_NO_INVASIVA",
+  "CIRUGIAS_ESTETICAS_PREVIAS",
+  "TRATAMIENTOS_ESTETICOS_PREVIOS",
+  "IMPLANTES_ESTETICOS",
+  "CICATRIZACION_QUELOIDE",
+  "HERPES_RECURRENTE",
   "OTROS",
 ] as const;
 
@@ -312,6 +317,13 @@ export const patientSchema = z.object({
   kinRespiratorio: optionalString,
   kinDiagnosticoMedico: optionalString,
   kinSesionesIndicadas: optionalShortString,
+  estZona: optionalString,
+  estPiel: optionalString,
+  estFacial: optionalString,
+  estCorporal: optionalString,
+  estCicatrices: optionalString,
+  estExpectativas: optionalString,
+  estPlan: optionalString,
 
   // Examen fisico - signos vitales
   frecuenciaCardiaca: optionalString,

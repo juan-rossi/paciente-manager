@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { Prisma } from "@/generated/prisma/client";
+import { procedimientosSchema } from "@/lib/procedimientos";
 import { esFechaValida, MENSAJE_FECHA_INVALIDA, TEXTO_LARGO } from "@/lib/limites-texto";
 
 const optionalText = z
@@ -22,6 +24,8 @@ export const evolucionInput = z
     modalidad: z.enum(["PRESENCIAL", "ONLINE"]).nullable().optional(),
     riesgo: z.enum(["SIN_RIESGO", "BAJO", "MODERADO", "ALTO"]).nullable().optional(),
     notasPrivadas: optionalText,
+    // Solo cirugía plástica (ver usaProcedimientos()). Vacío, se borra.
+    procedimientos: procedimientosSchema.optional(),
   })
   // Una sesión a la que el consultante no vino puede no tener notas.
   .refine(
@@ -41,4 +45,11 @@ export function camposSesion(data: EvolucionInput) {
   if (data.riesgo !== undefined) campos.riesgo = data.riesgo;
   if (data.notasPrivadas !== undefined) campos.notasPrivadas = data.notasPrivadas;
   return campos;
+}
+
+// Los procedimientos (cirugía plástica) listos para Prisma: sin el campo en
+// el pedido no se tocan; una lista vacía borra la columna.
+export function camposProcedimientos(data: EvolucionInput) {
+  if (data.procedimientos === undefined) return {};
+  return { procedimientos: data.procedimientos.length > 0 ? data.procedimientos : Prisma.DbNull };
 }

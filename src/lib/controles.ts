@@ -273,6 +273,10 @@ export function indicadoresPara(
     // (mMRC para la disnea, CAT en EPOC, ACT en asma). La frecuencia cardíaca
     // que se cargó antes de que tuviera grupo propio sigue en la copia de la
     // historia clínica (ver TODOS_LOS_INDICADORES).
+    // Cirugía plástica: el peso (estable antes de un contorno corporal) y la
+    // presión (prequirúrgico).
+    case "ESTETICA":
+      return [i.peso, i.presion];
     case "RESPIRATORIA":
       return [i.saturacion, i.espirometria, i.vef1Cvf, i.mmrc, i.cat, i.act, i.peso];
     default:

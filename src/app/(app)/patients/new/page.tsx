@@ -9,7 +9,7 @@ import { PageEnter } from "@/components/page-transition";
 import { getTenantId } from "@/lib/tenant";
 import { tenantEsOdontologo } from "@/lib/odontograma-server";
 import { tenantEspecialidad } from "@/lib/especialidad-server";
-import { grupoEspecialidad, usaExamenFisico } from "@/lib/especialidad";
+import { grupoEspecialidad, usaExamenFisico, usaFotosClinicas } from "@/lib/especialidad";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -49,9 +49,9 @@ export default async function NewPatientPage({
           odontogramaHabilitado={odontogramaHabilitado}
           examenFisicoHabilitado={examenFisicoHabilitado}
           grupo={grupo}
-          // Dermatología: la sección de fotos de la consulta inicial aparece,
+          // Dermatología y cirugía plástica: la sección de fotos de la consulta inicial aparece,
           // con el aviso de guardar el paciente antes de subirlas.
-          fotos={grupo === "DERMATOLOGICA" ? [] : null}
+          fotos={usaFotosClinicas(grupo) ? [] : null}
         />
       </div>
     </PageEnter>

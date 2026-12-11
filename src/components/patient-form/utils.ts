@@ -4,6 +4,7 @@ import type { AntecedenteValue, EvolucionValue, OdontogramaValue, PatientFormVal
 import { todayPartsBA } from "@/lib/timezone";
 import { parseDatos } from "@/lib/odontograma";
 import { practicaVisitaFromDb } from "@/lib/practica-odontologica";
+import { procedimientosDesdeDb } from "@/lib/procedimientos";
 
 const TEXT_FIELDS = [
   "nombreYApellido",
@@ -109,6 +110,13 @@ const TEXT_FIELDS = [
   "kinRespiratorio",
   "kinDiagnosticoMedico",
   "kinSesionesIndicadas",
+  "estZona",
+  "estPiel",
+  "estFacial",
+  "estCorporal",
+  "estCicatrices",
+  "estExpectativas",
+  "estPlan",
   "frecuenciaCardiaca",
   "pulsoRadial",
   "ritmo",
@@ -387,13 +395,14 @@ export function odontogramaFromApi(o: any): OdontogramaValue {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function camposSesionFromApi(e: any): Pick<
   EvolucionValue,
-  "asistencia" | "modalidad" | "riesgo" | "notasPrivadas"
+  "asistencia" | "modalidad" | "riesgo" | "notasPrivadas" | "procedimientos"
 > {
   return {
     asistencia: e.asistencia ?? null,
     modalidad: e.modalidad ?? null,
     riesgo: e.riesgo ?? null,
     notasPrivadas: e.notasPrivadas ?? null,
+    procedimientos: procedimientosDesdeDb(e.procedimientos),
   };
 }
 

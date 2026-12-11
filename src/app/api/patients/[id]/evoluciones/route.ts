@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireDoctor } from "@/lib/api-auth";
 import { registrarAuditoria } from "@/lib/audit-log";
-import { camposSesion, evolucionInput } from "@/lib/evolucion-schema";
+import { camposProcedimientos, camposSesion, evolucionInput } from "@/lib/evolucion-schema";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -37,6 +37,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       contenido: parsed.data.contenido,
       contenidoDictado: parsed.data.contenidoDictado ?? null,
       ...camposSesion(parsed.data),
+      ...camposProcedimientos(parsed.data),
     },
   });
 

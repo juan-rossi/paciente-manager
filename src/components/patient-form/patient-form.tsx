@@ -49,6 +49,7 @@ import { emptyPatientFormValues } from "./utils";
 import { alertasOdontologicas, esSaludMental, usaSesiones, vocabularioEvolucion } from "./constants";
 import { AlertasClinicas } from "@/components/alertas-clinicas";
 import type { GrupoEspecialidad } from "@/lib/especialidad";
+import { usaProcedimientos } from "@/lib/especialidad";
 import type { FotoValue } from "@/lib/foto-clinica";
 import type { EstudioValue } from "@/lib/estudio-clinico";
 import type {
@@ -581,6 +582,7 @@ export function PatientForm({
                   fotosHabilitadas={fotos !== null}
                   fotosIniciales={fotos ?? undefined}
                   estudiosIniciales={estudios}
+                  procedimientosHabilitados={usaProcedimientos(grupo)}
                 />
               </TabsContent>
             )}

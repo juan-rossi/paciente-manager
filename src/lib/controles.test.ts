@@ -43,6 +43,10 @@ describe("indicadoresPara", () => {
     expect(indicadoresPara("RESPIRATORIA").find((i) => i.id === "cat")?.escala).toEqual({ min: 0, max: 40 });
   });
 
+  it("cirugía plástica sigue el peso y la presión", () => {
+    expect(camposPara("ESTETICA")).toEqual(["peso", "presionSistolica", "presionDiastolica"]);
+  });
+
   it("psicología, fonoaudiología y odontología no tienen controles", () => {
     expect(indicadoresPara("PSICOLOGIA")).toEqual([]);
     expect(indicadoresPara("FONOAUDIOLOGIA")).toEqual([]);

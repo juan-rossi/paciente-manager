@@ -58,6 +58,7 @@ describe("antecedentesPara", () => {
       "ONCOLOGICA",
       "GERIATRICA",
       "RESPIRATORIA",
+      "ESTETICA",
       "PSICOLOGIA",
       "ODONTOLOGICA",
       "FONOAUDIOLOGIA",
@@ -244,6 +245,24 @@ describe("neumonología", () => {
   it("los tipos que reusa de otras listas conservan su etiqueta de siempre", () => {
     expect(ANTECEDENTE_LABELS.get("INTERNACIONES_PREVIAS")).toBe("Internaciones");
     expect(ANTECEDENTE_LABELS.get("TUBERCULOSIS")).toBe("Tuberculosis (enfermedad o infección latente)");
+  });
+});
+
+describe("cirugía plástica", () => {
+  it("avisa sangrado, trombosis, embarazo y queloides", () => {
+    expect(
+      alertasClinicas("ESTETICA", [
+        { tipo: "ANTICOAGULANTES", respuesta: true, medicacion: "Aspirina 100 mg" },
+        { tipo: "EMBARAZO", respuesta: true },
+        { tipo: "CICATRIZACION_QUELOIDE", respuesta: true },
+        { tipo: "CIRUGIAS_ESTETICAS_PREVIAS", respuesta: true },
+      ])
+    ).toEqual(["Anticoagulado (Aspirina 100 mg)", "Embarazo o lactancia", "Queloides"]);
+  });
+
+  it("los tipos que reusa de otras listas conservan su etiqueta de siempre", () => {
+    expect(ANTECEDENTE_LABELS.get("PSIQUIATRICAS")).toBe("Psiquiátricas");
+    expect(ANTECEDENTE_LABELS.get("IMPLANTES_ESTETICOS")).toBe("Implantes o prótesis (mamarias, glúteas, otras)");
   });
 });
 

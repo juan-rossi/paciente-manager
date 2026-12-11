@@ -11,7 +11,7 @@ import { PageEnter } from "@/components/page-transition";
 import { odontogramaFromApi } from "@/components/patient-form/utils";
 import { tenantEsOdontologo } from "@/lib/odontograma-server";
 import { tenantEspecialidad } from "@/lib/especialidad-server";
-import { grupoEspecialidad, usaExamenFisico } from "@/lib/especialidad";
+import { grupoEspecialidad, usaExamenFisico, usaFotosClinicas } from "@/lib/especialidad";
 import { fotoFromDb, SELECT_FOTO_SIN_DATOS, WHERE_FOTO_VISIBLE } from "@/lib/foto-clinica";
 import { estudioFromDb, SELECT_ESTUDIO_SIN_DATOS, WHERE_ESTUDIO_VISIBLE } from "@/lib/estudio-clinico";
 
@@ -61,9 +61,9 @@ export default async function EditPatientPage({ params, searchParams }: Props) {
       })
     : [];
 
-  // Dermatología: fotos clínicas de las evoluciones (sin los bytes).
+  // Dermatología y cirugía plástica: fotos clínicas de las evoluciones (sin los bytes).
   const fotos =
-    grupo === "DERMATOLOGICA"
+    usaFotosClinicas(grupo)
       ? (
           await prisma.patientFoto.findMany({
             where: { patientId: patient.id, ...WHERE_FOTO_VISIBLE },

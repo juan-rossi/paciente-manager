@@ -7,7 +7,7 @@ import { getResumenAutomatico } from "@/lib/resumen-automatico";
 import { PatientSummary } from "@/components/patient-summary";
 import { patientFromApi } from "@/components/patient-form/utils";
 import { tenantEspecialidad } from "@/lib/especialidad-server";
-import { grupoEspecialidad } from "@/lib/especialidad";
+import { grupoEspecialidad, usaFotosClinicas } from "@/lib/especialidad";
 import { computeTurnoDiffs, type TurnoDiff } from "@/lib/patient-turno-diff";
 import { PageEnter } from "@/components/page-transition";
 import { tenantEsOdontologo } from "@/lib/odontograma-server";
@@ -216,9 +216,9 @@ export default async function PatientDetailPage({ params, searchParams }: Props)
     };
   }
 
-  // Dermatología: fotos clínicas (sin los bytes; las imágenes se piden aparte).
+  // Dermatología y cirugía plástica: fotos clínicas (sin los bytes; las imágenes se piden aparte).
   const fotos =
-    grupo === "DERMATOLOGICA"
+    usaFotosClinicas(grupo)
       ? (
           await prisma.patientFoto.findMany({
             where: { patientId: id, ...WHERE_FOTO_VISIBLE },

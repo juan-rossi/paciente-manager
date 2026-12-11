@@ -36,6 +36,7 @@ export type Especialidad =
   | "COLOPROCTOLOGIA"
   | "MASTOLOGIA"
   | "ANDROLOGIA"
+  | "CIRUGIA_PLASTICA_ESTETICA_Y_REPARADORA"
   | "CARDIOLOGIA_INFANTIL"
   | "NEUROLOGIA_INFANTIL"
   | "ENDOCRINOLOGIA_INFANTIL"
@@ -99,6 +100,7 @@ export const ESPECIALIDAD_LABELS: Record<Especialidad, string> = {
   COLOPROCTOLOGIA: "Coloproctología",
   MASTOLOGIA: "Mastología",
   ANDROLOGIA: "Andrología",
+  CIRUGIA_PLASTICA_ESTETICA_Y_REPARADORA: "Cirugía Plástica, Estética y Reparadora",
   CARDIOLOGIA_INFANTIL: "Cardiología Infantil",
   NEUROLOGIA_INFANTIL: "Neurología Infantil",
   ENDOCRINOLOGIA_INFANTIL: "Endocrinología Infantil",
@@ -309,6 +311,15 @@ export function esNeumonologica(especialidad: Especialidad | null | undefined): 
   return especialidad === "NEUMONOLOGIA";
 }
 
+// Cirugía plástica, estética y reparadora: grupo propio por sus antecedentes
+// (cirugías y rellenos previos, implantes, cicatrización), el examen estético
+// (que se suma al examen físico, que sigue haciendo falta para el
+// prequirúrgico), las fotos antes y después y el registro de los productos
+// aplicados con su lote (ver src/lib/procedimientos.ts).
+export function esEsteticaPlastica(especialidad: Especialidad | null | undefined): boolean {
+  return especialidad === "CIRUGIA_PLASTICA_ESTETICA_Y_REPARADORA";
+}
+
 // El examen físico (y sus signos vitales) es cosa de médicos: los odontólogos
 // tienen el odontograma en su lugar, los psiquiatras el examen psíquico, los
 // nutricionistas la evaluación nutricional, oftalmólogos, otorrinos y
@@ -351,6 +362,7 @@ export type GrupoEspecialidad =
   | "ONCOLOGICA"
   | "GERIATRICA"
   | "RESPIRATORIA"
+  | "ESTETICA"
   | "ODONTOLOGICA"
   | "PSICOLOGIA"
   | "FONOAUDIOLOGIA"
@@ -369,6 +381,7 @@ const GRUPOS_MEDICOS: readonly GrupoEspecialidad[] = [
   "ONCOLOGICA",
   "GERIATRICA",
   "RESPIRATORIA",
+  "ESTETICA",
 ];
 
 function grupoDe(especialidad: Especialidad): GrupoEspecialidad {
@@ -387,6 +400,7 @@ function grupoDe(especialidad: Especialidad): GrupoEspecialidad {
   if (esOncologica(especialidad)) return "ONCOLOGICA";
   if (esGeriatrica(especialidad)) return "GERIATRICA";
   if (esNeumonologica(especialidad)) return "RESPIRATORIA";
+  if (esEsteticaPlastica(especialidad)) return "ESTETICA";
   return "MEDICA";
 }
 
@@ -394,6 +408,19 @@ function grupoDe(especialidad: Especialidad): GrupoEspecialidad {
 // (cuentas viejas), que se trata como médico.
 export function grupoEspecialidad(especialidad: Especialidad | null | undefined): GrupoEspecialidad {
   return especialidad ? grupoDe(especialidad) : "MEDICA";
+}
+
+// Grupos que llevan fotos clínicas (consulta inicial y evoluciones):
+// dermatología para seguir las lesiones, cirugía plástica para el antes y
+// después.
+export function usaFotosClinicas(grupo: GrupoEspecialidad): boolean {
+  return grupo === "DERMATOLOGICA" || grupo === "ESTETICA";
+}
+
+// Cirugía plástica: cada evolución registra los productos o implantes que se
+// aplicaron, con su lote (ver src/lib/procedimientos.ts).
+export function usaProcedimientos(grupo: GrupoEspecialidad): boolean {
+  return grupo === "ESTETICA";
 }
 
 export const ESPECIALIDAD_OPTIONS = ESPECIALIDAD_VALUES.map((value) => ({

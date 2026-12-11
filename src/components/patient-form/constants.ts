@@ -437,8 +437,41 @@ export const ANTECEDENTES_RESPIRATORIA_ORDEN = [
   ...ANTECEDENTES_RESPIRATORIA_COLUMNA_2,
 ];
 
+// Cirugía plástica (ver esEsteticaPlastica()): lo estético previo (qué se
+// hizo, qué producto tiene puesto), lo que complica una cirugía o un
+// inyectable (sangrado, trombosis, cicatrización, herpes) y lo que pesa en la
+// indicación (embarazo, cambios de peso, salud mental).
+export const ANTECEDENTES_ESTETICA_COLUMNA_1 = [
+  { tipo: "CIRUGIAS_ESTETICAS_PREVIAS", label: "Cirugías plásticas o estéticas previas" },
+  { tipo: "TRATAMIENTOS_ESTETICOS_PREVIOS", label: "Rellenos, toxina botulínica u otros tratamientos estéticos" },
+  { tipo: "IMPLANTES_ESTETICOS", label: "Implantes o prótesis (mamarias, glúteas, otras)" },
+  { tipo: "CICATRIZACION_QUELOIDE", label: "Queloides o mala cicatrización" },
+  { tipo: "CIRUGIA_BARIATRICA", label: "Cirugía bariátrica o cambios importantes de peso" },
+  { tipo: "HERPES_RECURRENTE", label: "Herpes labial recurrente" },
+  { tipo: "PSIQUIATRICAS", label: "Salud mental (ansiedad, depresión, trastorno alimentario)" },
+] as const;
+
+export const ANTECEDENTES_ESTETICA_COLUMNA_2 = [
+  { tipo: "ANTICOAGULANTES", label: "Anticoagulantes, antiagregantes o aspirina" },
+  { tipo: "TRASTORNOS_COAGULACION", label: "Trastornos de la coagulación" },
+  { tipo: "TROMBOEMBOLISMO_PULMONAR", label: "Trombosis venosa o tromboembolismo" },
+  { tipo: "ENFERMEDADES_AUTOINMUNES", label: "Enfermedades autoinmunes" },
+  { tipo: "DIABETES", label: "Diabetes" },
+  { tipo: "EMBARAZO", label: "Embarazo o lactancia" },
+  { tipo: "ALERGIA", label: "Alergias (medicamentos, anestésicos, látex)" },
+  { tipo: "OTROS", label: "Otros" },
+] as const;
+
+export const ANTECEDENTES_ESTETICA_ORDEN = [...ANTECEDENTES_ESTETICA_COLUMNA_1, ...ANTECEDENTES_ESTETICA_COLUMNA_2];
+
 export function antecedentesPara(grupo: GrupoEspecialidad) {
   switch (grupo) {
+    case "ESTETICA":
+      return {
+        columna1: ANTECEDENTES_ESTETICA_COLUMNA_1,
+        columna2: ANTECEDENTES_ESTETICA_COLUMNA_2,
+        orden: ANTECEDENTES_ESTETICA_ORDEN,
+      };
     case "RESPIRATORIA":
       return {
         columna1: ANTECEDENTES_RESPIRATORIA_COLUMNA_1,
@@ -640,7 +673,19 @@ export const ANTECEDENTES_CRITICOS_RESPIRATORIA: ReadonlyMap<string, string> = n
   ["ALERGIA", "Alergia"],
 ]);
 
+// Cirugía plástica: sangrado y trombosis (cirugía, liposucción), embarazo
+// (contraindica toxina y rellenos), queloides y alergias.
+export const ANTECEDENTES_CRITICOS_ESTETICA: ReadonlyMap<string, string> = new Map([
+  ["ANTICOAGULANTES", "Anticoagulado"],
+  ["TRASTORNOS_COAGULACION", "Trastorno de la coagulación"],
+  ["TROMBOEMBOLISMO_PULMONAR", "Trombosis previa"],
+  ["EMBARAZO", "Embarazo o lactancia"],
+  ["CICATRIZACION_QUELOIDE", "Queloides"],
+  ["ALERGIA", "Alergia"],
+]);
+
 const ANTECEDENTES_CRITICOS: Partial<Record<GrupoEspecialidad, ReadonlyMap<string, string>>> = {
+  ESTETICA: ANTECEDENTES_CRITICOS_ESTETICA,
   RESPIRATORIA: ANTECEDENTES_CRITICOS_RESPIRATORIA,
   GERIATRICA: ANTECEDENTES_CRITICOS_GERIATRIA,
   LOCOMOTOR: ANTECEDENTES_CRITICOS_LOCOMOTOR,
@@ -714,6 +759,7 @@ export function antecedenteAplicaAlSexo(
 // de la mujer, psiquiatría, nutrición, oftalmología, ORL y dermatología.
 export const ANTECEDENTE_LABELS: ReadonlyMap<string, string> = new Map(
   [
+    ...ANTECEDENTES_ESTETICA_ORDEN,
     ...ANTECEDENTES_RESPIRATORIA_ORDEN,
     ...ANTECEDENTES_KINESIOLOGIA_ORDEN,
     ...ANTECEDENTES_GERIATRIA_ORDEN,
@@ -744,6 +790,18 @@ export function etiquetasHistoriaClinica(grupo: GrupoEspecialidad) {
       diagnosticoPresuntivo: "Diagnóstico",
       metodosComplementarios: "Estudios complementarios (Rx, panorámica, etc.)",
       tratamiento: "Plan de tratamiento",
+    };
+  }
+  if (grupo === "ESTETICA") {
+    return {
+      motivoConsulta: "Motivo de consulta",
+      antecedentesEnfermedad: "Qué le molesta y qué busca",
+      antecedentesEnfermedadAyuda:
+        "Qué zona le preocupa y desde cuándo, qué le gustaría cambiar y por qué ahora, tratamientos o cirugías que ya se hizo (qué, cuándo, dónde y cómo le fue) y si busca algo reparador (secuela, cicatriz, reconstrucción).",
+      habitos: "Hábitos Tóxicos",
+      diagnosticoPresuntivo: "Diagnóstico",
+      metodosComplementarios: "Estudios prequirúrgicos",
+      tratamiento: "Plan quirúrgico o de tratamiento",
     };
   }
   if (grupo === "RESPIRATORIA") {
@@ -1018,6 +1076,13 @@ export function ayudasDiagnostico(grupo: GrupoEspecialidad): {
       return {
         tratamiento:
           "Medicación (droga, dosis y duración), kinesiología, reposo u ortesis, infiltraciones o cirugía, y próximo control.",
+      };
+    case "ESTETICA":
+      return {
+        metodosComplementarios:
+          "Laboratorio, coagulograma, ECG y riesgo quirúrgico, ecografía o mamografía, con fecha y resultados.",
+        tratamiento:
+          "Procedimiento indicado (técnica, implante o producto), anestesia, internación, cuidados posoperatorios (faja, drenajes, reposo), medicación y próximo control.",
       };
     case "RESPIRATORIA":
       return {

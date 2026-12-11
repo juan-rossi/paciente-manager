@@ -90,6 +90,7 @@ enum Especialidad {
   COLOPROCTOLOGIA
   MASTOLOGIA
   ANDROLOGIA
+  CIRUGIA_PLASTICA_ESTETICA_Y_REPARADORA
   CARDIOLOGIA_INFANTIL
   NEUROLOGIA_INFANTIL
   ENDOCRINOLOGIA_INFANTIL
@@ -300,6 +301,12 @@ enum TipoAntecedente {
   EXPOSICION_LABORAL_RESPIRATORIA
   OXIGENOTERAPIA_DOMICILIARIA
   VENTILACION_NO_INVASIVA
+  // Cirugía plástica (ver ANTECEDENTES_ESTETICA en patient-form/constants.ts).
+  CIRUGIAS_ESTETICAS_PREVIAS
+  TRATAMIENTOS_ESTETICOS_PREVIOS
+  IMPLANTES_ESTETICOS
+  CICATRIZACION_QUELOIDE
+  HERPES_RECURRENTE
   OTROS
 }
 
@@ -1244,6 +1251,15 @@ model Patient {
   kinRespiratorio      String?
   kinDiagnosticoMedico String?
   kinSesionesIndicadas String?
+  // Cirugía plástica (examen estético): el fototipo es `dermFototipo` (ver
+  // ESTETICA en patient-form/examenes-especialidad.ts).
+  estZona              String?
+  estPiel              String?
+  estFacial            String?
+  estCorporal          String?
+  estCicatrices        String?
+  estExpectativas      String?
+  estPlan              String?
 
   // Examen fisico - signos vitales
   frecuenciaCardiaca     String?
@@ -1501,6 +1517,12 @@ model PatientEvolucion {
   riesgo        NivelRiesgo?
   // No sale en la copia de la historia clínica para el paciente.
   notasPrivadas String?
+
+  // Solo cirugía plástica (ver esEsteticaPlastica()): lo que se aplicó o
+  // colocó en la consulta, para la trazabilidad. Lista de
+  // { producto, lote, vencimiento, cantidad, zona } (ver
+  // src/lib/procedimientos.ts).
+  procedimientos Json?
 
   // Mismo criterio que Patient.deletedAt -- una entrada de evolución nunca
   // se borra físicamente, se oculta.

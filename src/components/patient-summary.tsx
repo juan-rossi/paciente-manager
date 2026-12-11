@@ -55,11 +55,14 @@ import { ControlesManager } from "@/components/controles/controles-manager";
 import { FotosConsultaInicial } from "@/components/fotos/fotos-consulta-inicial";
 import type { FotoValue } from "@/lib/foto-clinica";
 import { EstudiosPaciente } from "@/components/estudios/estudios-paciente";
+import { FotosPaciente } from "@/components/fotos/fotos-paciente";
 import type { EstudioValue } from "@/lib/estudio-clinico";
 import { CAMPO_CONTROL_INFO, CAMPOS_CONTROL, controlFromDb, indicadoresPara } from "@/lib/controles";
 import { ConsentimientoManager, type ConsentimientoValue } from "@/components/consentimiento-manager";
 import { plantillasConsentimiento } from "@/lib/consentimiento-plantillas";
 import type { Especialidad, GrupoEspecialidad } from "@/lib/especialidad";
+import { usaProcedimientos } from "@/lib/especialidad";
+import { describirProcedimiento, procedimientosDesdeDb } from "@/lib/procedimientos";
 import { AlertasClinicas } from "@/components/alertas-clinicas";
 import { DeletePatientButton } from "@/components/delete-patient-button";
 import { PatientTurnoDiffSection } from "@/components/patient-turno-diff-section";
@@ -174,6 +177,7 @@ const CAMPO_LABELS: Record<string, string> = {
   modalidad: "Modalidad",
   riesgo: "Riesgo",
   notasPrivadas: "Notas privadas",
+  procedimientos: "Procedimientos realizados",
   revocadoEn: "Fecha de revocación",
   revocadoMotivo: "Motivo de revocación",
   datos: "Piezas que cambiaron (estado anterior)",
@@ -194,6 +198,10 @@ function formatDetalleValor(entidad: string, campo: string, value: unknown): str
     if (value === "CONTROL") return "Control";
   }
   if (value === null || value === undefined || value === "") return "—";
+  if (entidad === "EVOLUCION" && campo === "procedimientos") {
+    const lista = procedimientosDesdeDb(value);
+    return lista.length > 0 ? lista.map(describirProcedimiento).join("; ") : "—";
+  }
   if (entidad === "EVOLUCION" && typeof value === "string") {
     const etiqueta =
       (campo === "asistencia" && ASISTENCIA_LABELS.get(value)) ||
@@ -770,7 +778,22 @@ export function PatientSummary({
                 fotosHabilitadas={fotos !== null}
                 fotosIniciales={fotos ?? undefined}
                 estudiosIniciales={estudios}
+                procedimientosHabilitados={usaProcedimientos(grupo)}
               />
+            ),
+          },
+        ]
+      : []),
+    // Dermatología y cirugía plástica: todas las fotos (consulta inicial y
+    // evoluciones) juntas, para comparar cada zona en el tiempo.
+    ...(fotos !== null
+      ? [
+          {
+            value: "fotos",
+            label: "Fotos",
+            count: fotos.length,
+            content: (
+              <FotosPaciente patientId={patient.id} fotos={fotos} nombreConsulta={sesiones ? "sesión" : "evolución"} />
             ),
           },
         ]

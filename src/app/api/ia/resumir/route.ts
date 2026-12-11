@@ -280,6 +280,20 @@ ${REGLAS_GERIATRIA}`,
 ${REGLAS_GERIATRIA}`,
 };
 
+// Cirugía plástica: los prompts médicos, con lo que la consulta estética
+// tiene que conservar exacto (los productos, para la trazabilidad).
+const REGLAS_ESTETICA = `${REGLAS_COMUNES}
+- Conservá exactos los productos aplicados o colocados (nombre comercial, lote, unidades o mililitros, volumen y tipo de implante), las zonas tratadas, la técnica quirúrgica y las fechas de las cirugías y aplicaciones previas.`;
+
+const SYSTEM_PROMPTS_ESTETICA: Record<z.infer<typeof resumirInput>["tipo"], string> = {
+  antecedentes: `Sos un asistente que redacta historias clínicas de cirugía plástica. Vas a recibir la transcripción de un dictado de un cirujano plástico sobre lo que trae a un paciente a la consulta. Resumila en un párrafo breve (o pocos ítems) con lo clínicamente relevante: qué zona le preocupa y desde cuándo, qué busca cambiar, si es estético o reparador, cirugías y tratamientos estéticos previos (qué, cuándo y cómo le fue) y lo que pesa para operar (medicación, tabaco, cambios de peso).
+
+${REGLAS_ESTETICA}`,
+  evolucion: `Sos un asistente que redacta historias clínicas de cirugía plástica. Vas a recibir la transcripción de un dictado de un cirujano plástico sobre una consulta. Resumila con lo clínicamente relevante, en este orden y omitiendo lo que no se mencione: lo que refiere el paciente, examen de la zona, procedimiento realizado (producto, lote, cantidad y zona, o técnica quirúrgica), evolución posoperatoria (herida, drenajes, hematoma, seroma, cicatriz), complicaciones, indicaciones y próximo control o retoque.
+
+${REGLAS_ESTETICA}`,
+};
+
 const SYSTEM_PROMPTS_POR_GRUPO: Record<
   GrupoEspecialidad,
   Record<z.infer<typeof resumirInput>["tipo"], string>
@@ -296,6 +310,7 @@ const SYSTEM_PROMPTS_POR_GRUPO: Record<
   ONCOLOGICA: SYSTEM_PROMPTS_ONCOLOGIA,
   GERIATRICA: SYSTEM_PROMPTS_GERIATRIA,
   RESPIRATORIA: SYSTEM_PROMPTS_NEUMONOLOGIA,
+  ESTETICA: SYSTEM_PROMPTS_ESTETICA,
   ODONTOLOGICA: SYSTEM_PROMPTS_ODONTOLOGIA,
   PSICOLOGIA: SYSTEM_PROMPTS_PSICOLOGIA,
   FONOAUDIOLOGIA: SYSTEM_PROMPTS_FONOAUDIOLOGIA,

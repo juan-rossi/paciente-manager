@@ -3,7 +3,8 @@ import type { PatientFormValues } from "./types";
 
 // Exámenes de órgano que reemplazan al examen físico general en las
 // especialidades que examinan un solo órgano (oftalmología, ORL,
-// dermatología). Una misma pestaña (ExamenEspecialidadTab) y una misma
+// dermatología). El examen estético de cirugía plástica va además del físico
+// (ver usaExamenFisico()). Una misma pestaña (ExamenEspecialidadTab) y una misma
 // sección de la copia de la historia clínica los dibujan a partir de esta
 // configuración.
 
@@ -163,6 +164,68 @@ const DERMATOLOGIA: ExamenEspecialidad = {
   ],
 };
 
+// Cirugía plástica: a diferencia de los exámenes de órgano, se suma al examen
+// físico general (signos vitales, peso y talla para el prequirúrgico). El
+// fototipo es la misma columna que en dermatología.
+const ESTETICA: ExamenEspecialidad = {
+  titulo: "Examen estético",
+  fotos: true,
+  secciones: [
+    {
+      titulo: "Evaluación",
+      campos: [
+        { label: "Zona a tratar", ayuda: "Ej. tercio superior facial, mamas, abdomen", campo: "estZona" },
+        { label: "Fototipo", ayuda: "I a VI (Fitzpatrick)", campo: "dermFototipo" },
+        {
+          label: "Calidad de la piel",
+          ayuda: "Envejecimiento (Glogau I a IV), arrugas dinámicas o estáticas, flaccidez, manchas, elasticidad",
+          campo: "estPiel",
+          largo: true,
+        },
+        {
+          label: "Análisis facial",
+          ayuda: "Simetría, proporciones y tercios, pérdida de volumen, surcos, perfil",
+          campo: "estFacial",
+          largo: true,
+          mitad: true,
+        },
+        {
+          label: "Contorno corporal y mamas",
+          ayuda: "Exceso de piel o grasa, diástasis, celulitis; mamas: volumen, ptosis (Regnault), asimetría",
+          campo: "estCorporal",
+          largo: true,
+          mitad: true,
+        },
+        {
+          label: "Cicatrices",
+          ayuda: "Previas o a tratar: ubicación, tamaño, si son hipertróficas o queloides",
+          campo: "estCicatrices",
+          largo: true,
+        },
+      ],
+    },
+    {
+      titulo: "Expectativas y plan",
+      campos: [
+        {
+          label: "Expectativas del paciente",
+          ayuda: "Qué espera lograr, si es realista y qué se le explicó que puede y no puede lograrse",
+          campo: "estExpectativas",
+          largo: true,
+          mitad: true,
+        },
+        {
+          label: "Procedimiento propuesto",
+          ayuda: "Técnica, implante o producto, anestesia y etapas",
+          campo: "estPlan",
+          largo: true,
+          mitad: true,
+        },
+      ],
+    },
+  ],
+};
+
 const LOCOMOTOR: ExamenEspecialidad = {
   titulo: "Examen osteoarticular",
   secciones: [
@@ -288,6 +351,7 @@ const EXAMENES: Partial<Record<GrupoEspecialidad, ExamenEspecialidad>> = {
   OFTALMOLOGICA: OFTALMOLOGIA,
   ORL,
   DERMATOLOGICA: DERMATOLOGIA,
+  ESTETICA,
 };
 
 export function examenEspecialidad(grupo: GrupoEspecialidad): ExamenEspecialidad | null {
@@ -300,6 +364,7 @@ export const EXAMENES_ESPECIALIDAD: readonly ExamenEspecialidad[] = [
   OFTALMOLOGIA,
   ORL,
   DERMATOLOGIA,
+  ESTETICA,
   LOCOMOTOR,
   KINESIOLOGIA,
 ];

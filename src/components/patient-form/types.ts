@@ -140,6 +140,13 @@ export type PatientFormValues = {
   kinRespiratorio: string;
   kinDiagnosticoMedico: string;
   kinSesionesIndicadas: string;
+  estZona: string;
+  estPiel: string;
+  estFacial: string;
+  estCorporal: string;
+  estCicatrices: string;
+  estExpectativas: string;
+  estPlan: string;
 
   // Examen fisico - signos vitales
   frecuenciaCardiaca: string;
@@ -224,6 +231,8 @@ export type EvolucionValue = {
   modalidad?: import("./constants").ModalidadSesion | null;
   riesgo?: import("./constants").NivelRiesgo | null;
   notasPrivadas?: string | null;
+  // Solo cirugía plástica (ver usaProcedimientos()).
+  procedimientos?: import("@/lib/procedimientos").Procedimiento[];
 };
 
 // En qué campos se resume con IA apenas termina un dictado (ver

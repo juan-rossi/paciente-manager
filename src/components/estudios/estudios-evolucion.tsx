@@ -5,6 +5,7 @@ import { Download, ExternalLink, FileText, Image as ImageIcon, Paperclip, X } fr
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatFechaCorta } from "@/components/patient-form/utils";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -41,11 +42,15 @@ export function EstudiosEvolucionEditor({
   existentes,
   pendientes,
   onChangePendientes,
+  enAdjuntos = false,
 }: {
   patientId: string | undefined;
   existentes: readonly EstudioValue[];
   pendientes: readonly EstudioPendiente[];
   onChangePendientes: (next: EstudioPendiente[]) => void;
+  // Dentro de <AdjuntosEvolucion>: sin título propio, el botón va en la fila
+  // de botones y el resto abajo, a todo el ancho.
+  enAdjuntos?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [rechazo, setRechazo] = useState<string | null>(null);
@@ -68,10 +73,12 @@ export function EstudiosEvolucionEditor({
     onChangePendientes(pendientes.map((x) => (x.clave === clave ? { ...x, titulo } : x)));
   }
 
+  const abajo = enAdjuntos ? "order-2 basis-full" : undefined;
+
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <Label>Estudios</Label>
+    <div className={enAdjuntos ? "contents" : "flex flex-col gap-2"}>
+      <div className={enAdjuntos ? "order-1" : "flex items-center justify-between gap-2"}>
+        {!enAdjuntos && <Label>Estudios</Label>}
         {patientId && (
           <>
             <input
@@ -90,13 +97,17 @@ export function EstudiosEvolucionEditor({
         )}
       </div>
       {!patientId && (
-        <p className="text-xs text-muted-foreground">Guardá el paciente para poder adjuntar estudios.</p>
+        <p className={cn("text-xs text-muted-foreground", abajo)}>Guardá el paciente para poder adjuntar estudios.</p>
       )}
 
-      {existentes.length > 0 && patientId && <ChipsEstudios patientId={patientId} estudios={existentes} />}
+      {existentes.length > 0 && patientId && (
+        <div className={abajo}>
+          <ChipsEstudios patientId={patientId} estudios={existentes} />
+        </div>
+      )}
 
       {pendientes.length > 0 && (
-        <div className="flex flex-col gap-2">
+        <div className={cn("flex flex-col gap-2", abajo)}>
           <DatalistTitulosEstudio id="titulos-estudio-evolucion" />
           {pendientes.map((p) => (
             <div key={p.clave} className="flex items-center gap-3 rounded-md border border-border/60 p-2">
@@ -126,7 +137,7 @@ export function EstudiosEvolucionEditor({
           ))}
         </div>
       )}
-      {rechazo && <p className="text-sm text-destructive">{rechazo}</p>}
+      {rechazo && <p className={cn("text-sm text-destructive", abajo)}>{rechazo}</p>}
     </div>
   );
 }

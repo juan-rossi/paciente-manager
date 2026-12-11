@@ -98,6 +98,67 @@ Resguardo: las fotos forman parte de la historia clínica, con el mismo secreto 
   },
 ];
 
+// Cirugía plástica: los tres procedimientos más frecuentes, más el registro
+// fotográfico (que en estética se usa siempre, para el antes y el después).
+// El profesional completa la zona, el producto y la técnica antes de guardar.
+export const PLANTILLAS_ESTETICA: readonly PlantillaConsentimiento[] = [
+  {
+    id: "toxina-botulinica",
+    label: "Toxina botulínica",
+    procedimiento: "Aplicación de toxina botulínica",
+    riesgosBeneficios: `Qué se hace: se inyecta toxina botulínica en pequeñas dosis en los músculos de la zona acordada, para atenuar las arrugas de expresión. El efecto empieza a notarse entre los 3 y los 10 días y dura en general de 3 a 6 meses, por lo que requiere aplicaciones periódicas para mantenerlo.
+
+Beneficios esperados: suavizar las arrugas dinámicas de la zona tratada. El resultado varía de una persona a otra y no puede garantizarse.
+
+Posibles efectos adversos: dolor, enrojecimiento o pequeños hematomas en los puntos de aplicación; dolor de cabeza; asimetría; y con menor frecuencia caída transitoria del párpado o de la ceja, que se resuelven en semanas. Muy raramente, reacciones alérgicas.
+
+El paciente declara haber informado si está embarazada o amamantando, si tiene alguna enfermedad neuromuscular, la medicación que toma (en especial antibióticos aminoglucósidos y anticoagulantes) y sus alergias. Después de la aplicación no debe masajear la zona ni acostarse durante las primeras 4 horas.`,
+    alternativas:
+      "No realizar el tratamiento, u otras opciones según la zona: rellenos, tratamientos de la calidad de la piel (peelings, láser) o cirugía.",
+  },
+  {
+    id: "rellenos",
+    label: "Rellenos",
+    procedimiento: "Aplicación de relleno con ácido hialurónico",
+    riesgosBeneficios: `Qué se hace: se inyecta ácido hialurónico en la zona acordada para restituir volumen, mejorar contornos o atenuar surcos, con anestesia tópica o local. El ácido hialurónico se reabsorbe con el tiempo: el efecto dura en general de 6 a 18 meses, según el producto y la zona.
+
+Beneficios esperados: mejorar el volumen, el contorno o los surcos de la zona tratada. El resultado varía de una persona a otra y no puede garantizarse.
+
+Posibles efectos adversos: hinchazón, enrojecimiento, dolor y hematomas durante algunos días; pequeños nódulos o irregularidades; asimetría; reactivación de un herpes labial. Con muy baja frecuencia, infección o inflamación tardía y, excepcionalmente, la obstrucción de un vaso sanguíneo, que puede dañar la piel o, en la zona de los ojos, la visión: ante dolor intenso, cambio de color de la piel o alteraciones de la visión, debe consultar de inmediato. Si fuera necesario, el ácido hialurónico puede disolverse con hialuronidasa.
+
+El paciente declara haber informado si está embarazada o amamantando, sus enfermedades (en especial autoinmunes), la medicación que toma (en especial anticoagulantes y aspirina), sus alergias, sus antecedentes de herpes y los rellenos que se haya aplicado antes.`,
+    alternativas:
+      "No realizar el tratamiento, u otras opciones según la zona: toxina botulínica, bioestimuladores, tratamientos de la calidad de la piel o cirugía.",
+  },
+  {
+    id: "cirugia-plastica",
+    label: "Cirugía",
+    procedimiento: "Cirugía plástica",
+    riesgosBeneficios: `Procedimiento: [técnica], con [anestesia general / local con sedación], en [institución], con internación de [tiempo].
+
+Beneficios esperados: los conversados en la consulta. El resultado final se aprecia en general después de varios meses, depende también de la cicatrización y los cuidados de cada paciente, y no puede garantizarse un resultado exacto.
+
+Riesgos generales de toda cirugía: dolor, hinchazón y hematomas; sangrado o colección de sangre o líquido (hematoma, seroma) que puede requerir drenaje o una nueva cirugía; infección; dehiscencia o mala cicatrización de la herida; cicatrices hipertróficas o queloides; alteraciones de la sensibilidad; asimetrías o irregularidades que pueden requerir un retoque; trombosis venosa o embolia pulmonar; y los riesgos propios de la anestesia, que explica el anestesiólogo.
+
+Riesgos propios de este procedimiento: [completar].
+
+El paciente declara haber informado sus enfermedades, la medicación que toma (incluidos anticoagulantes, aspirina, anticonceptivos y suplementos), sus alergias, si fuma y sus cirugías previas, y se compromete a seguir las indicaciones pre y posoperatorias (ayuno, suspensión de medicación, faja o corpiño, reposo y controles). Fumar aumenta el riesgo de complicaciones de la cicatrización.`,
+    alternativas: "No operarse, u otras opciones conversadas en la consulta (tratamientos no quirúrgicos u otra técnica).",
+  },
+  {
+    id: "registro-fotografico",
+    label: "Registro fotográfico",
+    procedimiento: "Registro fotográfico antes y después del tratamiento",
+    riesgosBeneficios: `Qué se hace: el profesional toma fotografías de la zona a tratar antes del procedimiento y en los controles, con las mismas posiciones, para comparar el resultado. Si la zona es el rostro, las fotos lo muestran.
+
+Para qué: planificar el tratamiento, documentar el estado previo y evaluar el resultado en el tiempo.
+
+Resguardo: las fotos forman parte de la historia clínica, con el mismo secreto profesional y acceso restringido que el resto de ella. No se publican ni se usan con fines docentes, de investigación o de difusión (incluidas las redes sociales) sin una autorización aparte y por escrito.`,
+    alternativas:
+      "Puede negarse a que se tomen fotografías o pedir que no se tome alguna en particular. También puede revocar este consentimiento en cualquier momento.",
+  },
+];
+
 // Texto base para kinesiólogos. Los agentes físicos tienen contraindicaciones
 // (marcapasos, metal, embarazo, cáncer): el texto le pide al paciente que las
 // avise. Lo del dictado, igual que en psicoterapia, tiene que coincidir con
@@ -194,5 +255,6 @@ export function plantillasConsentimiento(grupo: GrupoEspecialidad): readonly Pla
   if (grupo === "KINESIOLOGIA") return PLANTILLAS_KINESIOLOGIA;
   if (grupo === "PSIQUIATRICA") return PLANTILLAS_PSIQUIATRIA;
   if (grupo === "DERMATOLOGICA") return PLANTILLAS_DERMATOLOGIA;
+  if (grupo === "ESTETICA") return PLANTILLAS_ESTETICA;
   return [];
 }

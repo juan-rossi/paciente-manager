@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { especialidadesParaTitulo, grupoEspecialidad, limitesDictado, usaExamenFisico } from "./especialidad";
+import {
+  especialidadesParaTitulo,
+  grupoEspecialidad,
+  limitesDictado,
+  usaExamenFisico,
+  usaFotosClinicas,
+  usaProcedimientos,
+} from "./especialidad";
 
 describe("grupoEspecialidad", () => {
   it("pediatría y sus subespecialidades médicas van al grupo pediátrico", () => {
@@ -85,6 +92,18 @@ describe("grupoEspecialidad", () => {
     expect(usaExamenFisico("NEUMONOLOGIA")).toBe(true);
     expect(grupoEspecialidad("NEUMONOLOGIA_INFANTIL")).toBe("PEDIATRICA");
     expect(especialidadesParaTitulo("DR").map((o) => o.value)).toContain("NEUMONOLOGIA");
+  });
+
+  it("cirugía plástica es su propio grupo, con examen físico, fotos y procedimientos", () => {
+    expect(grupoEspecialidad("CIRUGIA_PLASTICA_ESTETICA_Y_REPARADORA")).toBe("ESTETICA");
+    expect(usaExamenFisico("CIRUGIA_PLASTICA_ESTETICA_Y_REPARADORA")).toBe(true);
+    expect(usaFotosClinicas("ESTETICA")).toBe(true);
+    expect(usaFotosClinicas("DERMATOLOGICA")).toBe(true);
+    expect(usaFotosClinicas("MEDICA")).toBe(false);
+    expect(usaProcedimientos("ESTETICA")).toBe(true);
+    expect(usaProcedimientos("DERMATOLOGICA")).toBe(false);
+    expect(especialidadesParaTitulo("DR").map((o) => o.value)).toContain("CIRUGIA_PLASTICA_ESTETICA_Y_REPARADORA");
+    expect(especialidadesParaTitulo("OD").map((o) => o.value)).not.toContain("CIRUGIA_PLASTICA_ESTETICA_Y_REPARADORA");
   });
 
   it("psicólogos y psiquiatras dictan hasta una hora; el resto, 10 minutos", () => {

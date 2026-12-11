@@ -17,6 +17,7 @@ type Props = {
   fotosHabilitadas?: boolean;
   fotosIniciales?: FotoValue[];
   estudiosIniciales?: EstudioValue[];
+  procedimientosHabilitados?: boolean;
 };
 
 export function EvolucionManager({
@@ -29,6 +30,7 @@ export function EvolucionManager({
   fotosHabilitadas,
   fotosIniciales,
   estudiosIniciales,
+  procedimientosHabilitados,
 }: Props) {
   const router = useRouter();
   const [evoluciones, setEvoluciones] = useState<EvolucionValue[]>(initialEvoluciones);
@@ -51,6 +53,7 @@ export function EvolucionManager({
       fotosHabilitadas={fotosHabilitadas}
       fotosIniciales={fotosIniciales}
       estudiosIniciales={estudiosIniciales}
+      procedimientosHabilitados={procedimientosHabilitados}
       // La ficha lista los estudios aparte: se refresca para que aparezcan.
       onEstudiosCambiados={() => router.refresh()}
     />

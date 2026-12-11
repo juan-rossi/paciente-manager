@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatFechaCorta } from "@/components/patient-form/utils";
+import { cn } from "@/lib/utils";
 import { urlFoto, type FotoPendiente } from "@/components/fotos/foto-utils";
 import type { FotoValue } from "@/lib/foto-clinica";
 
@@ -21,12 +22,16 @@ export function FotosEvolucionEditor({
   pendientes,
   onChangePendientes,
   zonasConocidas,
+  enAdjuntos = false,
 }: {
   patientId: string | undefined;
   existentes: readonly FotoValue[];
   pendientes: readonly FotoPendiente[];
   onChangePendientes: (next: FotoPendiente[]) => void;
   zonasConocidas: readonly string[];
+  // Dentro de <AdjuntosEvolucion>: sin título propio, el botón va en la fila
+  // de botones y el resto abajo, a todo el ancho.
+  enAdjuntos?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -55,9 +60,9 @@ export function FotosEvolucionEditor({
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <Label>Fotos</Label>
+    <div className={enAdjuntos ? "contents" : "flex flex-col gap-2"}>
+      <div className={enAdjuntos ? "order-1" : "flex items-center justify-between gap-2"}>
+        {!enAdjuntos && <Label>Fotos</Label>}
         {patientId && (
           <>
             <input
@@ -76,11 +81,13 @@ export function FotosEvolucionEditor({
         )}
       </div>
       {!patientId && (
-        <p className="text-xs text-muted-foreground">Guardá el paciente para poder agregar fotos a la evolución.</p>
+        <p className={cn("text-xs text-muted-foreground", enAdjuntos && "order-2 basis-full")}>
+          Guardá el paciente para poder agregar fotos a la evolución.
+        </p>
       )}
 
       {existentes.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className={cn("flex flex-wrap gap-2", enAdjuntos && "order-2 basis-full")}>
           {existentes.map((f) => (
             <figure key={f.id} className="flex flex-col gap-0.5">
               {/* eslint-disable-next-line @next/next/no-img-element -- ruta autenticada */}
@@ -92,7 +99,7 @@ export function FotosEvolucionEditor({
       )}
 
       {pendientes.length > 0 && (
-        <div className="flex flex-col gap-2">
+        <div className={cn("flex flex-col gap-2", enAdjuntos && "order-2 basis-full")}>
           <datalist id="zonas-fotos-evolucion">
             {zonasConocidas.map((z) => (
               <option key={z} value={z} />
@@ -123,7 +130,7 @@ export function FotosEvolucionEditor({
             </div>
           ))}
           <p className="text-xs text-muted-foreground">
-            Usá el mismo nombre de zona en cada consulta para comparar la lesión en el tiempo.
+            Usá el mismo nombre de zona en cada consulta para comparar la evolución en el tiempo.
           </p>
         </div>
       )}
@@ -132,8 +139,7 @@ export function FotosEvolucionEditor({
 }
 
 // Miniaturas de las fotos de una evolución en la lista. Al tocar una se ve
-// grande; si hay una foto anterior de la misma zona (de otra evolución), se
-// pueden comparar lado a lado. Desde ahí también se elimina.
+// grande (ver VisorFoto), donde se compara y se elimina.
 export function MiniaturasEvolucion({
   patientId,
   fotos,
@@ -148,44 +154,6 @@ export function MiniaturasEvolucion({
   onEliminada: (id: string) => void;
 }) {
   const [vista, setVista] = useState<FotoValue | null>(null);
-  const [comparar, setComparar] = useState(false);
-  const [confirmar, setConfirmar] = useState(false);
-  const [eliminando, setEliminando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const anterior = vista
-    ? todas
-        .filter((f) => f.zona === vista.zona && f.id !== vista.id && f.fecha < vista.fecha)
-        .sort((a, b) => a.fecha.localeCompare(b.fecha))
-        .at(-1) ?? null
-    : null;
-
-  function abrir(f: FotoValue) {
-    setVista(f);
-    setComparar(false);
-    setConfirmar(false);
-    setError(null);
-  }
-
-  async function eliminar() {
-    if (!vista) return;
-    setEliminando(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/patients/${patientId}/fotos/${vista.id}`, { method: "DELETE" });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        setError(body?.error ?? "No se pudo eliminar la foto.");
-        return;
-      }
-      onEliminada(vista.id);
-      setVista(null);
-    } catch {
-      setError("No se pudo eliminar la foto. Revisá la conexión.");
-    } finally {
-      setEliminando(false);
-    }
-  }
 
   if (fotos.length === 0) return null;
   return (
@@ -198,7 +166,7 @@ export function MiniaturasEvolucion({
           <figure key={f.id} className="flex flex-col items-start gap-1">
             <button
               type="button"
-              onClick={() => abrir(f)}
+              onClick={() => setVista(f)}
               className="max-w-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={`Ampliar la foto de ${f.zona}`}
             >
@@ -219,73 +187,154 @@ export function MiniaturasEvolucion({
           </figure>
         ))}
       </div>
-      <Dialog open={vista !== null} onOpenChange={(next) => !next && setVista(null)}>
-        <DialogContent className="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>{vista?.zona}</DialogTitle>
-          </DialogHeader>
-          {vista && (
-            <div className="flex flex-col gap-3">
-              <div className={comparar && anterior ? "grid grid-cols-2 gap-3" : ""}>
-                {comparar && anterior && (
-                  <figure className="flex flex-col gap-1">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- ruta autenticada */}
-                    <img
-                      src={urlFoto(patientId, anterior)}
-                      alt={`${anterior.zona}, ${formatFechaCorta(anterior.fecha)}`}
-                      className="max-h-[60vh] w-full rounded-md bg-muted object-contain"
-                    />
-                    <figcaption className="text-xs text-muted-foreground tabular-nums">
-                      {formatFechaCorta(anterior.fecha)}
-                      {anterior.nota && <span className="block text-sm text-foreground">{anterior.nota}</span>}
-                    </figcaption>
-                  </figure>
-                )}
-                <figure className="flex flex-col gap-1">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- ruta autenticada */}
-                  <img
-                    src={urlFoto(patientId, vista)}
-                    alt={`${vista.zona}, ${formatFechaCorta(vista.fecha)}`}
-                    className={`${comparar && anterior ? "max-h-[60vh]" : "max-h-[70vh]"} w-full rounded-md bg-muted object-contain`}
-                  />
-                  <figcaption className="text-xs text-muted-foreground tabular-nums">
-                    {formatFechaCorta(vista.fecha)}
-                    {vista.nota && <span className="block text-sm text-foreground">{vista.nota}</span>}
-                  </figcaption>
-                </figure>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                {anterior ? (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setComparar((c) => !c)}>
-                    <Columns2 className="size-4" />
-                    {comparar ? "Ver sola" : `Comparar con el ${formatFechaCorta(anterior.fecha)}`}
-                  </Button>
-                ) : (
-                  <span />
-                )}
-                {confirmar ? (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">Se conserva de forma segura (Ley 26.529).</span>
-                    <Button type="button" variant="outline" size="sm" onClick={() => setConfirmar(false)}>
-                      Cancelar
-                    </Button>
-                    <Button type="button" variant="destructive" size="sm" onClick={eliminar} disabled={eliminando}>
-                      {eliminando ? "Eliminando..." : "Eliminar foto"}
-                    </Button>
-                  </div>
-                ) : (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmar(true)}>
-                    <Trash2 className="size-4" />
-                    Eliminar
-                  </Button>
-                )}
-              </div>
-              {error && <p className="text-sm text-destructive">{error}</p>}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <VisorFoto
+        patientId={patientId}
+        foto={vista}
+        todas={todas}
+        onCerrar={() => setVista(null)}
+        onEliminada={(id) => {
+          onEliminada(id);
+          setVista(null);
+        }}
+      />
     </>
+  );
+}
+
+// Una foto en grande. Se puede comparar lado a lado con la anterior de la
+// misma zona o con la primera (el "antes"), y eliminar.
+export function VisorFoto({
+  patientId,
+  foto,
+  todas,
+  onCerrar,
+  onEliminada,
+}: {
+  patientId: string;
+  foto: FotoValue | null;
+  // Todas las del paciente, para encontrar las de la misma zona.
+  todas: readonly FotoValue[];
+  onCerrar: () => void;
+  onEliminada: (id: string) => void;
+}) {
+  return (
+    <Dialog open={foto !== null} onOpenChange={(next) => !next && onCerrar()}>
+      <DialogContent className="sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>{foto?.zona}</DialogTitle>
+        </DialogHeader>
+        {foto && <ContenidoVisor key={foto.id} patientId={patientId} foto={foto} todas={todas} onEliminada={onEliminada} />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ContenidoVisor({
+  patientId,
+  foto,
+  todas,
+  onEliminada,
+}: {
+  patientId: string;
+  foto: FotoValue;
+  todas: readonly FotoValue[];
+  onEliminada: (id: string) => void;
+}) {
+  const [comparaCon, setComparaCon] = useState<FotoValue | null>(null);
+  const [confirmar, setConfirmar] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // La zona sin distinguir mayúsculas ni espacios de más ("Labios" = "labios").
+  const zona = (f: FotoValue) => f.zona.trim().toLocaleLowerCase("es");
+  const previas = todas
+    .filter((f) => zona(f) === zona(foto) && f.id !== foto.id && f.fecha < foto.fecha)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const anterior = previas.at(-1) ?? null;
+  const primera = previas.length > 1 ? previas[0] : null;
+
+  async function eliminar() {
+    setEliminando(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/patients/${patientId}/fotos/${foto.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        setError(body?.error ?? "No se pudo eliminar la foto.");
+        return;
+      }
+      onEliminada(foto.id);
+    } catch {
+      setError("No se pudo eliminar la foto. Revisá la conexión.");
+    } finally {
+      setEliminando(false);
+    }
+  }
+
+  const figura = (f: FotoValue, chica: boolean) => (
+    <figure className="flex flex-col gap-1">
+      {/* eslint-disable-next-line @next/next/no-img-element -- ruta autenticada */}
+      <img
+        src={urlFoto(patientId, f)}
+        alt={`${f.zona}, ${formatFechaCorta(f.fecha)}`}
+        className={`${chica ? "max-h-[60vh]" : "max-h-[70vh]"} w-full rounded-md bg-muted object-contain`}
+      />
+      <figcaption className="text-xs text-muted-foreground tabular-nums">
+        {formatFechaCorta(f.fecha)}
+        {f.evolucionId === null && " · Consulta inicial"}
+        {f.nota && <span className="block text-sm text-foreground">{f.nota}</span>}
+      </figcaption>
+    </figure>
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className={comparaCon ? "grid grid-cols-2 gap-3" : ""}>
+        {comparaCon && figura(comparaCon, true)}
+        {figura(foto, comparaCon !== null)}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1">
+          {comparaCon ? (
+            <Button type="button" variant="ghost" size="sm" onClick={() => setComparaCon(null)}>
+              <Columns2 className="size-4" />
+              Ver sola
+            </Button>
+          ) : (
+            <>
+              {anterior && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => setComparaCon(anterior)}>
+                  <Columns2 className="size-4" />
+                  Comparar con el {formatFechaCorta(anterior.fecha)}
+                </Button>
+              )}
+              {primera && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => setComparaCon(primera)}>
+                  Con la primera ({formatFechaCorta(primera.fecha)})
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+        {confirmar ? (
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">Se conserva de forma segura (Ley 26.529).</span>
+            <Button type="button" variant="outline" size="sm" onClick={() => setConfirmar(false)}>
+              Cancelar
+            </Button>
+            <Button type="button" variant="destructive" size="sm" onClick={eliminar} disabled={eliminando}>
+              {eliminando ? "Eliminando..." : "Eliminar foto"}
+            </Button>
+          </div>
+        ) : (
+          <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmar(true)}>
+            <Trash2 className="size-4" />
+            Eliminar
+          </Button>
+        )}
+      </div>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </div>
   );
 }

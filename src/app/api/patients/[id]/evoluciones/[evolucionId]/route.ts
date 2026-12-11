@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireDoctor } from "@/lib/api-auth";
 import { calcularDiffAnterior, registrarAuditoria } from "@/lib/audit-log";
-import { camposSesion, evolucionInput } from "@/lib/evolucion-schema";
+import { camposProcedimientos, camposSesion, evolucionInput } from "@/lib/evolucion-schema";
+import { procedimientosDesdeDb } from "@/lib/procedimientos";
 
 type RouteParams = { params: Promise<{ id: string; evolucionId: string }> };
 
@@ -36,6 +37,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       contenido: parsed.data.contenido,
       contenidoDictado: parsed.data.contenidoDictado,
       ...camposSesion(parsed.data),
+      ...camposProcedimientos(parsed.data),
     },
   });
 
@@ -44,13 +46,16 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     await prisma.patientFoto.updateMany({ where: { evolucionId }, data: { fecha: nuevaFecha } });
   }
 
-  const detalleAnterior = calcularDiffAnterior(antes, {
+  // Los procedimientos se comparan normalizados: Postgres guarda el JSON con
+  // las claves en otro orden y daría un cambio que no hubo.
+  const detalleAnterior = calcularDiffAnterior({ ...antes, procedimientos: procedimientosDesdeDb(antes.procedimientos) }, {
     fecha: nuevaFecha,
     contenido: parsed.data.contenido,
     ...(parsed.data.contenidoDictado !== undefined
       ? { contenidoDictado: parsed.data.contenidoDictado }
       : {}),
     ...camposSesion(parsed.data),
+    ...(parsed.data.procedimientos !== undefined ? { procedimientos: parsed.data.procedimientos } : {}),
   });
   if (detalleAnterior) {
     await registrarAuditoria(prisma, {

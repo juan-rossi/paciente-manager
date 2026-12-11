@@ -107,6 +107,24 @@ const DETALLE_RESPIRATORIA: Partial<Record<AntecedenteValue["tipo"], string>> = 
   ALERGIA: "A qué y qué reacción",
 };
 
+// Cirugía plástica: qué conviene anotar en el detalle de cada antecedente.
+const DETALLE_ESTETICA: Partial<Record<AntecedenteValue["tipo"], string>> = {
+  CIRUGIAS_ESTETICAS_PREVIAS: "Cuál, año, quién la hizo y complicaciones",
+  TRATAMIENTOS_ESTETICOS_PREVIOS: "Producto (ácido hialurónico, toxina, otros), zona y fecha de la última aplicación",
+  IMPLANTES_ESTETICOS: "Tipo, marca, volumen, año y plano de colocación",
+  CICATRIZACION_QUELOIDE: "Dónde y si recibió tratamiento",
+  CIRUGIA_BARIATRICA: "Cirugía o descenso, kilos perdidos y hace cuánto está estable",
+  HERPES_RECURRENTE: "Frecuencia y último brote",
+  PSIQUIATRICAS: "Diagnóstico, tratamiento y si lo sigue un profesional",
+  ANTICOAGULANTES: "Droga y dosis (incluye aspirina, omega 3, ginkgo)",
+  TRASTORNOS_COAGULACION: "Cuál y estudios",
+  TROMBOEMBOLISMO_PULMONAR: "Cuándo, causa y si recibió anticoagulación",
+  ENFERMEDADES_AUTOINMUNES: "Cuál y tratamiento",
+  DIABETES: "Tipo, medicación y último valor",
+  EMBARAZO: "Semanas de gestación o meses de lactancia",
+  ALERGIA: "A qué y qué reacción",
+};
+
 // Geriatría: qué conviene anotar en el detalle de cada antecedente.
 const DETALLE_GERIATRIA: Partial<Record<AntecedenteValue["tipo"], string>> = {
   CAIDAS: "Cuántas, cómo fueron y si hubo fracturas",
@@ -301,6 +319,8 @@ function AntecedenteRow({
           ? DETALLE_GERIATRIA
           : grupo === "RESPIRATORIA"
           ? DETALLE_RESPIRATORIA
+          : grupo === "ESTETICA"
+          ? DETALLE_ESTETICA
           : grupo === "PEDIATRICA"
           ? DETALLE_PEDIATRIA
           : grupo === "GINECOLOGICA"
