@@ -37,7 +37,13 @@ export function EvolucionManager({
     <EvolucionTab
       patientId={patientId}
       evoluciones={evoluciones}
-      onChangeEvoluciones={setEvoluciones}
+      // Se llama solo al crear, editar, eliminar o restaurar (no hay
+      // autoguardado): se refresca la ficha para que el contador de la
+      // pestaña y la última evolución del resumen queden al día.
+      onChangeEvoluciones={(next) => {
+        setEvoluciones(next);
+        router.refresh();
+      }}
       transcripcionHabilitada={transcripcionHabilitada}
       resumirAlTerminar={resumirAlTerminar}
       sesiones={sesiones}
