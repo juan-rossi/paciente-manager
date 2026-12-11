@@ -11,7 +11,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DateInput } from "@/components/patient-form/date-input";
 import { formatFechaCorta } from "@/components/patient-form/utils";
-import { DatalistTitulosEstudio, IconoEstudio } from "@/components/estudios/estudios-evolucion";
+import {
+  DatalistTitulosEstudio,
+  IconoEstudio,
+  MiniaturaEstudio,
+  VisorEstudioImagen,
+} from "@/components/estudios/estudios-evolucion";
 import {
   ACCEPT_ESTUDIO,
   esPdf,
@@ -48,6 +53,7 @@ export function EstudiosPaciente({ patientId, estudios, nombreConsulta = "evoluc
   const ordenados = [...lista].sort((a, b) => b.fecha.localeCompare(a.fecha));
 
   const [abierto, setAbierto] = useState(false);
+  const [vista, setVista] = useState<EstudioValue | null>(null);
   const [eliminar, setEliminar] = useState<EstudioValue | null>(null);
   const [eliminando, setEliminando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
@@ -91,18 +97,32 @@ export function EstudiosPaciente({ patientId, estudios, nombreConsulta = "evoluc
         <ul className="flex flex-col divide-y divide-border/60 overflow-hidden rounded-lg border border-border/60 bg-card shadow-xs">
           {ordenados.map((e) => (
             <li key={e.id} className="flex items-start gap-3 py-3 pr-2 pl-3 sm:pl-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <IconoEstudio pdf={esPdf(e)} className="size-5" />
-              </span>
+              {esPdf(e) ? (
+                <span className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <IconoEstudio pdf className="size-6" />
+                </span>
+              ) : (
+                <MiniaturaEstudio patientId={patientId} estudio={e} onAbrir={setVista} className="size-16 rounded-lg" />
+              )}
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <a
-                  href={urlEstudio(patientId, e)}
-                  target="_blank"
-                  rel="noopener"
-                  className="w-fit max-w-full truncate text-sm font-semibold hover:underline focus-visible:underline focus-visible:outline-none"
-                >
-                  {e.titulo}
-                </a>
+                {esPdf(e) ? (
+                  <a
+                    href={urlEstudio(patientId, e)}
+                    target="_blank"
+                    rel="noopener"
+                    className="w-fit max-w-full truncate text-sm font-semibold hover:underline focus-visible:underline focus-visible:outline-none"
+                  >
+                    {e.titulo}
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setVista(e)}
+                    className="w-fit max-w-full truncate text-left text-sm font-semibold hover:underline focus-visible:underline focus-visible:outline-none"
+                  >
+                    {e.titulo}
+                  </button>
+                )}
                 <p className="text-xs text-muted-foreground">
                   <span className="tabular-nums">{formatFechaCorta(e.fecha)}</span>
                   {" · "}
@@ -160,6 +180,8 @@ export function EstudiosPaciente({ patientId, estudios, nombreConsulta = "evoluc
           </Button>
         </div>
       )}
+
+      <VisorEstudioImagen patientId={patientId} estudio={vista} onCerrar={() => setVista(null)} />
 
       <DialogoAdjuntar
         patientId={patientId}
