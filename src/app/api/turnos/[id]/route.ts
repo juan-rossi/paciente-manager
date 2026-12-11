@@ -22,6 +22,11 @@ const turnoUpdateSchema = z.union([
   z.object({ estado: z.literal("CANCELADO") }),
   z.object({ confirmado: z.boolean() }),
   z.object({ teleconsulta: z.boolean(), consentimientoRemoto: z.boolean().optional() }),
+  // Seña de la reserva online (ver `src/lib/sena-reserva.ts`): el comprobante
+  // se revisó (el turno deja de estar "Pendiente de comprobación de pago"),
+  // o la seña de un turno cancelado ya se le devolvió al paciente.
+  z.object({ senaVerificada: z.boolean() }),
+  z.object({ senaDevuelta: z.boolean() }),
   turnoEditSchema,
 ]);
 
@@ -80,6 +85,27 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const turno = await prisma.turno.update({
       where: { id },
       data: { confirmadoAt: parsed.data.confirmado ? new Date() : null },
+    });
+    return NextResponse.json({ turno: serializeTurno(turno, user.role) });
+  }
+
+  if ("senaVerificada" in parsed.data || "senaDevuelta" in parsed.data) {
+    const actual = await prisma.turno.findUniqueOrThrow({
+      where: { id },
+      select: { senaMonto: true, estado: true },
+    });
+    if (actual.senaMonto == null) {
+      return NextResponse.json({ error: "Este turno no tiene seña." }, { status: 409 });
+    }
+    if ("senaDevuelta" in parsed.data && actual.estado !== "CANCELADO") {
+      return NextResponse.json({ error: "Solo se devuelve la seña de un turno cancelado." }, { status: 409 });
+    }
+    const turno = await prisma.turno.update({
+      where: { id },
+      data:
+        "senaVerificada" in parsed.data
+          ? { senaVerificadaAt: parsed.data.senaVerificada ? new Date() : null }
+          : { senaDevueltaAt: parsed.data.senaDevuelta ? new Date() : null },
     });
     return NextResponse.json({ turno: serializeTurno(turno, user.role) });
   }

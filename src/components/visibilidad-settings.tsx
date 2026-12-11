@@ -16,6 +16,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { SettingsSection } from "@/components/settings-section";
+import { SenaReservaSettings, type SenaConfigInicial } from "@/components/sena-reserva-settings";
 import { CompartirAgendaButton } from "@/components/compartir-agenda-button";
 import { PlacaPerfilDialog } from "@/components/placa-perfil-dialog";
 import { irAConfiguracionTab } from "@/lib/configuracion-tabs";
@@ -87,6 +88,8 @@ type Props = {
   // Motivo, si un admin lo sacó del directorio (ver `src/lib/sanciones.ts`):
   // perfil y agenda pública quedan apagados y no los puede prender.
   fueraDelDirectorioMotivo: string | null;
+  // Seña al reservar (ver `src/lib/sena-reserva.ts`).
+  initialSena: SenaConfigInicial;
 };
 
 export function VisibilidadSettings({
@@ -103,6 +106,7 @@ export function VisibilidadSettings({
   initialReservaPublicaSemanas,
   initialPublicSlug,
   fueraDelDirectorioMotivo,
+  initialSena,
 }: Props) {
   const fueraDelDirectorio = fueraDelDirectorioMotivo !== null;
   const router = useRouter();
@@ -857,6 +861,10 @@ export function VisibilidadSettings({
               Hoy podrían reservar hasta el {fechaLimiteReserva}.
             </p>
           </div>
+        )}
+
+        {reservaPublicaHabilitada && !sinLugaresConHorarios && (
+          <SenaReservaSettings montoConsultaParticular={montoConsultaParticular} initial={initialSena} />
         )}
 
         {reservaPublicaHabilitada && !sinLugaresConHorarios && publicLink && (

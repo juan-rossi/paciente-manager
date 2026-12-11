@@ -35,7 +35,8 @@ const csp = [
   // Grabación del dictado: el audio se maneja como blob.
   "media-src 'self' blob:",
   `connect-src 'self' ${TURNSTILE}`,
-  `frame-src ${TURNSTILE} ${DAILY}`,
+  // 'self': el comprobante de la seña se ve embebido en el modal del turno.
+  `frame-src 'self' ${TURNSTILE} ${DAILY}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
@@ -77,6 +78,19 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // El comprobante de la seña se muestra en un iframe del modal del
+      // turno: solo esta ruta se puede enmarcar, y solo desde nuestro origen.
+      // Va después de la regla general: la última que matchea gana.
+      {
+        source: "/api/turnos/:id/comprobante",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Content-Security-Policy-Report-Only",
+            value: csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'"),
+          },
+        ],
+      },
       // El service worker (public/sw.js) nunca se cachea: si no, un cambio
       // tarda hasta 24 h en llegar a los navegadores que ya lo tienen.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },

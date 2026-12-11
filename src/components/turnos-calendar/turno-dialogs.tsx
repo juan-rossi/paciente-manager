@@ -25,6 +25,8 @@ import {
 import { ESTADO_VISUAL_LABELS, estadoVisualTurno } from "@/lib/turno-estado";
 import { filterTelefono } from "@/lib/utils";
 import { EstadoTurnoIcono, formatHora } from "./utils";
+import { SenaTurnoPanel } from "./sena-turno-panel";
+import { formatMonto } from "@/lib/teleconsulta-cobro";
 import type { TurnoFormState } from "./use-turno-form";
 
 // Diálogos de reservar/editar turno y de cancelarlo.
@@ -68,6 +70,8 @@ export function TurnoDialogs({ state, selectedDate, prepagas, prepagasSinTelecon
     cancelling,
     togglingConfirmado,
     handleToggleConfirmado,
+    verificandoSena,
+    handleToggleSenaVerificada,
     handleSubmitForm,
     handleCancelar,
     modalidadTarget,
@@ -126,7 +130,15 @@ export function TurnoDialogs({ state, selectedDate, prepagas, prepagasSinTelecon
       <Dialog open={formSlot !== null} onOpenChange={(open) => !open && setFormSlot(null)}>
         {/* Una teleconsulta necesita más ancho: las tres acciones de la sala
             (volver a presencial, copiar link, ir a la sala) van en una línea. */}
-        <DialogContent className={editingTurnoId && turnoAbierto?.teleconsulta ? "sm:max-w-[33rem]" : undefined}>
+        <DialogContent
+          className={
+            editingTurnoId && turnoAbierto?.senaMonto != null
+              ? "max-h-[92dvh] overflow-y-auto sm:max-w-xl"
+              : editingTurnoId && turnoAbierto?.teleconsulta
+                ? "sm:max-w-[33rem]"
+                : undefined
+          }
+        >
           <DialogHeader>
             <DialogTitle>{editingTurnoId ? "Editar turno" : "Reservar turno"}</DialogTitle>
           </DialogHeader>
@@ -164,6 +176,13 @@ export function TurnoDialogs({ state, selectedDate, prepagas, prepagasSinTelecon
                   {estado === "CONFIRMADO" ? "Quitar confirmación" : "Marcar confirmado"}
                 </Button>
               </div>
+            )}
+            {editingTurnoId && turnoAbierto && (
+              <SenaTurnoPanel
+                turno={turnoAbierto}
+                verificando={verificandoSena}
+                onToggleVerificada={handleToggleSenaVerificada}
+              />
             )}
             {turnoAbierto && !turnoAbierto.teleconsulta && puedeCambiarModalidad && puedePasarATeleconsulta && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-muted/40 px-3 py-2">
@@ -409,6 +428,12 @@ export function TurnoDialogs({ state, selectedDate, prepagas, prepagasSinTelecon
               </>
             )}
           </p>
+          {cancelTarget?.turno?.senaMonto != null && (
+            <p className="rounded-md border border-orange-300 bg-orange-50/60 px-3 py-2 text-sm dark:border-orange-700 dark:bg-orange-950/30">
+              El paciente pagó una seña de <strong>{formatMonto(cancelTarget.turno.senaMonto)}</strong>. Como el
+              turno se cancela desde el consultorio, corresponde devolvérsela.
+            </p>
+          )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setCancelTarget(null)}>
               Volver

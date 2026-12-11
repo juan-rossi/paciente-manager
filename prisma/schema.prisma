@@ -473,6 +473,21 @@ model User {
   // perfil) y este queda guardado pero sin usar; null = no lo cargó.
   montoTeleconsulta               Int?
   montoTeleconsultaUsaParticular  Boolean           @default(true)
+  // Seña al reservar desde la agenda pública (Configuración > Visibilidad >
+  // Agenda pública, ver `src/lib/sena-reserva.ts`): el paciente transfiere un
+  // porcentaje de `montoConsultaParticular` a `aliasCobro` y adjunta el
+  // comprobante. Solo rige si además están cargados el monto y el alias (ver
+  // `senaActiva`); si falta alguno, la agenda reserva sin pago.
+  senaHabilitada                  Boolean           @default(false)
+  // 10 a 100 (100 = la consulta completa).
+  senaPorcentaje                  Int               @default(50)
+  // true: solo a quien reserva como Particular (sin obra social).
+  senaSoloParticulares            Boolean           @default(false)
+  // Política de devolución si el paciente cancela: hasta cuántas horas antes
+  // del turno se le devuelve. null = no se devuelve; 0 = siempre que cancele.
+  senaDevolucionHoras             Int?              @default(24)
+  // Titular de la cuenta de `aliasCobro`, opcional: lo ve el paciente.
+  titularCobro                    String?
   // Resumen con IA apenas termina la transcripción de un dictado, sin tocar
   // "Resumir con IA" (ver Configuración > Dictado e IA). El interruptor
   // general manda; los otros dos eligen en qué campos aplica. Las
@@ -1093,11 +1108,39 @@ model Turno {
   modalidadCambiadaPorId String?
   modalidadCambiadaPor   User?     @relation("TurnoModalidadCambiadaPor", fields: [modalidadCambiadaPorId], references: [id], onDelete: SetNull)
 
+  // Seña de la reserva online (ver `src/lib/sena-reserva.ts`). Se copian al
+  // reservar: si el médico después cambia la configuración, este turno sigue
+  // con lo que el paciente vio. null = el turno no tuvo seña.
+  senaMonto              Int?
+  senaDevolucionHoras    Int?
+  // "application/pdf" o "image/jpeg" (el archivo está en `TurnoComprobante`).
+  senaComprobanteTipo    String?
+  // El médico/asistente revisó el comprobante. Hasta entonces el turno se ve
+  // "Pendiente de comprobación de pago" (ocupa el horario igual).
+  senaVerificadaAt       DateTime?
+  // Se le devolvió la seña al paciente (turno cancelado).
+  senaDevueltaAt         DateTime?
+  comprobante            TurnoComprobante?
+
   @@index([inicio])
   @@index([doctorId])
   @@index([lugarId])
   @@index([doctorId, avisoPendiente])
   @@index([doctorId, canceladoPorPacienteAt])
+}
+
+// Comprobante de la seña que adjunta el paciente al reservar online. Aparte de
+// `Turno` para que las consultas de la agenda no traigan los bytes. PDF tal
+// cual o imagen re-codificada a JPEG (ver `normalizarArchivoEstudio`).
+model TurnoComprobante {
+  id        String   @id @default(cuid())
+  turnoId   String   @unique
+  turno     Turno    @relation(fields: [turnoId], references: [id], onDelete: Cascade)
+  nombre    String
+  tipo      String
+  tamano    Int
+  datos     Bytes
+  createdAt DateTime @default(now())
 }
 
 model Patient {

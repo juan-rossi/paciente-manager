@@ -10,12 +10,14 @@ type Props = {
   accion: "si" | "no";
   yaConfirmado: boolean;
   puedeCancelar: boolean;
+  // Turno con seña: si cancelando ahora se devuelve o no (ver `avisoSenaAlCancelar`).
+  avisoSena: string | null;
 };
 
 // El botón de la página del link: recién acá se confirma o cancela. Desde
 // cada página hay un link chico a la otra acción, por si el paciente tocó
 // la que no era.
-export function LinkTurnoAccion({ codigo, accion, yaConfirmado, puedeCancelar }: Props) {
+export function LinkTurnoAccion({ codigo, accion, yaConfirmado, puedeCancelar, avisoSena }: Props) {
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState<"si" | "no" | null>(accion === "si" && yaConfirmado ? "si" : null);
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +70,7 @@ export function LinkTurnoAccion({ codigo, accion, yaConfirmado, puedeCancelar }:
         <div>
           <p className="font-semibold">Turno cancelado</p>
           <p className="text-sm text-muted-foreground">Gracias por avisar. El horario quedó libre para otro paciente.</p>
+          {avisoSena && <p className="mt-2 text-sm text-muted-foreground">{avisoSena}</p>}
         </div>
       </div>
     );
@@ -75,6 +78,9 @@ export function LinkTurnoAccion({ codigo, accion, yaConfirmado, puedeCancelar }:
 
   return (
     <div className="flex flex-col gap-3">
+      {accion === "no" && avisoSena && (
+        <p className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-center text-sm">{avisoSena}</p>
+      )}
       {accion === "si" ? (
         <Button size="lg" className="w-full bg-emerald-600 text-white hover:bg-emerald-700" onClick={enviar} disabled={enviando}>
           {enviando ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}

@@ -17,6 +17,7 @@ import {
   puedeCancelarOnline,
 } from "@/lib/turno-cancelacion-reglas";
 import { LinkTurnoAccion } from "./link-turno-accion";
+import { avisoSenaAlCancelar } from "@/lib/sena-reserva";
 
 // El código viaja en la URL: `no-referrer` evita que se filtre en el header
 // Referer, y no se indexa (ver también robots.ts).
@@ -101,6 +102,10 @@ export default async function LinkTurnoPage({ params }: Props) {
           accion={accion}
           yaConfirmado={turno.confirmadoAt !== null}
           puedeCancelar={puedeCancelarOnline(turno.inicio)}
+          avisoSena={avisoSenaAlCancelar(
+            turno.senaMonto != null ? { monto: turno.senaMonto, devolucionHoras: turno.senaDevolucionHoras } : null,
+            turno.inicio
+          )}
         />
       );
     }

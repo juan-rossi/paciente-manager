@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { startOfDayBA } from "@/lib/timezone";
+import { estadoDevolucionSena, type EstadoDevolucion } from "@/lib/sena-reserva";
 
 export type TurnoCanceladoPorPaciente = {
   id: string;
@@ -8,6 +9,8 @@ export type TurnoCanceladoPorPaciente = {
   inicio: string;
   canceladoAt: string;
   lugarNombre: string | null;
+  // Seña de la reserva online, si tuvo (ver `src/lib/sena-reserva.ts`).
+  sena: { monto: number; devolucion: EstadoDevolucion } | null;
 };
 
 // Turnos que el propio paciente canceló (perfil público o link del recordatorio).
@@ -39,6 +42,10 @@ export async function getTurnosCanceladosPorPacientes(
       telefono: true,
       inicio: true,
       canceladoPorPacienteAt: true,
+      estado: true,
+      senaMonto: true,
+      senaDevolucionHoras: true,
+      senaDevueltaAt: true,
       lugar: { select: { nombre: true } },
     },
   });
@@ -50,5 +57,9 @@ export async function getTurnosCanceladosPorPacientes(
     inicio: t.inicio.toISOString(),
     canceladoAt: t.canceladoPorPacienteAt!.toISOString(),
     lugarNombre: t.lugar.nombre,
+    sena:
+      t.senaMonto != null
+        ? { monto: t.senaMonto, devolucion: estadoDevolucionSena(t) ?? "NO_CORRESPONDE" }
+        : null,
   }));
 }

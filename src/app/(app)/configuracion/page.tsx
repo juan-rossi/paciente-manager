@@ -327,6 +327,14 @@ export default async function ConfiguracionPage({ searchParams }: Props) {
               initialReservaPublicaSemanas={user.reservaPublicaSemanas}
               initialPublicSlug={user.publicSlug}
               fueraDelDirectorioMotivo={user.fueraDelDirectorioAt ? (user.fueraDelDirectorioMotivo ?? "") : null}
+              initialSena={{
+                senaHabilitada: user.senaHabilitada,
+                senaPorcentaje: user.senaPorcentaje,
+                senaSoloParticulares: user.senaSoloParticulares,
+                senaDevolucionHoras: user.senaDevolucionHoras,
+                aliasCobro: user.aliasCobro,
+                titularCobro: user.titularCobro,
+              }}
             />
           </TabsContent>
           <TabsContent value="seguridad" className="w-full">

@@ -7,6 +7,7 @@ import { getTurnoVigenteParaPerfil } from "@/lib/turno-cancelacion-publica";
 import { nombreDoctor } from "@/lib/seo";
 import { redesDeUsuario } from "@/lib/redes-sociales";
 import { PublicBookingCalendar } from "@/components/marketing/public-booking-calendar";
+import { senaPublicaDe } from "@/lib/sena-reserva";
 import { LugarCard, PerfilShell } from "@/components/marketing/perfil-publico-partes";
 
 export const dynamic = "force-dynamic";
@@ -75,6 +76,7 @@ export default async function AgendaLugarPage({ params }: Props) {
     >
         {disponible ? (
           <PublicBookingCalendar slug={doctor.publicSlug!} turnoActivo={turnoActivo} lugares={[lugar]} abrirWizardEnMobile
+            sena={senaPublicaDe(doctor)}
             prepagas={doctor.prepagas.map(({ prepaga }) => prepaga.nombre)}
             prepagasSinTeleconsulta={doctor.prepagas.filter((p) => !p.aceptaTeleconsulta).map(({ prepaga }) => prepaga.nombre)}
           />

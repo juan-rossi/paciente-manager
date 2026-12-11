@@ -12,6 +12,12 @@ export type TurnoInfo = {
   recordatorioEnviado: boolean;
   confirmadoAt: string | null;
   teleconsulta?: boolean;
+  // Seña de la reserva online (ver `src/lib/sena-reserva.ts`).
+  senaMonto?: number | null;
+  senaDevolucionHoras?: number | null;
+  senaComprobanteTipo?: string | null;
+  senaVerificadaAt?: string | null;
+  senaDevueltaAt?: string | null;
 };
 
 export type Slot = {

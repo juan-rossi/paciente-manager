@@ -25,6 +25,7 @@ export function useTurnoForm({ selectedDate, loadSlots }: {
   const [cancelTarget, setCancelTarget] = useState<Slot | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [togglingConfirmado, setTogglingConfirmado] = useState(false);
+  const [verificandoSena, setVerificandoSena] = useState(false);
 
   // Diálogo de confirmación de "Pasar a teleconsulta" / "Volver a
   // presencial" (ver `Turno.teleconsulta`).
@@ -150,6 +151,32 @@ export function useTurnoForm({ selectedDate, loadSlots }: {
     }
   }
 
+  // Seña de la reserva online: el médico/asistente revisó el comprobante (o
+  // deshace la verificación). Ver `src/lib/sena-reserva.ts`.
+  async function handleToggleSenaVerificada() {
+    const turno = formSlot?.turno;
+    if (!turno) return;
+    setVerificandoSena(true);
+    try {
+      const response = await fetch(`/api/turnos/${turno.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ senaVerificada: !turno.senaVerificadaAt }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error ?? "No se pudo actualizar el turno.");
+        return;
+      }
+      setFormSlot((slot) =>
+        slot?.turno ? { ...slot, turno: { ...slot.turno, senaVerificadaAt: data.turno.senaVerificadaAt } } : slot
+      );
+      await loadSlots(selectedDate);
+    } finally {
+      setVerificandoSena(false);
+    }
+  }
+
   // Cierra el diálogo de edición y abre la confirmación del cambio de
   // modalidad (mismo patrón que "Cancelar turno").
   function openCambioModalidad() {
@@ -247,6 +274,8 @@ export function useTurnoForm({ selectedDate, loadSlots }: {
     setCancelling,
     togglingConfirmado,
     handleToggleConfirmado,
+    verificandoSena,
+    handleToggleSenaVerificada,
     modalidadTarget,
     setModalidadTarget,
     consentimientoRemoto,

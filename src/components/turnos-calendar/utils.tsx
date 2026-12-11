@@ -1,5 +1,5 @@
 import { LUGAR_TIPO_LABEL, nombreLugar, type LugarTrabajoTipo } from "@/lib/lugar-tipo";
-import { Building2, Check, Clock, Mail, MapPin, Video, X, type LucideIcon } from "lucide-react";
+import { Banknote, Building2, Check, Clock, Mail, MapPin, Video, X, type LucideIcon } from "lucide-react";
 import { rangesOverlap } from "@/lib/bloques-dia";
 import { ESTADO_VISUAL_LABELS, type EstadoVisualTurno } from "@/lib/turno-estado";
 import { formatHoraBA, getMinutesSinceMidnightBA } from "@/lib/timezone";
@@ -47,6 +47,8 @@ export function TeleconsultaBadge({ className }: { className?: string }) {
 export const ESTADO_TURNO_BLOQUE: Record<EstadoVisualTurno, string> = {
   NUEVO:
     "border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800/40 dark:text-slate-200 dark:hover:bg-slate-800/70",
+  PAGO_PENDIENTE:
+    "border-orange-300 bg-orange-50 text-orange-900 hover:bg-orange-100 dark:border-orange-700 dark:bg-orange-950/40 dark:text-orange-200 dark:hover:bg-orange-950/70",
   RECORDATORIO_ENVIADO: "border-primary/30 bg-primary/10 text-primary hover:bg-primary/20",
   CONFIRMADO:
     "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950/80",
@@ -56,6 +58,7 @@ export const ESTADO_TURNO_BLOQUE: Record<EstadoVisualTurno, string> = {
 
 const ESTADO_TURNO_ICONO: Record<EstadoVisualTurno, { fondo: string; Icono: LucideIcon | null }> = {
   NUEVO: { fondo: "bg-slate-400 dark:bg-slate-500", Icono: null },
+  PAGO_PENDIENTE: { fondo: "bg-orange-500", Icono: Banknote },
   RECORDATORIO_ENVIADO: { fondo: "bg-primary", Icono: Mail },
   CONFIRMADO: { fondo: "bg-emerald-500", Icono: Check },
   CANCELADO: { fondo: "bg-rose-500", Icono: X },

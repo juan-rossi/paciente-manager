@@ -8,6 +8,7 @@ import { descripcionPerfil, nombreDoctor, perfilJsonLd } from "@/lib/seo";
 import { redesDeUsuario } from "@/lib/redes-sociales";
 import { JsonLd } from "@/components/seo/json-ld";
 import { PublicBookingCalendar } from "@/components/marketing/public-booking-calendar";
+import { senaPublicaDe } from "@/lib/sena-reserva";
 import {
   ContactField,
   LugarCard,
@@ -148,6 +149,7 @@ export default async function PerfilPublicoPage({ params, searchParams }: Props)
           <PublicBookingCalendar
             slug={doctor.publicSlug!}
             turnoActivo={turnoActivo}
+            sena={senaPublicaDe(doctor)}
             lugares={lugaresReservables}
             lugarDestacado={lugarDestacado}
             prepagas={doctor.prepagas.map(({ prepaga }) => prepaga.nombre)}

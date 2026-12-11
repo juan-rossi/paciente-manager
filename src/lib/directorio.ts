@@ -9,6 +9,7 @@ import { formatDateParamBA } from "@/lib/timezone";
 import { getDisponibilidadPublica } from "@/lib/public-booking";
 import { SIN_SANCION } from "@/lib/sanciones";
 import { getTeleconsultaDelMedico } from "@/lib/teleconsulta-medico";
+import { senaPublicaDe, type ConfigSena } from "@/lib/sena-reserva";
 
 const doctorPublicoSelect = {
   id: true,
@@ -369,6 +370,12 @@ export async function getDoctorPublicoPorSlug(slug: string) {
       perfilPublicadoAt: true,
       montoConsultaParticular: true,
       montoConsultaVisible: true,
+      senaHabilitada: true,
+      senaPorcentaje: true,
+      senaSoloParticulares: true,
+      senaDevolucionHoras: true,
+      aliasCobro: true,
+      titularCobro: true,
       whatsappComunidadUrl: true,
       instagramUrl: true,
       facebookUrl: true,
@@ -475,11 +482,14 @@ export async function getSlugsPerfilesPublicos(): Promise<{ slug: string; public
 }
 
 // Precio de la consulta particular para el perfil público: solo con el perfil
-// público prendido y si el médico eligió mostrarlo (arranca oculto).
-export function montoConsultaPublico(doctor: {
+// público prendido y si el médico eligió mostrarlo (arranca oculto). Si pide
+// seña al reservar (ver `src/lib/sena-reserva.ts`) se muestra siempre: el
+// paciente tiene que saber sobre qué monto se calcula lo que transfiere.
+export function montoConsultaPublico(doctor: ConfigSena & {
   perfilPublico: boolean;
   montoConsultaVisible: boolean;
-  montoConsultaParticular: number | null;
+  reservaPublicaHabilitada: boolean;
 }): number | null {
+  if (doctor.reservaPublicaHabilitada && senaPublicaDe(doctor)) return doctor.montoConsultaParticular;
   return doctor.perfilPublico && doctor.montoConsultaVisible ? doctor.montoConsultaParticular : null;
 }

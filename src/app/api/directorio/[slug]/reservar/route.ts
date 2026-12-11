@@ -13,6 +13,9 @@ import {
 import { conAgendaDelMedico } from "@/lib/agenda-lock";
 import { esOrigenBusqueda } from "@/lib/metricas-busqueda-origen";
 import { registrarMetricaBusqueda } from "@/lib/metricas-busqueda";
+import { reservaRequiereSena, senaPublicaDe } from "@/lib/sena-reserva";
+import { BYTES_MAXIMOS_ESTUDIO, nombreArchivoEstudio } from "@/lib/estudio-clinico";
+import { normalizarArchivoEstudio, type ArchivoEstudio } from "@/lib/estudio-archivo";
 
 type RouteParams = { params: Promise<{ slug: string }> };
 
@@ -27,7 +30,23 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     );
   }
 
-  const body = await request.json().catch(() => null);
+  // Con seña (ver `src/lib/sena-reserva.ts`) llega como multipart: los datos
+  // en `datos` (el mismo JSON de siempre) y el archivo en `comprobante`.
+  let body: unknown = null;
+  let archivo: Blob | null = null;
+  if (request.headers.get("content-type")?.includes("multipart/form-data")) {
+    const form = await request.formData().catch(() => null);
+    const datos = form?.get("datos");
+    try {
+      body = typeof datos === "string" ? JSON.parse(datos) : null;
+    } catch {
+      body = null;
+    }
+    const adjunto = form?.get("comprobante");
+    archivo = adjunto instanceof Blob && adjunto.size > 0 ? adjunto : null;
+  } else {
+    body = await request.json().catch(() => null);
+  }
   // `turnstileToken` no es un dato del turno -- se saca aparte antes de
   // validar el resto contra `reservaPublicaInputSchema`, que no lo conoce.
   const turnstileToken =
@@ -108,6 +127,37 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
   }
 
+  // Seña: se decide con la configuración del médico, el lugar del slot y la
+  // cobertura elegida, nunca con algo que diga el cliente. El archivo se
+  // valida por sus bytes (PDF, o imagen que se re-codifica a JPEG sin
+  // metadatos) antes de tomar la agenda, que es lo caro.
+  const sena = senaPublicaDe(doctor);
+  const requiereSena = reservaRequiereSena(sena, {
+    lugarTipo: lugar?.tipo,
+    obraSocial: parsed.data.obraSocial,
+  });
+  let comprobante: (ArchivoEstudio & { nombre: string }) | null = null;
+  if (requiereSena) {
+    if (!archivo) {
+      return NextResponse.json({ error: "Adjuntá el comprobante de la transferencia." }, { status: 400 });
+    }
+    if (archivo.size > BYTES_MAXIMOS_ESTUDIO) {
+      return NextResponse.json({ error: "El comprobante pesa más de 4 MB." }, { status: 413 });
+    }
+    const normalizado = await normalizarArchivoEstudio(Buffer.from(await archivo.arrayBuffer()));
+    if (!normalizado) {
+      return NextResponse.json(
+        { error: "El comprobante tiene que ser un PDF o una imagen (JPG o PNG)." },
+        { status: 400 }
+      );
+    }
+    const original = archivo instanceof File ? archivo.name : "";
+    comprobante = {
+      ...normalizado,
+      nombre: nombreArchivoEstudio(original || "comprobante", normalizado.tipo),
+    };
+  }
+
   const fin = new Date(inicio.getTime() + doctor.slotDurationMinutes * 60_000);
 
   const patient = parsed.data.dni
@@ -173,6 +223,23 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         origen: "ONLINE",
         teleconsulta: esTeleconsulta,
         consentimientoRemotoAt: esTeleconsulta ? new Date() : null,
+        // Queda "Pendiente de comprobación de pago" hasta que el médico o
+        // el asistente revise el comprobante (`senaVerificadaAt`).
+        ...(sena && comprobante
+          ? {
+              senaMonto: sena.monto,
+              senaDevolucionHoras: sena.devolucionHoras,
+              senaComprobanteTipo: comprobante.tipo,
+              comprobante: {
+                create: {
+                  nombre: comprobante.nombre,
+                  tipo: comprobante.tipo,
+                  tamano: comprobante.datos.length,
+                  datos: new Uint8Array(comprobante.datos),
+                },
+              },
+            }
+          : {}),
       },
     });
     return { turno } as const;
@@ -188,7 +255,12 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   }
 
   const res = NextResponse.json(
-    { ok: true, inicio: turno.inicio.toISOString(), fin: turno.fin.toISOString() },
+    {
+      ok: true,
+      inicio: turno.inicio.toISOString(),
+      fin: turno.fin.toISOString(),
+      pagoPendiente: turno.senaMonto != null,
+    },
     { status: 201 }
   );
   res.cookies.set(nombreCookieTurno(slug), token, opcionesCookieTurno(turno.fin));

@@ -49,6 +49,9 @@ export async function buscarTurnoPorToken(doctorId: string, token: string) {
       id: true,
       inicio: true,
       fin: true,
+      senaMonto: true,
+      senaDevolucionHoras: true,
+      senaVerificadaAt: true,
       lugar: { select: { nombre: true, direccion: true } },
     },
   });
@@ -62,5 +65,13 @@ export async function getTurnoVigenteParaPerfil(doctorId: string, slug: string) 
     inicio: turno.inicio.toISOString(),
     lugarNombre: nombreLugar(turno.lugar),
     direccion: turno.lugar.direccion,
+    sena:
+      turno.senaMonto != null
+        ? {
+            monto: turno.senaMonto,
+            devolucionHoras: turno.senaDevolucionHoras,
+            verificada: turno.senaVerificadaAt !== null,
+          }
+        : null,
   };
 }

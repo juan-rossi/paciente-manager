@@ -21,6 +21,12 @@ export type SerializedTurno = {
   confirmadoAt: string | null;
   // El turno se atiende por videollamada (ver `Turno.teleconsulta`).
   teleconsulta: boolean;
+  // Seña de la reserva online (ver `src/lib/sena-reserva.ts`).
+  senaMonto: number | null;
+  senaDevolucionHoras: number | null;
+  senaComprobanteTipo: string | null;
+  senaVerificadaAt: string | null;
+  senaDevueltaAt: string | null;
 };
 
 export type DaySlot = {
@@ -178,6 +184,8 @@ export async function getDaySlots(
         ...turno,
         fechaNacimiento: turno.fechaNacimiento?.toISOString() ?? null,
         confirmadoAt: turno.confirmadoAt?.toISOString() ?? null,
+        senaVerificadaAt: turno.senaVerificadaAt?.toISOString() ?? null,
+        senaDevueltaAt: turno.senaDevueltaAt?.toISOString() ?? null,
       },
       role
     ) as SerializedTurno;
