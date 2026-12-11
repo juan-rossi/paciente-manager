@@ -255,7 +255,8 @@ export function indicadoresPara(
     case "GINECOLOGICA":
       return [i.peso, i.presion, i.alturaUterina, i.frecuenciaCardiacaFetal];
     case "PSIQUIATRICA":
-      return [i.peso, i.presion, i.cintura, i.litemia];
+      // FC: taquicardia con clozapina y otros psicofármacos.
+      return [i.peso, i.presion, i.frecuenciaCardiaca, i.cintura, i.litemia];
     case "NUTRICION":
       return [i.peso, i.cintura, i.porcentajeGrasa];
     case "OFTALMOLOGICA":

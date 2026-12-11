@@ -451,9 +451,11 @@ export const CAMPOS_EXAMEN_FISICO = [
   "tumefaccion",
 ] as const;
 
-// Signos vitales que algunos grupos cargan desde su propia pestaña (control
-// clínico de psiquiatría, antropometría de nutrición): no cuentan como
-// "examen físico cargado".
+// Signos vitales que algunos grupos cargan desde su propia pestaña (estatura
+// en psiquiatría, antropometría de nutrición): no cuentan como "examen físico
+// cargado". Psiquiatría además ignora peso, presión y FC: su pestaña los
+// cargaba antes de que pasaran a los controles, y no había psiquiatras usando
+// la app cuando se sacaron, así que no abren el examen físico.
 const SIGNOS_PROPIOS: Partial<Record<GrupoEspecialidad, readonly string[]>> = {
   PSIQUIATRICA: ["pesoActual", "estatura", "presionArterial", "frecuenciaCardiaca"],
   NUTRICION: ["pesoActual", "pesoHabitual", "estatura"],

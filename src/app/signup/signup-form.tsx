@@ -184,6 +184,9 @@ export function SignupForm() {
           quiereImportarHC,
           turnstileToken,
         }),
+        // Sin tope, un servidor colgado deja el botón en "Creando cuenta..."
+        // para siempre; así cae en el catch y se puede reintentar.
+        signal: AbortSignal.timeout(30_000),
       });
       const data = await response.json();
 
@@ -208,8 +211,12 @@ export function SignupForm() {
 
       router.replace("/dashboard");
       router.refresh();
-    } catch {
-      setError("No se pudo conectar con el servidor.");
+    } catch (err) {
+      setError(
+        err instanceof DOMException && err.name === "TimeoutError"
+          ? "El servidor está tardando demasiado. Probá de nuevo en un momento."
+          : "No se pudo conectar con el servidor.",
+      );
       renovarTurnstile();
     } finally {
       if (!exito) {

@@ -9,7 +9,7 @@ describe("tieneExamenFisicoCargado", () => {
 
   it("no cuenta los signos que el grupo carga desde su propia pestaña", () => {
     expect(tieneExamenFisicoCargado({ pesoActual: "80", estatura: "1,70" }, "NUTRICION")).toBe(false);
-    expect(tieneExamenFisicoCargado({ presionArterial: "120/80" }, "PSIQUIATRICA")).toBe(false);
+    expect(tieneExamenFisicoCargado({ estatura: "1,70", presionArterial: "120/80" }, "PSIQUIATRICA")).toBe(false);
     expect(tieneExamenFisicoCargado({ presionArterial: "120/80" }, "DERMATOLOGICA")).toBe(true);
   });
 });

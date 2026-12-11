@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Activity, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -73,7 +74,8 @@ function partesDe(fecha: string) {
 
 // Dato derivado que acompaña a cada control según el grupo: la edad en
 // pediatría, la edad gestacional en obstetricia (con la FUM cargada) y el IMC
-// en nutrición (con la estatura cargada).
+// en nutrición y psiquiatría (con la estatura cargada; en psiquiatría, por el
+// riesgo metabólico de los antipsicóticos).
 function columnaContexto(
   grupo: GrupoEspecialidad,
   ctx: Pick<Props, "fechaNacimiento" | "fum" | "estatura">
@@ -92,7 +94,7 @@ function columnaContexto(
       },
     };
   }
-  if (grupo === "NUTRICION" && ctx.estatura) {
+  if ((grupo === "NUTRICION" || grupo === "PSIQUIATRICA") && ctx.estatura) {
     const estatura = ctx.estatura;
     return {
       titulo: "IMC",
@@ -167,6 +169,9 @@ export function ControlesManager({
       }),
     })).filter((c) => c.puntos.length > 1);
   };
+  // La ficha cuenta los controles en la pestaña (y el resumen muestra el
+  // último): se refresca después de guardar o eliminar.
+  const router = useRouter();
   const [controles, setControles] = useState<ControlValue[]>(initialControles);
   const [abierto, setAbierto] = useState(false);
   const [editando, setEditando] = useState<string | null>(null);
@@ -259,6 +264,7 @@ export function ControlesManager({
       const guardado = controlFromDb(data.control);
       setControles((prev) => (editando ? prev.map((c) => (c.id === editando ? guardado : c)) : [...prev, guardado]));
       setAbierto(false);
+      router.refresh();
     } catch {
       setError("No se pudo guardar el control. Revisá la conexión.");
     } finally {
@@ -279,6 +285,7 @@ export function ControlesManager({
       }
       setControles((prev) => prev.filter((c) => c.id !== eliminarId));
       setEliminarId(null);
+      router.refresh();
     } catch {
       setError("No se pudo eliminar el control. Revisá la conexión.");
     } finally {

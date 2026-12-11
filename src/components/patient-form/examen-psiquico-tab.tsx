@@ -1,4 +1,4 @@
-import { Activity, Brain } from "lucide-react";
+import { Brain, Ruler } from "lucide-react";
 import { EXAMEN_PSIQUICO } from "./constants";
 import { FormSection, TextAreaField, TextField } from "./fields";
 import type { PatientFormValues } from "./types";
@@ -9,8 +9,9 @@ type Props = {
 };
 
 // Psiquiatría (ver esPsiquiatrica()): examen psíquico en lugar del examen
-// físico. El control clínico reusa las columnas de signos vitales (peso y
-// presión importan para seguir antipsicóticos y estabilizadores).
+// físico. Peso, presión y frecuencia cardíaca se siguen en los controles con
+// fecha (ver indicadoresPara()); acá queda solo la estatura, que es fija y
+// sirve para el IMC de cada control.
 export function ExamenPsiquicoTab({ values, onChange }: Props) {
   return (
     <div className="flex flex-col gap-8">
@@ -27,18 +28,12 @@ export function ExamenPsiquicoTab({ values, onChange }: Props) {
         ))}
       </FormSection>
 
-      <FormSection title="Control clínico" icon={Activity}>
-        <TextField label="Peso" value={values.pesoActual} onChange={(v) => onChange("pesoActual", v)} />
-        <TextField label="Estatura" value={values.estatura} onChange={(v) => onChange("estatura", v)} />
+      <FormSection title="Medidas" icon={Ruler}>
         <TextField
-          label="Presión arterial"
-          value={values.presionArterial}
-          onChange={(v) => onChange("presionArterial", v)}
-        />
-        <TextField
-          label="Frecuencia cardíaca"
-          value={values.frecuenciaCardiaca}
-          onChange={(v) => onChange("frecuenciaCardiaca", v)}
+          label="Estatura"
+          helpText="En metros o centímetros. Se usa para el IMC de los controles"
+          value={values.estatura}
+          onChange={(v) => onChange("estatura", v)}
         />
       </FormSection>
     </div>
