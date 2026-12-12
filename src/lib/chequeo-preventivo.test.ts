@@ -3,6 +3,7 @@ import {
   ITEM_PREVENTIVO_IDS,
   ITEMS_PREVENTIVOS,
   chequeoPreventivoDesdeDb,
+  datosChequeoPreventivo,
   describirChequeoPreventivo,
   estadoPreventivo,
   filasPreventivas,
@@ -77,7 +78,7 @@ describe("chequeo preventivo", () => {
     const filas = filasPreventivas(
       { edad: 30, sexo: "FEMENINO", fumador: false },
       { mamografia: { fecha: "2025", nota: "" } },
-      HOY
+      HOY,
     );
     expect(ids(filas)).toContain("mamografia");
   });
@@ -122,7 +123,7 @@ describe("chequeo preventivo", () => {
     const filas = filasPreventivas(
       { edad: 30, sexo: "FEMENINO", fumador: false },
       { pap: { fecha: "2020", nota: "" }, dobleAdultos: { fecha: "2020", nota: "" } },
-      HOY
+      HOY,
     );
     expect(resumenPreventivo(filas)).toBe("1 vencido · 2 sin registrar");
   });
@@ -147,7 +148,7 @@ describe("chequeo preventivo", () => {
         pap: { fecha: "", nota: "" },
         inventado: { fecha: "2020", nota: "" },
         mamografia: "2020",
-      })
+      }),
     ).toEqual({ antigripal: { fecha: "04/2025", nota: "" } });
     expect(chequeoPreventivoDesdeDb(null)).toEqual({});
   });
@@ -157,7 +158,7 @@ describe("chequeo preventivo", () => {
       describirChequeoPreventivo({
         pap: { fecha: "03/2024", nota: "HPV negativo" },
         antigripal: { fecha: "04/2025", nota: "" },
-      })
+      }),
     ).toBe("Antigripal: 04/2025; PAP o test de HPV: 03/2024 (HPV negativo)");
     expect(describirChequeoPreventivo({})).toBe("—");
   });
@@ -166,5 +167,17 @@ describe("chequeo preventivo", () => {
     const antes = { chequeoPreventivo: { pap: { nota: "ok", fecha: "2024" } } };
     const despues = { chequeoPreventivo: { pap: { fecha: "2024", nota: "ok" } } };
     expect(calcularDiffAnterior(antes, despues)).toBeNull();
+  });
+
+  it("arma los datos para la copia de la historia clínica", () => {
+    expect(
+      datosChequeoPreventivo({
+        pap: { fecha: "03/2024", nota: "HPV negativo" },
+        antigripal: { fecha: "", nota: "no quiso" },
+      }),
+    ).toEqual([
+      { label: "Antigripal", value: "no quiso" },
+      { label: "PAP o test de HPV", value: "03/2024 · HPV negativo" },
+    ]);
   });
 });

@@ -29,6 +29,7 @@ import {
 } from "@/components/patient-form/constants";
 import { grupoEspecialidad } from "@/lib/especialidad";
 import { datosTabaquismo } from "@/lib/tabaquismo";
+import { datosChequeoPreventivo } from "@/lib/chequeo-preventivo";
 import { describirProcedimiento, procedimientosDesdeDb } from "@/lib/procedimientos";
 import { TIME_ZONE } from "@/lib/timezone";
 import { practicaVisitaFromDb } from "@/lib/practica-odontologica";
@@ -342,6 +343,8 @@ export default async function HistoriaClinicaPage({ params }: Props) {
             </div>
           </Seccion>
         )}
+
+        <Seccion titulo="Chequeo preventivo" fields={datosChequeoPreventivo(patient.chequeoPreventivo)} />
 
         <Seccion
           titulo="Signos vitales"

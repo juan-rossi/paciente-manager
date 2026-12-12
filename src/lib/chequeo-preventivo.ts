@@ -421,3 +421,13 @@ export function pacientePreventivo(p: {
 
 // Ancla de la sección del formulario (el link "Actualizar" de la ficha).
 export const ANCLA_CHEQUEO_PREVENTIVO = "chequeo-preventivo";
+
+// Para la copia de la historia clínica: lo cargado, en el orden de la lista
+// ("03/2024 · HPV negativo"). Sin el estado: depende del día en que se mira.
+export function datosChequeoPreventivo(json: unknown): { label: string; value: string }[] {
+  const chequeo = chequeoPreventivoDesdeDb(json);
+  return ITEMS_PREVENTIVOS.filter((i) => chequeo[i.id]).map((i) => {
+    const r = chequeo[i.id]!;
+    return { label: i.label, value: [r.fecha.trim(), r.nota.trim()].filter(Boolean).join(" · ") };
+  });
+}
