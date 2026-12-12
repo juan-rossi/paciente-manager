@@ -11,6 +11,7 @@ describe("examenEspecialidad", () => {
     expect(examenEspecialidad("DERMATOLOGICA")?.titulo).toBe("Examen dermatológico");
     expect(examenEspecialidad("KINESIOLOGIA")?.titulo).toBe("Evaluación kinésica");
     expect(examenEspecialidad("NEUROLOGICA")?.titulo).toBe("Examen neurológico");
+    expect(examenEspecialidad("UROLOGICA")?.titulo).toBe("Examen urológico");
     expect(examenEspecialidad("MEDICA")).toBeNull();
   });
 

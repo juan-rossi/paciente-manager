@@ -167,6 +167,21 @@ export type PatientFormValues = {
   neuMarcha: string;
   neuMeningeos: string;
   neuEscalas: string;
+  // Examen urológico (ver examenes-especialidad.ts).
+  uroPunoPercusionDer: string;
+  uroPunoPercusionIzq: string;
+  uroAbdomen: string;
+  uroTesticuloDer: string;
+  uroTesticuloIzq: string;
+  uroCordonDer: string;
+  uroCordonIzq: string;
+  uroPene: string;
+  uroPerine: string;
+  uroTactoRectal: string;
+  uroProstata: string;
+  uroOrina: string;
+  uroResiduo: string;
+  uroFlujometria: string;
 
   // Examen fisico - signos vitales
   frecuenciaCardiaca: string;

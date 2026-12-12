@@ -94,6 +94,12 @@ describe("grupoEspecialidad", () => {
     expect(especialidadesParaTitulo("DR").map((o) => o.value)).toContain("NEUMONOLOGIA");
   });
 
+  it("urología es su propio grupo y sigue con el examen físico", () => {
+    expect(grupoEspecialidad("UROLOGIA")).toBe("UROLOGICA");
+    expect(usaExamenFisico("UROLOGIA")).toBe(true);
+    expect(especialidadesParaTitulo("DR").map((o) => o.value)).toContain("UROLOGIA");
+  });
+
   it("neurología es su propio grupo y sigue con el examen físico; la infantil queda en pediatría", () => {
     expect(grupoEspecialidad("NEUROLOGIA")).toBe("NEUROLOGICA");
     expect(usaExamenFisico("NEUROLOGIA")).toBe(true);

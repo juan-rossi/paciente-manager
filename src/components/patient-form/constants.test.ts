@@ -59,6 +59,7 @@ describe("antecedentesPara", () => {
       "GERIATRICA",
       "RESPIRATORIA",
       "NEUROLOGICA",
+      "UROLOGICA",
       "ESTETICA",
       "PSICOLOGIA",
       "ODONTOLOGICA",
@@ -264,6 +265,24 @@ describe("neurología", () => {
     expect(ANTECEDENTE_LABELS.get("ACV_AIT")).toBe("ACV o AIT");
     expect(ANTECEDENTE_LABELS.get("CONVULSIONES")).toBe("Convulsiones (incluye febriles)");
     expect(ANTECEDENTE_LABELS.get("TRAUMATISMOS_PREVIOS")).toBe("Traumatismos o fracturas previas");
+  });
+});
+
+describe("urología", () => {
+  it("avisa anticoagulación, sonda y alergias", () => {
+    expect(
+      alertasClinicas("UROLOGICA", [
+        { tipo: "ALERGIA", respuesta: true, descripcion: "contraste yodado" },
+        { tipo: "LITIASIS_URINARIA", respuesta: true },
+        { tipo: "ANTICOAGULANTES", respuesta: true, medicacion: "rivaroxabán 20 mg" },
+      ])
+    ).toEqual(["Anticoagulado (rivaroxabán 20 mg)", "Alergia (contraste yodado)"]);
+  });
+
+  it("los tipos nuevos tienen su etiqueta y los reusados conservan la de siempre", () => {
+    expect(ANTECEDENTE_LABELS.get("LITIASIS_URINARIA")).toBe("Litiasis urinaria (cálculos)");
+    expect(ANTECEDENTE_LABELS.get("SONDA_VESICAL")).toBe("Sonda vesical o cateterismo intermitente");
+    expect(ANTECEDENTE_LABELS.get("PROSTATA")).toBe("Próstata");
   });
 });
 

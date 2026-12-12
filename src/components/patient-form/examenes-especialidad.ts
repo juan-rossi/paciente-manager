@@ -3,7 +3,7 @@ import type { PatientFormValues } from "./types";
 
 // Exámenes de órgano que reemplazan al examen físico general en las
 // especialidades que examinan un solo órgano (oftalmología, ORL,
-// dermatología). Los exámenes estético y neurológico van además del físico
+// dermatología). Los exámenes estético, neurológico y urológico van además del físico
 // (ver usaExamenFisico()). Una misma pestaña (ExamenEspecialidadTab) y una misma
 // sección de la copia de la historia clínica los dibujan a partir de esta
 // configuración.
@@ -440,6 +440,93 @@ const KINESIOLOGIA: ExamenEspecialidad = {
   ],
 };
 
+// Urología: como el neurológico, se suma al examen físico general. Riñones,
+// testículos y cordón van por lado (D/I).
+const UROLOGIA: ExamenEspecialidad = {
+  titulo: "Examen urológico",
+  secciones: [
+    {
+      titulo: "Abdomen y región lumbar",
+      bilaterales: [
+        {
+          label: "Puño-percusión lumbar",
+          ayuda: "Positiva o negativa",
+          derecho: "uroPunoPercusionDer",
+          izquierdo: "uroPunoPercusionIzq",
+        },
+      ],
+      campos: [
+        {
+          label: "Riñones, vejiga y cicatrices",
+          ayuda: "Riñones palpables, globo vesical, dolor en hipogastrio, cicatrices quirúrgicas, hernias",
+          campo: "uroAbdomen",
+          largo: true,
+        },
+      ],
+    },
+    {
+      titulo: "Genitales",
+      bilaterales: [
+        {
+          label: "Testículo",
+          ayuda: "Volumen (ml), consistencia, nódulos, dolor",
+          derecho: "uroTesticuloDer",
+          izquierdo: "uroTesticuloIzq",
+        },
+        {
+          label: "Epidídimo y cordón",
+          ayuda: "Varicocele (grado, con Valsalva), hidrocele, quistes, deferente",
+          derecho: "uroCordonDer",
+          izquierdo: "uroCordonIzq",
+        },
+      ],
+      campos: [
+        {
+          label: "Pene y meato",
+          ayuda: "Fimosis, curvatura, placas (Peyronie), lesiones, posición del meato, secreción",
+          campo: "uroPene",
+          largo: true,
+          mitad: true,
+        },
+        {
+          label: "Periné y piso pelviano",
+          ayuda: "Prolapso, pérdida con la tos o el esfuerzo, sensibilidad perineal",
+          campo: "uroPerine",
+          largo: true,
+          mitad: true,
+        },
+      ],
+    },
+    {
+      titulo: "Tacto rectal",
+      campos: [
+        {
+          label: "Tacto rectal",
+          ayuda: "Tono del esfínter, ampolla rectal",
+          campo: "uroTactoRectal",
+          largo: true,
+          mitad: true,
+        },
+        {
+          label: "Próstata",
+          ayuda: "Tamaño estimado (g), consistencia, límites, surco, nódulos, dolor",
+          campo: "uroProstata",
+          largo: true,
+          mitad: true,
+        },
+      ],
+    },
+    {
+      titulo: "Micción",
+      campos: [
+        { label: "Orina y tira reactiva", ayuda: "Aspecto, hematuria, leucocitos, nitritos", campo: "uroOrina" },
+        { label: "Residuo postmiccional", ayuda: "En ml, por ecografía o sondaje", campo: "uroResiduo" },
+        { label: "Flujometría", ayuda: "Qmax (ml/s), volumen orinado, curva", campo: "uroFlujometria" },
+      ],
+    },
+  ],
+};
+
 const EXAMENES: Partial<Record<GrupoEspecialidad, ExamenEspecialidad>> = {
   LOCOMOTOR,
   KINESIOLOGIA,
@@ -448,6 +535,7 @@ const EXAMENES: Partial<Record<GrupoEspecialidad, ExamenEspecialidad>> = {
   DERMATOLOGICA: DERMATOLOGIA,
   ESTETICA,
   NEUROLOGICA: NEUROLOGIA,
+  UROLOGICA: UROLOGIA,
 };
 
 export function examenEspecialidad(grupo: GrupoEspecialidad): ExamenEspecialidad | null {
@@ -462,6 +550,7 @@ export const EXAMENES_ESPECIALIDAD: readonly ExamenEspecialidad[] = [
   DERMATOLOGIA,
   ESTETICA,
   NEUROLOGIA,
+  UROLOGIA,
   LOCOMOTOR,
   KINESIOLOGIA,
 ];

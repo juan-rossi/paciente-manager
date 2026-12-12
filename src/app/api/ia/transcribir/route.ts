@@ -84,12 +84,17 @@ const PROMPT_NEUMONOLOGIA =
 const PROMPT_NEUROLOGIA =
   "Consulta de neurología en español. Paciente lúcido, orientado, MoCA 24 sobre 30. Pares craneales sin alteraciones, paresia facial central. Hemiparesia braquiocrural izquierda, fuerza 4 sobre 5, hiperreflexia, Babinski positivo, hipoestesia, dismetría, Romberg, marcha atáxica, temblor de reposo, bradicinesia, rigidez en rueda dentada. ACV isquémico, AIT, NIHSS 4, Rankin 2. Epilepsia focal, crisis tónico-clónicas, migraña con aura, cefalea tensional, esclerosis múltiple, EDSS 3,5, enfermedad de Parkinson, polineuropatía, demencia. Resonancia de encéfalo, electroencefalograma, electromiograma, Doppler de vasos de cuello, punción lumbar. Levetiracetam, lamotrigina, valproato, carbamazepina, topiramato, amitriptilina, levodopa, pramipexol, pregabalina, gabapentina, donepecilo, toxina botulínica, erenumab.";
 
+// Urología: próstata, litiasis, examen urológico, estudios y fármacos.
+const PROMPT_UROLOGIA =
+  "Consulta de urología en español. Hiperplasia prostática benigna, PSA 4,2, PSA libre, volumen prostático 45 gramos, tacto rectal con próstata grado 2, adenomatosa, sin nódulos. IPSS 18, nocturia, chorro débil, urgencia, residuo postmiccional 80 mililitros, uroflujometría con Qmax 9. Puño-percusión positiva, litiasis renal, cálculo de 6 milímetros en uréter distal, cólico renal, hidronefrosis. Infección urinaria, urocultivo, hematuria. Varicocele, hidrocele, fimosis, Peyronie. Incontinencia de esfuerzo, vejiga hiperactiva. Ecografía renal y vesical, biopsia prostática, resonancia multiparamétrica PI-RADS, cistoscopía, RTU de próstata, litotricia. Tamsulosina, silodosina, dutasterida, finasteride, solifenacina, mirabegrón, tadalafil, nitrofurantoína, fosfomicina.";
+
 // Cirugía plástica: procedimientos, productos e implantes.
 const PROMPT_ESTETICA =
   "Consulta de cirugía plástica en español. Toxina botulínica 20 unidades en glabela, 12 unidades en frente, patas de gallo. Ácido hialurónico 1 mililitro en labios, surcos nasogenianos, ojeras, lote y vencimiento. Hialuronidasa. Bioestimuladores, hidroxiapatita de calcio, ácido poliláctico, hilos tensores, peeling, láser fraccionado, mesoterapia. Mamoplastia de aumento con implantes redondos de 325 centímetros cúbicos, plano submuscular, ptosis grado 2 de Regnault, mastopexia, mamoplastia de reducción. Abdominoplastia, diástasis de rectos, liposucción, lipoescultura, lipotransferencia. Blefaroplastia, rinoplastia, ritidectomía, otoplastia. Cicatriz hipertrófica, queloide, seroma, hematoma, dehiscencia, drenaje, faja. Fototipo III, Glogau 2.";
 
 const PROMPT_POR_GRUPO: Record<GrupoEspecialidad, string> = {
   NEUROLOGICA: PROMPT_NEUROLOGIA,
+  UROLOGICA: PROMPT_UROLOGIA,
   ESTETICA: PROMPT_ESTETICA,
   RESPIRATORIA: PROMPT_NEUMONOLOGIA,
   GERIATRICA: PROMPT_GERIATRIA,

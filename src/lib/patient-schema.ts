@@ -153,6 +153,10 @@ export const TIPO_ANTECEDENTE_VALUES = [
   "ENFERMEDAD_DESMIELINIZANTE",
   "PARKINSONISMO",
   "NEUROPATIA_PERIFERICA",
+  "LITIASIS_URINARIA",
+  "INFECCIONES_URINARIAS",
+  "CIRUGIA_UROLOGICA",
+  "SONDA_VESICAL",
   "OTROS",
 ] as const;
 
@@ -349,6 +353,20 @@ export const patientSchema = z.object({
   neuMarcha: optionalString,
   neuMeningeos: optionalString,
   neuEscalas: optionalString,
+  uroPunoPercusionDer: optionalString,
+  uroPunoPercusionIzq: optionalString,
+  uroAbdomen: optionalString,
+  uroTesticuloDer: optionalString,
+  uroTesticuloIzq: optionalString,
+  uroCordonDer: optionalString,
+  uroCordonIzq: optionalString,
+  uroPene: optionalString,
+  uroPerine: optionalString,
+  uroTactoRectal: optionalString,
+  uroProstata: optionalString,
+  uroOrina: optionalString,
+  uroResiduo: optionalString,
+  uroFlujometria: optionalString,
 
   // Examen fisico - signos vitales
   frecuenciaCardiaca: optionalString,

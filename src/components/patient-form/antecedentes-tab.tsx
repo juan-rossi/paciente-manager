@@ -109,6 +109,24 @@ const DETALLE_NEUROLOGICA: Partial<Record<AntecedenteValue["tipo"], string>> = {
   ALERGIA: "A qué y qué reacción",
 };
 
+// Urología: qué conviene anotar en el detalle de cada antecedente.
+const DETALLE_UROLOGICA: Partial<Record<AntecedenteValue["tipo"], string>> = {
+  LITIASIS_URINARIA: "Cuántos episodios, último, tamaño y tratamiento (expulsión, litotricia, cirugía)",
+  INFECCIONES_URINARIAS: "Cuántas por año, germen y antibióticos",
+  PROSTATA: "Diagnóstico, PSA y medicación",
+  NEOPLASIAS: "Cuál, cuándo y tratamiento",
+  CIRUGIA_UROLOGICA: "Cuál y cuándo (RTU, biopsia, nefrectomía, vasectomía)",
+  INCONTINENCIA: "De esfuerzo, de urgencia o mixta; apósitos por día",
+  SONDA_VESICAL: "Tipo, desde cuándo y último cambio",
+  ENFERMEDAD_RENAL: "Estadio y creatinina",
+  INFECCIONES_TRANSMISION_SEXUAL: "Cuál, cuándo y tratamiento",
+  ANTICOAGULANTES: "Cuál y dosis",
+  NEUROLOGICAS: "Cuál y cómo vacía la vejiga",
+  RADIOTERAPIA_PREVIA: "Por qué y cuándo",
+  ANTECEDENTES_FAMILIARES: "Quién y qué",
+  ALERGIA: "A qué y qué reacción",
+};
+
 // Neumonología: qué conviene anotar en el detalle de cada antecedente.
 const DETALLE_RESPIRATORIA: Partial<Record<AntecedenteValue["tipo"], string>> = {
   EPOC: "GOLD, exacerbaciones en el último año e inhaladores",
@@ -342,6 +360,8 @@ function AntecedenteRow({
           ? DETALLE_RESPIRATORIA
           : grupo === "NEUROLOGICA"
           ? DETALLE_NEUROLOGICA
+          : grupo === "UROLOGICA"
+          ? DETALLE_UROLOGICA
           : grupo === "ESTETICA"
           ? DETALLE_ESTETICA
           : grupo === "PEDIATRICA"

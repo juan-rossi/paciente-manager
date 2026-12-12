@@ -54,6 +54,9 @@ export const CAMPOS_CONTROL = [
   "hematocrito",
   "eosinofilos",
   "ige",
+  "calprotectina",
+  "pcr",
+  "ipss",
 ] as const;
 
 export type CampoControl = (typeof CAMPOS_CONTROL)[number];
@@ -116,6 +119,10 @@ export const CAMPO_CONTROL_INFO: Record<
   hematocrito: { label: "Hematocrito", corto: "Hto", min: 10, max: 75, decimales: 1, ejemplo: "Ej. 45" },
   eosinofilos: { label: "Eosinófilos", corto: "Eos.", min: 0, max: 50_000, decimales: 0, ejemplo: "Ej. 450" },
   ige: { label: "IgE total", corto: "IgE", min: 0, max: 50_000, decimales: 0, ejemplo: "Ej. 120" },
+  calprotectina: { label: "Calprotectina fecal", corto: "Calpro.", min: 0, max: 10_000, decimales: 0, ejemplo: "Ej. 150" },
+  // En mg/l (lo más común en los laboratorios de acá; 0,5 mg/dl = 5 mg/l).
+  pcr: { label: "PCR", corto: "PCR", min: 0, max: 600, decimales: 1, ejemplo: "Ej. 5 (mg/l)" },
+  ipss: { label: "IPSS (síntomas prostáticos)", corto: "IPSS", min: 0, max: 35, decimales: 0 },
 };
 
 export type Indicador = {
@@ -261,6 +268,22 @@ const INDICADORES = {
   hematocrito: { id: "hematocrito", corto: "Hto", label: "Hematocrito", unidad: "%", campos: ["hematocrito"] },
   eosinofilos: { id: "eosinofilos", corto: "Eos.", label: "Eosinófilos", unidad: "/mm³", campos: ["eosinofilos"] },
   ige: { id: "ige", corto: "IgE", label: "IgE total", unidad: "UI/ml", campos: ["ige"] },
+  calprotectina: {
+    id: "calprotectina",
+    corto: "Calpro.",
+    label: "Calprotectina fecal",
+    unidad: "µg/g",
+    campos: ["calprotectina"],
+  },
+  pcr: { id: "pcr", corto: "PCR", label: "PCR", unidad: "mg/l", campos: ["pcr"] },
+  ipss: {
+    id: "ipss",
+    corto: "IPSS",
+    label: "IPSS (síntomas prostáticos)",
+    unidad: "",
+    escala: { min: 0, max: 35 },
+    campos: ["ipss"],
+  },
 } as const satisfies Record<string, Indicador>;
 
 // Todos los indicadores, para la copia de la historia clínica: muestra lo
@@ -283,15 +306,15 @@ function indicadoresMedicos(especialidad: Especialidad | null | undefined): read
       return [i.presion, i.creatinina, i.filtradoGlomerular, i.peso];
     case "INFECTOLOGIA":
       return [i.peso, i.cd4, i.cargaViral];
-    case "UROLOGIA":
-      return [i.psa, i.peso];
     // Hepatología: el MELD (sale de bilirrubina, RIN y creatinina), la
     // albúmina (Child-Pugh) y las plaquetas (hipertensión portal).
     case "HEPATOLOGIA":
       return [i.meld, i.bilirrubina, i.rin, i.creatinina, i.albumina, i.plaquetas, i.peso];
+    // Gastroenterología y coloproctología: peso y, en la enfermedad
+    // inflamatoria intestinal, hemoglobina, calprotectina fecal y PCR.
     case "GASTROENTEROLOGIA":
     case "COLOPROCTOLOGIA":
-      return [i.peso];
+      return [i.peso, i.hemoglobina, i.calprotectina, i.pcr];
     // Andrología: testosterona y, con tratamiento de reemplazo, hematocrito
     // y PSA.
     case "ANDROLOGIA":
@@ -330,8 +353,11 @@ export function indicadoresPara(
       return [i.peso, i.cintura, i.porcentajeGrasa];
     case "OFTALMOLOGICA":
       return [i.pio];
+    // Medicina del deporte suma la composición corporal y la FC de reposo.
     case "LOCOMOTOR":
-      return [i.eva, i.peso];
+      return especialidad === "MEDICINA_DEL_DEPORTE"
+        ? [i.eva, i.peso, i.porcentajeGrasa, i.frecuenciaCardiaca]
+        : [i.eva, i.peso];
     case "KINESIOLOGIA":
       return [i.eva];
     case "ONCOLOGICA":
@@ -351,6 +377,9 @@ export function indicadoresPara(
     // Neurología: presión (ACV), cognición (MoCA), frecuencia de crisis
     // (epilepsia), días de cefalea (migraña) y discapacidad en esclerosis
     // múltiple (EDSS). Cada paciente carga los que le corresponden.
+    // Urología: PSA y síntomas prostáticos (IPSS).
+    case "UROLOGICA":
+      return [i.psa, i.ipss, i.peso];
     case "NEUROLOGICA":
       return [i.presion, i.moca, i.crisisMes, i.diasCefaleaMes, i.edss, i.peso];
     default:

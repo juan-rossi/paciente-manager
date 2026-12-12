@@ -465,6 +465,35 @@ export const ANTECEDENTES_NEUROLOGIA_COLUMNA_2 = [
 
 export const ANTECEDENTES_NEUROLOGIA_ORDEN = [...ANTECEDENTES_NEUROLOGIA_COLUMNA_1, ...ANTECEDENTES_NEUROLOGIA_COLUMNA_2];
 
+// Urología (ver esUrologica()): lo urológico previo y lo que pesa en un
+// procedimiento (anticoagulación, vejiga neurógena, radioterapia pelviana,
+// alergia al contraste).
+export const ANTECEDENTES_UROLOGIA_COLUMNA_1 = [
+  { tipo: "LITIASIS_URINARIA", label: "Litiasis urinaria (cálculos)" },
+  { tipo: "INFECCIONES_URINARIAS", label: "Infecciones urinarias a repetición" },
+  { tipo: "PROSTATA", label: "Hiperplasia u otra enfermedad prostática" },
+  { tipo: "NEOPLASIAS", label: "Cáncer (próstata, vejiga, riñón u otro)" },
+  { tipo: "CIRUGIA_UROLOGICA", label: "Cirugías o procedimientos urológicos" },
+  { tipo: "INCONTINENCIA", label: "Incontinencia urinaria" },
+  { tipo: "SONDA_VESICAL", label: "Sonda vesical o cateterismo intermitente" },
+  { tipo: "ENFERMEDAD_RENAL", label: "Enfermedad renal crónica" },
+  { tipo: "INFECCIONES_TRANSMISION_SEXUAL", label: "Infecciones de transmisión sexual" },
+] as const;
+
+export const ANTECEDENTES_UROLOGIA_COLUMNA_2 = [
+  { tipo: "HTA", label: "Hipertensión" },
+  { tipo: "DIABETES", label: "Diabetes" },
+  { tipo: "CARDIOPATIAS", label: "Cardiopatías" },
+  { tipo: "ANTICOAGULANTES", label: "Anticoagulantes o antiagregantes" },
+  { tipo: "NEUROLOGICAS", label: "Enfermedad neurológica (vejiga neurógena, lesión medular)" },
+  { tipo: "RADIOTERAPIA_PREVIA", label: "Radioterapia pelviana" },
+  { tipo: "ANTECEDENTES_FAMILIARES", label: "Cáncer de próstata o litiasis en la familia" },
+  { tipo: "ALERGIA", label: "Alergias (medicamentos, contraste yodado, látex)" },
+  { tipo: "OTROS", label: "Otros" },
+] as const;
+
+export const ANTECEDENTES_UROLOGIA_ORDEN = [...ANTECEDENTES_UROLOGIA_COLUMNA_1, ...ANTECEDENTES_UROLOGIA_COLUMNA_2];
+
 // Cirugía plástica (ver esEsteticaPlastica()): lo estético previo (qué se
 // hizo, qué producto tiene puesto), lo que complica una cirugía o un
 // inyectable (sangrado, trombosis, cicatrización, herpes) y lo que pesa en la
@@ -494,6 +523,12 @@ export const ANTECEDENTES_ESTETICA_ORDEN = [...ANTECEDENTES_ESTETICA_COLUMNA_1, 
 
 export function antecedentesPara(grupo: GrupoEspecialidad) {
   switch (grupo) {
+    case "UROLOGICA":
+      return {
+        columna1: ANTECEDENTES_UROLOGIA_COLUMNA_1,
+        columna2: ANTECEDENTES_UROLOGIA_COLUMNA_2,
+        orden: ANTECEDENTES_UROLOGIA_ORDEN,
+      };
     case "NEUROLOGICA":
       return {
         columna1: ANTECEDENTES_NEUROLOGIA_COLUMNA_1,
@@ -728,7 +763,16 @@ export const ANTECEDENTES_CRITICOS_NEUROLOGIA: ReadonlyMap<string, string> = new
   ["ALERGIA", "Alergia"],
 ]);
 
+// Urología: anticoagulación (biopsia, RTU, cirugía), alergias (contraste,
+// látex, antibióticos) y la sonda vesical (cuándo se cambió, infección).
+export const ANTECEDENTES_CRITICOS_UROLOGIA: ReadonlyMap<string, string> = new Map([
+  ["ANTICOAGULANTES", "Anticoagulado"],
+  ["SONDA_VESICAL", "Sonda vesical"],
+  ["ALERGIA", "Alergia"],
+]);
+
 const ANTECEDENTES_CRITICOS: Partial<Record<GrupoEspecialidad, ReadonlyMap<string, string>>> = {
+  UROLOGICA: ANTECEDENTES_CRITICOS_UROLOGIA,
   NEUROLOGICA: ANTECEDENTES_CRITICOS_NEUROLOGIA,
   ESTETICA: ANTECEDENTES_CRITICOS_ESTETICA,
   RESPIRATORIA: ANTECEDENTES_CRITICOS_RESPIRATORIA,
@@ -804,6 +848,7 @@ export function antecedenteAplicaAlSexo(
 // de la mujer, psiquiatría, nutrición, oftalmología, ORL y dermatología.
 export const ANTECEDENTE_LABELS: ReadonlyMap<string, string> = new Map(
   [
+    ...ANTECEDENTES_UROLOGIA_ORDEN,
     ...ANTECEDENTES_NEUROLOGIA_ORDEN,
     ...ANTECEDENTES_ESTETICA_ORDEN,
     ...ANTECEDENTES_RESPIRATORIA_ORDEN,
@@ -848,6 +893,18 @@ export function etiquetasHistoriaClinica(grupo: GrupoEspecialidad) {
       diagnosticoPresuntivo: "Diagnóstico",
       metodosComplementarios: "Estudios prequirúrgicos",
       tratamiento: "Plan quirúrgico o de tratamiento",
+    };
+  }
+  if (grupo === "UROLOGICA") {
+    return {
+      motivoConsulta: "Motivo de consulta",
+      antecedentesEnfermedad: "Enfermedad actual",
+      antecedentesEnfermedadAyuda:
+        "Síntomas urinarios (chorro débil, goteo, urgencia, nocturia, ardor, hematuria, pérdidas), dolor lumbar o cólico, síntomas genitales o sexuales, desde cuándo y cómo evolucionaron, estudios previos (PSA, ecografía) y tratamientos que recibió.",
+      habitos: "Hábitos Tóxicos",
+      diagnosticoPresuntivo: "Diagnóstico",
+      metodosComplementarios: "Estudios (PSA, orina, urocultivo, ecografía, uroflujometría)",
+      tratamiento: "Tratamiento e indicaciones",
     };
   }
   if (grupo === "NEUROLOGICA") {
@@ -1141,6 +1198,13 @@ export function ayudasDiagnostico(grupo: GrupoEspecialidad): {
           "Laboratorio, coagulograma, ECG y riesgo quirúrgico, ecografía o mamografía, con fecha y resultados.",
         tratamiento:
           "Procedimiento indicado (técnica, implante o producto), anestesia, internación, cuidados posoperatorios (faja, drenajes, reposo), medicación y próximo control.",
+      };
+    case "UROLOGICA":
+      return {
+        metodosComplementarios:
+          "PSA (total y libre), orina completa y urocultivo, ecografía renal, vesical y prostática con residuo, uroflujometría, TC o RMN, biopsia o cistoscopía, con fecha y resultados.",
+        tratamiento:
+          "Medicación (droga, dosis y duración), procedimiento o cirugía indicada, pautas (hidratación, dieta, micción programada), signos de alarma y próximo control.",
       };
     case "NEUROLOGICA":
       return {

@@ -22,8 +22,6 @@ export const VOCABULARIO_DICTADO: Partial<Record<Especialidad, string>> = {
     "Consulta de hepatología en español. Hígado graso, esteatohepatitis, cirrosis Child-Pugh B, MELD 14, hepatitis B y C, carga viral, elastografía, Fibroscan, ascitis, várices esofágicas, encefalopatía hepática. Transaminasas TGO TGP, bilirrubina, fosfatasa alcalina, GGT, albúmina, RIN. Ácido ursodesoxicólico, propranolol, espironolactona, lactulosa, rifaximina.",
   COLOPROCTOLOGIA:
     "Consulta de coloproctología en español. Hemorroides internas grado 2, trombosis hemorroidal, fisura anal, fístula perianal, absceso, prolapso rectal, incontinencia. Tacto rectal, anoscopía, rectosigmoidoscopía, videocolonoscopía, manometría anorrectal. Ligadura con banda elástica, esfinterotomía, hemorroidectomía.",
-  UROLOGIA:
-    "Consulta de urología en español. Hiperplasia prostática benigna, PSA 4,2, volumen prostático 45 gramos, tacto rectal, IPSS, residuo postmiccional, litiasis renal, cólico renal, infección urinaria, urocultivo, hematuria, incontinencia. Ecografía renal y vesical, biopsia prostática, resonancia multiparamétrica, cistoscopía. Tamsulosina, dutasterida, finasteride, solifenacina.",
   INFECTOLOGIA:
     "Consulta de infectología en español. HIV, carga viral indetectable, CD4 450, tratamiento antirretroviral con bictegravir, emtricitabina, tenofovir, dolutegravir. Hepatitis B y C, sífilis, VDRL, tuberculosis, PPD, profilaxis PrEP. Hemocultivos, urocultivo, antibiograma, germen multirresistente. Amoxicilina clavulánico, ceftriaxona, ciprofloxacina, vancomicina, trimetoprima sulfametoxazol, fluconazol.",
   ALERGIA_E_INMUNOLOGIA:
@@ -49,8 +47,6 @@ export const REGLA_RESUMEN: Partial<Record<Especialidad, string>> = {
   HEPATOLOGIA:
     "- Conservá exactos transaminasas, bilirrubina, albúmina, RIN, los puntajes (Child-Pugh, MELD) y el resultado de la elastografía.",
   COLOPROCTOLOGIA: "- Conservá exactos el grado y la ubicación horaria de las lesiones y los hallazgos de cada estudio.",
-  UROLOGIA:
-    "- Conservá exactos el PSA, el volumen prostático, el puntaje IPSS, el residuo postmiccional y el tamaño y la ubicación de los cálculos.",
   INFECTOLOGIA:
     "- Conservá exactos CD4, carga viral, el esquema antirretroviral o antibiótico (drogas, dosis, duración) y los resultados de cultivos y serologías.",
   ALERGIA_E_INMUNOLOGIA:

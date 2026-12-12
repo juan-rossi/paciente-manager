@@ -319,6 +319,13 @@ export function esNeurologica(especialidad: Especialidad | null | undefined): bo
   return especialidad === "NEUROLOGIA";
 }
 
+// Urología: grupo propio por sus antecedentes (litiasis, infecciones
+// urinarias, cirugías urológicas, sonda), el examen urológico (que se suma al
+// examen físico) y sus controles (PSA, IPSS).
+export function esUrologica(especialidad: Especialidad | null | undefined): boolean {
+  return especialidad === "UROLOGIA";
+}
+
 // Cirugía plástica, estética y reparadora: grupo propio por sus antecedentes
 // (cirugías y rellenos previos, implantes, cicatrización), el examen estético
 // (que se suma al examen físico, que sigue haciendo falta para el
@@ -332,8 +339,8 @@ export function esEsteticaPlastica(especialidad: Especialidad | null | undefined
 // tienen el odontograma en su lugar, los psiquiatras el examen psíquico, los
 // nutricionistas la evaluación nutricional, oftalmólogos, otorrinos y
 // dermatólogos su examen de órgano, los kinesiólogos la evaluación kinésica,
-// y los psicólogos y fonoaudiólogos no lo usan. Los exámenes neurológico y
-// estético se suman al físico, no lo reemplazan.
+// y los psicólogos y fonoaudiólogos no lo usan. Los exámenes neurológico,
+// urológico y estético se suman al físico, no lo reemplazan.
 export function usaExamenFisico(especialidad: Especialidad | null | undefined): boolean {
   return (
     !esOdontologica(especialidad) &&
@@ -372,6 +379,7 @@ export type GrupoEspecialidad =
   | "GERIATRICA"
   | "RESPIRATORIA"
   | "NEUROLOGICA"
+  | "UROLOGICA"
   | "ESTETICA"
   | "ODONTOLOGICA"
   | "PSICOLOGIA"
@@ -392,6 +400,7 @@ const GRUPOS_MEDICOS: readonly GrupoEspecialidad[] = [
   "GERIATRICA",
   "RESPIRATORIA",
   "NEUROLOGICA",
+  "UROLOGICA",
   "ESTETICA",
 ];
 
@@ -412,6 +421,7 @@ function grupoDe(especialidad: Especialidad): GrupoEspecialidad {
   if (esGeriatrica(especialidad)) return "GERIATRICA";
   if (esNeumonologica(especialidad)) return "RESPIRATORIA";
   if (esNeurologica(especialidad)) return "NEUROLOGICA";
+  if (esUrologica(especialidad)) return "UROLOGICA";
   if (esEsteticaPlastica(especialidad)) return "ESTETICA";
   return "MEDICA";
 }

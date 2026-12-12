@@ -280,6 +280,20 @@ ${REGLAS_NEUROLOGIA}`,
 ${REGLAS_NEUROLOGIA}`,
 };
 
+// Urología: los prompts médicos, con lo que la consulta urológica tiene que
+// conservar exacto.
+const REGLAS_UROLOGIA = `${REGLAS_COMUNES}
+- Conservá exactos el PSA (total y libre), el volumen prostático, el puntaje IPSS, el residuo postmiccional, la Qmax de la uroflujometría, el tamaño y la ubicación de los cálculos, el lado de cada hallazgo y las dosis indicadas.`;
+
+const SYSTEM_PROMPTS_UROLOGIA: Record<z.infer<typeof resumirInput>["tipo"], string> = {
+  antecedentes: `Sos un asistente que redacta historias clínicas de urología. Vas a recibir la transcripción de un dictado de un médico sobre la enfermedad actual de un paciente. Resumila en un párrafo breve (o pocos ítems) con lo clínicamente relevante: síntomas urinarios (obstructivos, irritativos, pérdidas, hematuria), dolor lumbar o cólico, síntomas genitales o sexuales, desde cuándo y cómo evolucionaron, estudios previos y tratamientos recibidos.
+
+${REGLAS_UROLOGIA}`,
+  evolucion: `Sos un asistente que redacta historias clínicas de urología. Vas a recibir la transcripción de un dictado de un médico sobre una consulta. Resumila con lo clínicamente relevante, en este orden y omitiendo lo que no se mencione: lo que refiere el paciente, síntomas urinarios e IPSS, examen (tacto rectal, genitales, puño-percusión), estudios (PSA, orina, ecografía, uroflujometría), diagnóstico, tratamiento o procedimiento, indicaciones y próximo control.
+
+${REGLAS_UROLOGIA}`,
+};
+
 // Geriatría: los prompts médicos, con lo que la valoración geriátrica tiene
 // que conservar exacto.
 const REGLAS_GERIATRIA = `${REGLAS_COMUNES}
@@ -325,6 +339,7 @@ const SYSTEM_PROMPTS_POR_GRUPO: Record<
   GERIATRICA: SYSTEM_PROMPTS_GERIATRIA,
   RESPIRATORIA: SYSTEM_PROMPTS_NEUMONOLOGIA,
   NEUROLOGICA: SYSTEM_PROMPTS_NEUROLOGIA,
+  UROLOGICA: SYSTEM_PROMPTS_UROLOGIA,
   ESTETICA: SYSTEM_PROMPTS_ESTETICA,
   ODONTOLOGICA: SYSTEM_PROMPTS_ODONTOLOGIA,
   PSICOLOGIA: SYSTEM_PROMPTS_PSICOLOGIA,

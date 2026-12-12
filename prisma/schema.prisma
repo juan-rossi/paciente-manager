@@ -313,6 +313,11 @@ enum TipoAntecedente {
   ENFERMEDAD_DESMIELINIZANTE
   PARKINSONISMO
   NEUROPATIA_PERIFERICA
+  // Urología
+  LITIASIS_URINARIA
+  INFECCIONES_URINARIAS
+  CIRUGIA_UROLOGICA
+  SONDA_VESICAL
   OTROS
 }
 
@@ -1339,6 +1344,23 @@ model Patient {
   neuMeningeos         String?
   neuEscalas           String?
 
+  // Examen urológico -- solo lo carga la historia clínica de urología (ver
+  // esUrologica()), además del examen físico.
+  uroPunoPercusionDer  String?
+  uroPunoPercusionIzq  String?
+  uroAbdomen           String?
+  uroTesticuloDer      String?
+  uroTesticuloIzq      String?
+  uroCordonDer         String?
+  uroCordonIzq         String?
+  uroPene              String?
+  uroPerine            String?
+  uroTactoRectal       String?
+  uroProstata          String?
+  uroOrina             String?
+  uroResiduo           String?
+  uroFlujometria       String?
+
   // Chequeo preventivo del adulto (vacunas y rastreos) -- solo lo cargan
   // clínica médica, medicina familiar y geriatría (ver
   // usaChequeoPreventivo()). { [ítem]: { fecha, nota } }, ver
@@ -1531,6 +1553,10 @@ model PatientControl {
   hematocrito             Float?
   eosinofilos             Float?
   ige                     Float?
+  // Gastroenterología (EII) y urología.
+  calprotectina           Float?
+  pcr                     Float?
+  ipss                    Float?
 
   nota      String?
   createdAt DateTime  @default(now())

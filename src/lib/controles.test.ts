@@ -215,3 +215,19 @@ describe("hepatología, andrología y alergia", () => {
     expect(sinValores.meld).toBeNull();
   });
 });
+
+describe("gastroenterología, urología y medicina del deporte", () => {
+  it("cada una sigue sus valores", () => {
+    expect(camposPara("MEDICA", "GASTROENTEROLOGIA")).toEqual(["peso", "hemoglobina", "calprotectina", "pcr"]);
+    expect(camposPara("MEDICA", "COLOPROCTOLOGIA")).toEqual(camposPara("MEDICA", "GASTROENTEROLOGIA"));
+    expect(camposPara("UROLOGICA")).toEqual(["psa", "ipss", "peso"]);
+    expect(indicadoresPara("UROLOGICA").find((i) => i.id === "ipss")?.escala).toEqual({ min: 0, max: 35 });
+    expect(camposPara("LOCOMOTOR", "MEDICINA_DEL_DEPORTE")).toEqual([
+      "eva",
+      "peso",
+      "porcentajeGrasa",
+      "frecuenciaCardiaca",
+    ]);
+    expect(camposPara("LOCOMOTOR", "TRAUMATOLOGIA_Y_ORTOPEDIA")).toEqual(["eva", "peso"]);
+  });
+});
