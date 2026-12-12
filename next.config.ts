@@ -30,7 +30,8 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${TURNSTILE}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  // www.afip.gob.ar: la imagen del Data Fiscal en el footer público.
+  "img-src 'self' data: blob: https://www.afip.gob.ar",
   "font-src 'self' data:",
   // Grabación del dictado: el audio se maneja como blob.
   "media-src 'self' blob:",

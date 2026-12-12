@@ -107,10 +107,29 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
         </div>
 
         <div className="border-t border-[#d9dee9]">
-          <div className="mx-auto flex max-w-6xl flex-col gap-1.5 px-5 py-6 text-xs sm:flex-row sm:gap-4 sm:px-4">
-            <span>© {new Date().getFullYear()} Semio360</span>
-            <span className="hidden sm:inline">·</span>
-            <span>semio360.com</span>
+          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-4">
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:gap-4">
+              <span>© {new Date().getFullYear()} Semio360</span>
+              <span className="hidden sm:inline">·</span>
+              <span>semio360.com</span>
+            </div>
+            {/* Data Fiscal de AFIP: el código lo provee AFIP, el target es el que indica.
+                El link va por http: qr.afip.gob.ar no atiende https y redirige solo a
+                serviciosweb.afip.gob.ar por https. */}
+            <a
+              href="http://qr.afip.gob.ar/?qr=SpD51GI6iLAucqNtVlORGA,,"
+              target="_F960AFIPInfo"
+              rel="noopener noreferrer"
+              className="self-start sm:self-auto"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- imagen externa servida por AFIP */}
+              <img
+                src="https://www.afip.gob.ar/images/f960/DATAWEB.jpg"
+                alt="Data Fiscal AFIP"
+                className="h-14 w-auto"
+                loading="lazy"
+              />
+            </a>
           </div>
         </div>
       </footer>
