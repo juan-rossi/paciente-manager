@@ -550,8 +550,11 @@ export function ControlesManager({
                 // fila igual quedan alineados.
                 <div key={i.id} className="flex flex-col justify-end gap-1.5">
                   <Label>
-                    {i.label}{" "}
-                    <span className="font-normal text-muted-foreground">({unidadIndicador(i, "rango")})</span>
+                    {i.label}
+                    {/* Sin unidad (RIN), sin paréntesis vacíos. */}
+                    {unidadIndicador(i, "rango") && (
+                      <span className="font-normal text-muted-foreground">({unidadIndicador(i, "rango")})</span>
+                    )}
                   </Label>
                   {i.campos.length > 1 ? (
                     <div className="flex items-center gap-2">

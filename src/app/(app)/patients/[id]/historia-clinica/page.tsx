@@ -516,7 +516,8 @@ export default async function HistoriaClinicaPage({ params }: Props) {
                   <th className="py-1 pr-3 font-semibold">Fecha</th>
                   {indicadoresControl.map((i) => (
                     <th key={i.id} className="py-1 pr-3 font-semibold">
-                      {i.label} ({unidadIndicador(i, "rango")})
+                      {i.label}
+                      {unidadIndicador(i, "rango") && ` (${unidadIndicador(i, "rango")})`}
                     </th>
                   ))}
                   <th className="py-1 font-semibold">Nota</th>
