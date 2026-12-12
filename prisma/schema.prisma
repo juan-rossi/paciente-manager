@@ -307,6 +307,12 @@ enum TipoAntecedente {
   IMPLANTES_ESTETICOS
   CICATRIZACION_QUELOIDE
   HERPES_RECURRENTE
+  // Neurología (ver ANTECEDENTES_NEUROLOGIA en patient-form/constants.ts).
+  ACV_AIT
+  CEFALEA_CRONICA
+  ENFERMEDAD_DESMIELINIZANTE
+  PARKINSONISMO
+  NEUROPATIA_PERIFERICA
   OTROS
 }
 
@@ -1311,6 +1317,27 @@ model Patient {
   estCicatrices        String?
   estExpectativas      String?
   estPlan              String?
+  // Neurología (examen neurológico, ver NEUROLOGIA en
+  // patient-form/examenes-especialidad.ts). Der/Izq: lado derecho e izquierdo.
+  neuConciencia        String?
+  neuCognitivo         String?
+  neuLenguaje          String?
+  neuParesCraneales    String?
+  neuFuerzaDer         String?
+  neuFuerzaIzq         String?
+  neuTonoDer           String?
+  neuTonoIzq           String?
+  neuReflejosDer       String?
+  neuReflejosIzq       String?
+  neuPlantarDer        String?
+  neuPlantarIzq        String?
+  neuSensibilidadDer   String?
+  neuSensibilidadIzq   String?
+  neuMovimientos       String?
+  neuCoordinacion      String?
+  neuMarcha            String?
+  neuMeningeos         String?
+  neuEscalas           String?
 
   // Examen fisico - signos vitales
   frecuenciaCardiaca     String?
@@ -1483,6 +1510,10 @@ model PatientControl {
   cargaViral              Float?
   psa                     Float?
   barthel                 Float?
+  moca                    Float?
+  crisisMes               Float?
+  diasCefaleaMes          Float?
+  edss                    Float?
 
   nota      String?
   createdAt DateTime  @default(now())

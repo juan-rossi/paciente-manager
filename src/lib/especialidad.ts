@@ -311,6 +311,14 @@ export function esNeumonologica(especialidad: Especialidad | null | undefined): 
   return especialidad === "NEUMONOLOGIA";
 }
 
+// Neurología (adultos): grupo propio por sus antecedentes (ACV, epilepsia,
+// cefaleas, desmielinizantes, Parkinson), el examen neurológico (que se suma
+// al examen físico, como el estético) y sus controles (MoCA, crisis, días de
+// cefalea, EDSS). Neurología infantil queda en pediatría.
+export function esNeurologica(especialidad: Especialidad | null | undefined): boolean {
+  return especialidad === "NEUROLOGIA";
+}
+
 // Cirugía plástica, estética y reparadora: grupo propio por sus antecedentes
 // (cirugías y rellenos previos, implantes, cicatrización), el examen estético
 // (que se suma al examen físico, que sigue haciendo falta para el
@@ -324,7 +332,8 @@ export function esEsteticaPlastica(especialidad: Especialidad | null | undefined
 // tienen el odontograma en su lugar, los psiquiatras el examen psíquico, los
 // nutricionistas la evaluación nutricional, oftalmólogos, otorrinos y
 // dermatólogos su examen de órgano, los kinesiólogos la evaluación kinésica,
-// y los psicólogos y fonoaudiólogos no lo usan.
+// y los psicólogos y fonoaudiólogos no lo usan. Los exámenes neurológico y
+// estético se suman al físico, no lo reemplazan.
 export function usaExamenFisico(especialidad: Especialidad | null | undefined): boolean {
   return (
     !esOdontologica(especialidad) &&
@@ -362,6 +371,7 @@ export type GrupoEspecialidad =
   | "ONCOLOGICA"
   | "GERIATRICA"
   | "RESPIRATORIA"
+  | "NEUROLOGICA"
   | "ESTETICA"
   | "ODONTOLOGICA"
   | "PSICOLOGIA"
@@ -381,6 +391,7 @@ const GRUPOS_MEDICOS: readonly GrupoEspecialidad[] = [
   "ONCOLOGICA",
   "GERIATRICA",
   "RESPIRATORIA",
+  "NEUROLOGICA",
   "ESTETICA",
 ];
 
@@ -400,6 +411,7 @@ function grupoDe(especialidad: Especialidad): GrupoEspecialidad {
   if (esOncologica(especialidad)) return "ONCOLOGICA";
   if (esGeriatrica(especialidad)) return "GERIATRICA";
   if (esNeumonologica(especialidad)) return "RESPIRATORIA";
+  if (esNeurologica(especialidad)) return "NEUROLOGICA";
   if (esEsteticaPlastica(especialidad)) return "ESTETICA";
   return "MEDICA";
 }

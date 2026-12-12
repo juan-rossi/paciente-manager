@@ -42,6 +42,10 @@ export const CAMPOS_CONTROL = [
   "cargaViral",
   "psa",
   "barthel",
+  "moca",
+  "crisisMes",
+  "diasCefaleaMes",
+  "edss",
 ] as const;
 
 export type CampoControl = (typeof CAMPOS_CONTROL)[number];
@@ -90,6 +94,11 @@ export const CAMPO_CONTROL_INFO: Record<
   cargaViral: { label: "Carga viral", corto: "CV", min: 0, max: 10_000_000, decimales: 0, ejemplo: "Indetectable: 0" },
   psa: { label: "PSA", corto: "PSA", min: 0, max: 1000, decimales: 2, ejemplo: "Ej. 1,8" },
   barthel: { label: "Índice de Barthel", corto: "Barthel", min: 0, max: 100, decimales: 0 },
+  moca: { label: "MoCA", corto: "MoCA", min: 0, max: 30, decimales: 0 },
+  crisisMes: { label: "Crisis por mes", corto: "Crisis", min: 0, max: 1000, decimales: 0 },
+  diasCefaleaMes: { label: "Días de cefalea por mes", corto: "Cefalea", min: 0, max: 31, decimales: 0 },
+  // De a medio punto (ej. 3,5).
+  edss: { label: "EDSS", corto: "EDSS", min: 0, max: 10, decimales: 1, ejemplo: "Ej. 3,5" },
 };
 
 export type Indicador = {
@@ -201,6 +210,16 @@ const INDICADORES = {
     escala: { min: 0, max: 100 },
     campos: ["barthel"],
   },
+  moca: { id: "moca", corto: "MoCA", label: "MoCA", unidad: "", escala: { min: 0, max: 30 }, campos: ["moca"] },
+  crisisMes: { id: "crisisMes", corto: "Crisis", label: "Crisis por mes", unidad: "por mes", campos: ["crisisMes"] },
+  diasCefaleaMes: {
+    id: "diasCefaleaMes",
+    corto: "Cefalea",
+    label: "Días de cefalea por mes",
+    unidad: "días",
+    campos: ["diasCefaleaMes"],
+  },
+  edss: { id: "edss", corto: "EDSS", label: "EDSS", unidad: "", escala: { min: 0, max: 10 }, campos: ["edss"] },
 } as const satisfies Record<string, Indicador>;
 
 // Todos los indicadores, para la copia de la historia clínica: muestra lo
@@ -279,6 +298,11 @@ export function indicadoresPara(
       return [i.peso, i.presion];
     case "RESPIRATORIA":
       return [i.saturacion, i.espirometria, i.vef1Cvf, i.mmrc, i.cat, i.act, i.peso];
+    // Neurología: presión (ACV), cognición (MoCA), frecuencia de crisis
+    // (epilepsia), días de cefalea (migraña) y discapacidad en esclerosis
+    // múltiple (EDSS). Cada paciente carga los que le corresponden.
+    case "NEUROLOGICA":
+      return [i.presion, i.moca, i.crisisMes, i.diasCefaleaMes, i.edss, i.peso];
     default:
       return [];
   }

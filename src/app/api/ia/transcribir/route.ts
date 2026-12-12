@@ -80,11 +80,16 @@ const PROMPT_GERIATRIA =
 const PROMPT_NEUMONOLOGIA =
   "Consulta de neumonología en español. Saturación 94 por ciento, espirometría con VEF1 62 por ciento del predicho, CVF 80 por ciento, relación VEF1 sobre CVF 0,65, prueba broncodilatadora positiva. Disnea mMRC 2, CAT 18, ACT 19. Tabaquismo de 30 paquetes año. EPOC GOLD, asma, bronquiectasias, fibrosis pulmonar, nódulo pulmonar, apnea del sueño, polisomnografía, CPAP. Tomografía de tórax, test de marcha de 6 minutos. Salbutamol, budesonida formoterol, tiotropio, montelukast, prednisona, oxigenoterapia domiciliaria.";
 
+// Neurología: examen neurológico, escalas, estudios y fármacos.
+const PROMPT_NEUROLOGIA =
+  "Consulta de neurología en español. Paciente lúcido, orientado, MoCA 24 sobre 30. Pares craneales sin alteraciones, paresia facial central. Hemiparesia braquiocrural izquierda, fuerza 4 sobre 5, hiperreflexia, Babinski positivo, hipoestesia, dismetría, Romberg, marcha atáxica, temblor de reposo, bradicinesia, rigidez en rueda dentada. ACV isquémico, AIT, NIHSS 4, Rankin 2. Epilepsia focal, crisis tónico-clónicas, migraña con aura, cefalea tensional, esclerosis múltiple, EDSS 3,5, enfermedad de Parkinson, polineuropatía, demencia. Resonancia de encéfalo, electroencefalograma, electromiograma, Doppler de vasos de cuello, punción lumbar. Levetiracetam, lamotrigina, valproato, carbamazepina, topiramato, amitriptilina, levodopa, pramipexol, pregabalina, gabapentina, donepecilo, toxina botulínica, erenumab.";
+
 // Cirugía plástica: procedimientos, productos e implantes.
 const PROMPT_ESTETICA =
   "Consulta de cirugía plástica en español. Toxina botulínica 20 unidades en glabela, 12 unidades en frente, patas de gallo. Ácido hialurónico 1 mililitro en labios, surcos nasogenianos, ojeras, lote y vencimiento. Hialuronidasa. Bioestimuladores, hidroxiapatita de calcio, ácido poliláctico, hilos tensores, peeling, láser fraccionado, mesoterapia. Mamoplastia de aumento con implantes redondos de 325 centímetros cúbicos, plano submuscular, ptosis grado 2 de Regnault, mastopexia, mamoplastia de reducción. Abdominoplastia, diástasis de rectos, liposucción, lipoescultura, lipotransferencia. Blefaroplastia, rinoplastia, ritidectomía, otoplastia. Cicatriz hipertrófica, queloide, seroma, hematoma, dehiscencia, drenaje, faja. Fototipo III, Glogau 2.";
 
 const PROMPT_POR_GRUPO: Record<GrupoEspecialidad, string> = {
+  NEUROLOGICA: PROMPT_NEUROLOGIA,
   ESTETICA: PROMPT_ESTETICA,
   RESPIRATORIA: PROMPT_NEUMONOLOGIA,
   GERIATRICA: PROMPT_GERIATRIA,

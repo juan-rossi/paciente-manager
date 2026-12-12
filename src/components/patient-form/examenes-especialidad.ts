@@ -3,7 +3,7 @@ import type { PatientFormValues } from "./types";
 
 // Exámenes de órgano que reemplazan al examen físico general en las
 // especialidades que examinan un solo órgano (oftalmología, ORL,
-// dermatología). El examen estético de cirugía plástica va además del físico
+// dermatología). Los exámenes estético y neurológico van además del físico
 // (ver usaExamenFisico()). Una misma pestaña (ExamenEspecialidadTab) y una misma
 // sección de la copia de la historia clínica los dibujan a partir de esta
 // configuración.
@@ -226,6 +226,101 @@ const ESTETICA: ExamenEspecialidad = {
   ],
 };
 
+// Neurología: como el estético, se suma al examen físico general (signos
+// vitales, cardiovascular). Motor, reflejos y sensibilidad van por lado (D/I): la
+// asimetría es lo que localiza la lesión.
+const NEUROLOGIA: ExamenEspecialidad = {
+  titulo: "Examen neurológico",
+  secciones: [
+    {
+      titulo: "Conciencia y funciones superiores",
+      campos: [
+        {
+          label: "Conciencia y orientación",
+          ayuda: "Lúcido, orientado en tiempo, espacio y persona; Glasgow si corresponde",
+          campo: "neuConciencia",
+        },
+        {
+          label: "Funciones cognitivas",
+          ayuda: "Memoria, atención, praxias, gnosias; MMSE o MoCA con el puntaje",
+          campo: "neuCognitivo",
+          largo: true,
+          mitad: true,
+        },
+        {
+          label: "Lenguaje y habla",
+          ayuda: "Afasia (fluencia, comprensión, repetición, nominación), disartria",
+          campo: "neuLenguaje",
+          largo: true,
+          mitad: true,
+        },
+      ],
+    },
+    {
+      titulo: "Pares craneales",
+      campos: [
+        {
+          label: "Pares craneales",
+          ayuda:
+            "Campos visuales, fondo de ojo, pupilas, motilidad ocular, sensibilidad y motilidad facial, audición, pares bajos",
+          campo: "neuParesCraneales",
+          largo: true,
+        },
+      ],
+    },
+    {
+      titulo: "Motor, reflejos y sensibilidad",
+      bilaterales: [
+        { label: "Fuerza", ayuda: "Escala 0 a 5 por segmento (ej. MS 5/5, MI 4/5)", derecho: "neuFuerzaDer", izquierdo: "neuFuerzaIzq" },
+        { label: "Tono", ayuda: "Normal, espástico, rígido, hipotónico", derecho: "neuTonoDer", izquierdo: "neuTonoIzq" },
+        {
+          label: "Reflejos osteotendinosos",
+          ayuda: "0 a 4+ (bicipital, rotuliano, aquiliano), clonus",
+          derecho: "neuReflejosDer",
+          izquierdo: "neuReflejosIzq",
+        },
+        { label: "Respuesta plantar", ayuda: "Flexora o extensora (Babinski)", derecho: "neuPlantarDer", izquierdo: "neuPlantarIzq" },
+        {
+          label: "Sensibilidad",
+          ayuda: "Táctil, dolorosa, vibratoria y propioceptiva; territorio o nivel sensitivo",
+          derecho: "neuSensibilidadDer",
+          izquierdo: "neuSensibilidadIzq",
+          largo: true,
+        },
+      ],
+      campos: [
+        {
+          label: "Trofismo y movimientos anormales",
+          ayuda: "Atrofias, fasciculaciones, temblor (de reposo o de acción), bradicinesia, distonía, corea",
+          campo: "neuMovimientos",
+          largo: true,
+        },
+      ],
+    },
+    {
+      titulo: "Coordinación, marcha y signos meníngeos",
+      campos: [
+        {
+          label: "Coordinación",
+          ayuda: "Dedo-nariz, talón-rodilla, diadococinesia, Romberg",
+          campo: "neuCoordinacion",
+          largo: true,
+          mitad: true,
+        },
+        {
+          label: "Marcha",
+          ayuda: "Patrón (parética, atáxica, parkinsoniana), en tándem, ayudas técnicas",
+          campo: "neuMarcha",
+          largo: true,
+          mitad: true,
+        },
+        { label: "Signos meníngeos", ayuda: "Rigidez de nuca, Kernig, Brudzinski", campo: "neuMeningeos" },
+        { label: "Escalas", ayuda: "Ej. NIHSS, EDSS, UPDRS, Rankin modificado (con el puntaje)", campo: "neuEscalas" },
+      ],
+    },
+  ],
+};
+
 const LOCOMOTOR: ExamenEspecialidad = {
   titulo: "Examen osteoarticular",
   secciones: [
@@ -352,6 +447,7 @@ const EXAMENES: Partial<Record<GrupoEspecialidad, ExamenEspecialidad>> = {
   ORL,
   DERMATOLOGICA: DERMATOLOGIA,
   ESTETICA,
+  NEUROLOGICA: NEUROLOGIA,
 };
 
 export function examenEspecialidad(grupo: GrupoEspecialidad): ExamenEspecialidad | null {
@@ -365,6 +461,7 @@ export const EXAMENES_ESPECIALIDAD: readonly ExamenEspecialidad[] = [
   ORL,
   DERMATOLOGIA,
   ESTETICA,
+  NEUROLOGIA,
   LOCOMOTOR,
   KINESIOLOGIA,
 ];

@@ -88,6 +88,22 @@ const DETALLE_PSIQUIATRIA: Partial<Record<AntecedenteValue["tipo"], string>> = {
   ALERGIA: "A qué y qué reacción",
 };
 
+// Neurología: qué conviene anotar en el detalle de cada antecedente.
+const DETALLE_NEUROLOGICA: Partial<Record<AntecedenteValue["tipo"], string>> = {
+  ACV_AIT: "Isquémico o hemorrágico, cuándo, territorio y secuelas",
+  CONVULSIONES: "Tipo de crisis, frecuencia, última crisis y anticonvulsivantes",
+  CEFALEA_CRONICA: "Tipo, días de dolor por mes, preventivo y analgésicos que usa",
+  DETERIORO_COGNITIVO: "Desde cuándo, diagnóstico y quién lo acompaña",
+  PARKINSONISMO: "Desde cuándo, lado de inicio, fluctuaciones y medicación",
+  ENFERMEDAD_DESMIELINIZANTE: "Forma (con brotes o progresiva), último brote y tratamiento modificador",
+  NEUROPATIA_PERIFERICA: "Causa (diabetes, alcohol, otra) y EMG si lo tiene",
+  TRAUMATISMOS_PREVIOS: "Cuándo, si perdió el conocimiento y secuelas",
+  ARRITMIAS: "Cuál y si está anticoagulado",
+  ANTICOAGULANTES: "Cuál y dosis",
+  ANTECEDENTES_FAMILIARES: "Quién y qué (epilepsia, demencia, migraña, ACV, Parkinson)",
+  ALERGIA: "A qué y qué reacción",
+};
+
 // Neumonología: qué conviene anotar en el detalle de cada antecedente.
 const DETALLE_RESPIRATORIA: Partial<Record<AntecedenteValue["tipo"], string>> = {
   EPOC: "GOLD, exacerbaciones en el último año e inhaladores",
@@ -319,6 +335,8 @@ function AntecedenteRow({
           ? DETALLE_GERIATRIA
           : grupo === "RESPIRATORIA"
           ? DETALLE_RESPIRATORIA
+          : grupo === "NEUROLOGICA"
+          ? DETALLE_NEUROLOGICA
           : grupo === "ESTETICA"
           ? DETALLE_ESTETICA
           : grupo === "PEDIATRICA"

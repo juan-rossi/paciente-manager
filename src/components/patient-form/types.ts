@@ -147,6 +147,25 @@ export type PatientFormValues = {
   estCicatrices: string;
   estExpectativas: string;
   estPlan: string;
+  neuConciencia: string;
+  neuCognitivo: string;
+  neuLenguaje: string;
+  neuParesCraneales: string;
+  neuFuerzaDer: string;
+  neuFuerzaIzq: string;
+  neuTonoDer: string;
+  neuTonoIzq: string;
+  neuReflejosDer: string;
+  neuReflejosIzq: string;
+  neuPlantarDer: string;
+  neuPlantarIzq: string;
+  neuSensibilidadDer: string;
+  neuSensibilidadIzq: string;
+  neuMovimientos: string;
+  neuCoordinacion: string;
+  neuMarcha: string;
+  neuMeningeos: string;
+  neuEscalas: string;
 
   // Examen fisico - signos vitales
   frecuenciaCardiaca: string;

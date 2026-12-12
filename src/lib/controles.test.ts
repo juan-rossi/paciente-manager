@@ -43,6 +43,19 @@ describe("indicadoresPara", () => {
     expect(indicadoresPara("RESPIRATORIA").find((i) => i.id === "cat")?.escala).toEqual({ min: 0, max: 40 });
   });
 
+  it("neurología sigue la presión, el MoCA, las crisis, la cefalea y el EDSS", () => {
+    expect(camposPara("NEUROLOGICA")).toEqual([
+      "presionSistolica",
+      "presionDiastolica",
+      "moca",
+      "crisisMes",
+      "diasCefaleaMes",
+      "edss",
+      "peso",
+    ]);
+    expect(indicadoresPara("NEUROLOGICA").find((i) => i.id === "edss")?.escala).toEqual({ min: 0, max: 10 });
+  });
+
   it("cirugía plástica sigue el peso y la presión", () => {
     expect(camposPara("ESTETICA")).toEqual(["peso", "presionSistolica", "presionDiastolica"]);
   });

@@ -94,6 +94,13 @@ describe("grupoEspecialidad", () => {
     expect(especialidadesParaTitulo("DR").map((o) => o.value)).toContain("NEUMONOLOGIA");
   });
 
+  it("neurología es su propio grupo y sigue con el examen físico; la infantil queda en pediatría", () => {
+    expect(grupoEspecialidad("NEUROLOGIA")).toBe("NEUROLOGICA");
+    expect(usaExamenFisico("NEUROLOGIA")).toBe(true);
+    expect(grupoEspecialidad("NEUROLOGIA_INFANTIL")).toBe("PEDIATRICA");
+    expect(especialidadesParaTitulo("DR").map((o) => o.value)).toContain("NEUROLOGIA");
+  });
+
   it("cirugía plástica es su propio grupo, con examen físico, fotos y procedimientos", () => {
     expect(grupoEspecialidad("CIRUGIA_PLASTICA_ESTETICA_Y_REPARADORA")).toBe("ESTETICA");
     expect(usaExamenFisico("CIRUGIA_PLASTICA_ESTETICA_Y_REPARADORA")).toBe(true);

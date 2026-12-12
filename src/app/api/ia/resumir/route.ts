@@ -266,6 +266,20 @@ ${REGLAS_NEUMONOLOGIA}`,
 ${REGLAS_NEUMONOLOGIA}`,
 };
 
+// Neurología: los prompts médicos, con lo que la consulta neurológica tiene
+// que conservar exacto (el lado, que localiza la lesión).
+const REGLAS_NEUROLOGIA = `${REGLAS_COMUNES}
+- Conservá exactos el lado afectado (derecho o izquierdo) de cada hallazgo, los puntajes de las escalas (MoCA, MMSE, NIHSS, EDSS, Rankin, UPDRS), la frecuencia de las crisis o de los días de cefalea, la fecha de la última crisis, los hallazgos de RMN, EEG y EMG, y las dosis y la titulación de anticonvulsivantes y demás fármacos.`;
+
+const SYSTEM_PROMPTS_NEUROLOGIA: Record<z.infer<typeof resumirInput>["tipo"], string> = {
+  antecedentes: `Sos un asistente que redacta historias clínicas de neurología. Vas a recibir la transcripción de un dictado de un médico sobre la enfermedad actual de un paciente. Resumila en un párrafo breve (o pocos ítems) con lo clínicamente relevante: forma de inicio (brusca o progresiva) y desde cuándo, síntomas neurológicos y su evolución, crisis (cómo fueron, quién las presenció, frecuencia), estudios previos y tratamientos recibidos.
+
+${REGLAS_NEUROLOGIA}`,
+  evolucion: `Sos un asistente que redacta historias clínicas de neurología. Vas a recibir la transcripción de un dictado de un médico sobre una consulta. Resumila con lo clínicamente relevante, en este orden y omitiendo lo que no se mencione: lo que refieren el paciente y su acompañante, crisis o días de cefalea desde el último control, examen neurológico (por lado), escalas, estudios, diagnóstico, cambios de medicación (droga, dosis, titulación), efectos adversos, indicaciones y próximo control.
+
+${REGLAS_NEUROLOGIA}`,
+};
+
 // Geriatría: los prompts médicos, con lo que la valoración geriátrica tiene
 // que conservar exacto.
 const REGLAS_GERIATRIA = `${REGLAS_COMUNES}
@@ -310,6 +324,7 @@ const SYSTEM_PROMPTS_POR_GRUPO: Record<
   ONCOLOGICA: SYSTEM_PROMPTS_ONCOLOGIA,
   GERIATRICA: SYSTEM_PROMPTS_GERIATRIA,
   RESPIRATORIA: SYSTEM_PROMPTS_NEUMONOLOGIA,
+  NEUROLOGICA: SYSTEM_PROMPTS_NEUROLOGIA,
   ESTETICA: SYSTEM_PROMPTS_ESTETICA,
   ODONTOLOGICA: SYSTEM_PROMPTS_ODONTOLOGIA,
   PSICOLOGIA: SYSTEM_PROMPTS_PSICOLOGIA,

@@ -58,6 +58,7 @@ describe("antecedentesPara", () => {
       "ONCOLOGICA",
       "GERIATRICA",
       "RESPIRATORIA",
+      "NEUROLOGICA",
       "ESTETICA",
       "PSICOLOGIA",
       "ODONTOLOGICA",
@@ -245,6 +246,24 @@ describe("neumonología", () => {
   it("los tipos que reusa de otras listas conservan su etiqueta de siempre", () => {
     expect(ANTECEDENTE_LABELS.get("INTERNACIONES_PREVIAS")).toBe("Internaciones");
     expect(ANTECEDENTE_LABELS.get("TUBERCULOSIS")).toBe("Tuberculosis (enfermedad o infección latente)");
+  });
+});
+
+describe("neurología", () => {
+  it("avisa anticoagulación, epilepsia y deterioro cognitivo", () => {
+    expect(
+      alertasClinicas("NEUROLOGICA", [
+        { tipo: "CONVULSIONES", respuesta: true, descripcion: "focal, última crisis en marzo" },
+        { tipo: "ANTICOAGULANTES", respuesta: true, medicacion: "apixabán 5 mg" },
+        { tipo: "ACV_AIT", respuesta: true },
+      ])
+    ).toEqual(["Anticoagulado (apixabán 5 mg)", "Epilepsia (focal, última crisis en marzo)"]);
+  });
+
+  it("los tipos nuevos tienen su etiqueta y los reusados conservan la de siempre", () => {
+    expect(ANTECEDENTE_LABELS.get("ACV_AIT")).toBe("ACV o AIT");
+    expect(ANTECEDENTE_LABELS.get("CONVULSIONES")).toBe("Convulsiones (incluye febriles)");
+    expect(ANTECEDENTE_LABELS.get("TRAUMATISMOS_PREVIOS")).toBe("Traumatismos o fracturas previas");
   });
 });
 

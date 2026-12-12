@@ -437,6 +437,34 @@ export const ANTECEDENTES_RESPIRATORIA_ORDEN = [
   ...ANTECEDENTES_RESPIRATORIA_COLUMNA_2,
 ];
 
+// Neurología (ver esNeurologica()): las enfermedades neurológicas más
+// frecuentes en el consultorio y los factores de riesgo vascular, que pesan en
+// el ACV y en el deterioro cognitivo.
+export const ANTECEDENTES_NEUROLOGIA_COLUMNA_1 = [
+  { tipo: "ACV_AIT", label: "ACV o AIT" },
+  { tipo: "CONVULSIONES", label: "Epilepsia o convulsiones" },
+  { tipo: "CEFALEA_CRONICA", label: "Migraña o cefalea crónica" },
+  { tipo: "DETERIORO_COGNITIVO", label: "Deterioro cognitivo o demencia" },
+  { tipo: "PARKINSONISMO", label: "Parkinson u otro trastorno del movimiento" },
+  { tipo: "ENFERMEDAD_DESMIELINIZANTE", label: "Esclerosis múltiple u otra desmielinizante" },
+  { tipo: "NEUROPATIA_PERIFERICA", label: "Neuropatía periférica" },
+  { tipo: "TRAUMATISMOS_PREVIOS", label: "Traumatismo de cráneo o de columna" },
+] as const;
+
+export const ANTECEDENTES_NEUROLOGIA_COLUMNA_2 = [
+  { tipo: "HTA", label: "Hipertensión" },
+  { tipo: "DIABETES", label: "Diabetes" },
+  { tipo: "DISLIPEMIA", label: "Dislipemia" },
+  { tipo: "ARRITMIAS", label: "Arritmias (fibrilación auricular)" },
+  { tipo: "ANTICOAGULANTES", label: "Anticoagulantes o antiagregantes" },
+  { tipo: "PSIQUIATRICAS", label: "Depresión, ansiedad u otro trastorno psiquiátrico" },
+  { tipo: "ANTECEDENTES_FAMILIARES", label: "Enfermedad neurológica en la familia" },
+  { tipo: "ALERGIA", label: "Alergias" },
+  { tipo: "OTROS", label: "Otros" },
+] as const;
+
+export const ANTECEDENTES_NEUROLOGIA_ORDEN = [...ANTECEDENTES_NEUROLOGIA_COLUMNA_1, ...ANTECEDENTES_NEUROLOGIA_COLUMNA_2];
+
 // Cirugía plástica (ver esEsteticaPlastica()): lo estético previo (qué se
 // hizo, qué producto tiene puesto), lo que complica una cirugía o un
 // inyectable (sangrado, trombosis, cicatrización, herpes) y lo que pesa en la
@@ -466,6 +494,12 @@ export const ANTECEDENTES_ESTETICA_ORDEN = [...ANTECEDENTES_ESTETICA_COLUMNA_1, 
 
 export function antecedentesPara(grupo: GrupoEspecialidad) {
   switch (grupo) {
+    case "NEUROLOGICA":
+      return {
+        columna1: ANTECEDENTES_NEUROLOGIA_COLUMNA_1,
+        columna2: ANTECEDENTES_NEUROLOGIA_COLUMNA_2,
+        orden: ANTECEDENTES_NEUROLOGIA_ORDEN,
+      };
     case "ESTETICA":
       return {
         columna1: ANTECEDENTES_ESTETICA_COLUMNA_1,
@@ -684,7 +718,18 @@ export const ANTECEDENTES_CRITICOS_ESTETICA: ReadonlyMap<string, string> = new M
   ["ALERGIA", "Alergia"],
 ]);
 
+// Neurología: anticoagulación (sangrado, decide estudios y procedimientos),
+// epilepsia (qué fármacos evitar, riesgo al conducir), deterioro cognitivo
+// (quién decide y quién da la medicación) y alergias.
+export const ANTECEDENTES_CRITICOS_NEUROLOGIA: ReadonlyMap<string, string> = new Map([
+  ["ANTICOAGULANTES", "Anticoagulado"],
+  ["CONVULSIONES", "Epilepsia"],
+  ["DETERIORO_COGNITIVO", "Deterioro cognitivo"],
+  ["ALERGIA", "Alergia"],
+]);
+
 const ANTECEDENTES_CRITICOS: Partial<Record<GrupoEspecialidad, ReadonlyMap<string, string>>> = {
+  NEUROLOGICA: ANTECEDENTES_CRITICOS_NEUROLOGIA,
   ESTETICA: ANTECEDENTES_CRITICOS_ESTETICA,
   RESPIRATORIA: ANTECEDENTES_CRITICOS_RESPIRATORIA,
   GERIATRICA: ANTECEDENTES_CRITICOS_GERIATRIA,
@@ -759,6 +804,7 @@ export function antecedenteAplicaAlSexo(
 // de la mujer, psiquiatría, nutrición, oftalmología, ORL y dermatología.
 export const ANTECEDENTE_LABELS: ReadonlyMap<string, string> = new Map(
   [
+    ...ANTECEDENTES_NEUROLOGIA_ORDEN,
     ...ANTECEDENTES_ESTETICA_ORDEN,
     ...ANTECEDENTES_RESPIRATORIA_ORDEN,
     ...ANTECEDENTES_KINESIOLOGIA_ORDEN,
@@ -802,6 +848,18 @@ export function etiquetasHistoriaClinica(grupo: GrupoEspecialidad) {
       diagnosticoPresuntivo: "Diagnóstico",
       metodosComplementarios: "Estudios prequirúrgicos",
       tratamiento: "Plan quirúrgico o de tratamiento",
+    };
+  }
+  if (grupo === "NEUROLOGICA") {
+    return {
+      motivoConsulta: "Motivo de consulta",
+      antecedentesEnfermedad: "Enfermedad actual",
+      antecedentesEnfermedadAyuda:
+        "Cómo empezó (brusco o progresivo) y desde cuándo, síntomas (cefalea, crisis, debilidad, adormecimientos, mareos, trastornos de la visión, del habla, de la marcha o de la memoria), cómo evolucionaron y qué tratamientos recibió. Si hubo crisis, quién las presenció y cómo fueron.",
+      habitos: "Hábitos Tóxicos",
+      diagnosticoPresuntivo: "Diagnóstico",
+      metodosComplementarios: "Estudios (RMN, TC, EEG, EMG, laboratorio)",
+      tratamiento: "Tratamiento e indicaciones",
     };
   }
   if (grupo === "RESPIRATORIA") {
@@ -1083,6 +1141,14 @@ export function ayudasDiagnostico(grupo: GrupoEspecialidad): {
           "Laboratorio, coagulograma, ECG y riesgo quirúrgico, ecografía o mamografía, con fecha y resultados.",
         tratamiento:
           "Procedimiento indicado (técnica, implante o producto), anestesia, internación, cuidados posoperatorios (faja, drenajes, reposo), medicación y próximo control.",
+      };
+    case "NEUROLOGICA":
+      return {
+        diagnosticoPresuntivo: "Sindromático, topográfico y etiológico, hasta donde se pueda.",
+        metodosComplementarios:
+          "RMN o TC de encéfalo o columna, EEG, EMG y velocidades de conducción, Doppler de vasos de cuello, punción lumbar, laboratorio, con fecha y resultados.",
+        tratamiento:
+          "Medicación (droga, dosis, titulación y horarios), rehabilitación, pautas de alarma, indicaciones (ej. no conducir tras una crisis) y próximo control.",
       };
     case "RESPIRATORIA":
       return {
