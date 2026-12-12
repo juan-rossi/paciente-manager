@@ -1521,6 +1521,16 @@ model PatientControl {
   crisisMes               Float?
   diasCefaleaMes          Float?
   edss                    Float?
+  // Hepatología (el MELD se calcula al guardar, ver calcularMeld()),
+  // andrología y alergia.
+  bilirrubina             Float?
+  albumina                Float?
+  rin                     Float?
+  meld                    Float?
+  testosterona            Float?
+  hematocrito             Float?
+  eosinofilos             Float?
+  ige                     Float?
 
   nota      String?
   createdAt DateTime  @default(now())

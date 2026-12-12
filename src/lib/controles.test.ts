@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CAMPOS_CONTROL,
+  calcularMeld,
   camposPara,
   compararControles,
   controlFromDb,
@@ -162,5 +163,55 @@ describe("controlFromDb", () => {
     expect(c.fecha).toBe("2026-11-21");
     expect(c.peso).toBe(70);
     expect(c.talla).toBeNull();
+  });
+});
+
+describe("hepatología, andrología y alergia", () => {
+  it("cada una sigue sus valores", () => {
+    expect(camposPara("MEDICA", "HEPATOLOGIA")).toEqual([
+      "meld",
+      "bilirrubina",
+      "rin",
+      "creatinina",
+      "albumina",
+      "plaquetas",
+      "peso",
+    ]);
+    expect(camposPara("MEDICA", "ANDROLOGIA")).toEqual([
+      "testosterona",
+      "hematocrito",
+      "psa",
+      "peso",
+      "presionSistolica",
+      "presionDiastolica",
+    ]);
+    expect(camposPara("MEDICA", "ALERGIA_E_INMUNOLOGIA")).toEqual(["act", "eosinofilos", "ige", "peso"]);
+    expect(indicadoresPara("MEDICA", "HEPATOLOGIA").find((i) => i.id === "meld")?.calculado).toBe(true);
+  });
+
+  it("calcula el MELD clásico", () => {
+    expect(calcularMeld(1, 1, 1)).toBe(6);
+    // Valores por debajo de 1 cuentan como 1.
+    expect(calcularMeld(0.5, 0.9, 0.7)).toBe(6);
+    expect(calcularMeld(3, 1.8, 1.5)).toBe(21);
+    // Creatinina tope 4 y MELD tope 40.
+    expect(calcularMeld(2, 1.5, 8)).toBe(calcularMeld(2, 1.5, 4));
+    expect(calcularMeld(40, 8, 4)).toBe(40);
+    expect(calcularMeld(2, null, 1)).toBeNull();
+  });
+
+  it("el MELD se calcula al guardar, no se toma del cliente", () => {
+    const parsed = controlInput.parse({
+      ...vacio,
+      fecha: "2026-12-01",
+      nota: "",
+      bilirrubina: 3,
+      rin: 1.8,
+      creatinina: 1.5,
+      meld: 7,
+    });
+    expect(parsed.meld).toBe(21);
+    const sinValores = controlInput.parse({ ...vacio, fecha: "2026-12-01", nota: "", peso: 70, meld: 30 });
+    expect(sinValores.meld).toBeNull();
   });
 });

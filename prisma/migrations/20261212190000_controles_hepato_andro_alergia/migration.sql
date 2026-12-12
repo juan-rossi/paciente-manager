@@ -1,0 +1,9 @@
+-- Controles de hepatología (MELD), andrología y alergia.
+ALTER TABLE "PatientControl" ADD COLUMN "bilirrubina" DOUBLE PRECISION;
+ALTER TABLE "PatientControl" ADD COLUMN "albumina" DOUBLE PRECISION;
+ALTER TABLE "PatientControl" ADD COLUMN "rin" DOUBLE PRECISION;
+ALTER TABLE "PatientControl" ADD COLUMN "meld" DOUBLE PRECISION;
+ALTER TABLE "PatientControl" ADD COLUMN "testosterona" DOUBLE PRECISION;
+ALTER TABLE "PatientControl" ADD COLUMN "hematocrito" DOUBLE PRECISION;
+ALTER TABLE "PatientControl" ADD COLUMN "eosinofilos" DOUBLE PRECISION;
+ALTER TABLE "PatientControl" ADD COLUMN "ige" DOUBLE PRECISION;

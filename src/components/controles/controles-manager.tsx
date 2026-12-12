@@ -25,6 +25,7 @@ import {
 import {
   CAMPO_CONTROL_INFO,
   CAMPOS_CONTROL,
+  calcularMeld,
   compararControles,
   controlFromDb,
   formatCambio,
@@ -309,13 +310,26 @@ export function ControlesManager({
 
   const filas = verTodos ? recientes : recientes.slice(0, FILAS_VISIBLES);
 
+  // Hepatología: el MELD no se tipea, se muestra calculado mientras se cargan
+  // la bilirrubina, el RIN y la creatinina (el servidor lo vuelve a calcular).
+  const numero = (c: CampoControl) => {
+    const v = parseValor(form[c], c);
+    return v == null || Number.isNaN(v) ? null : v;
+  };
+  const conMeld = indicadores.some((i) => i.id === "meld");
+  const meldEnVivo = conMeld ? calcularMeld(numero("bilirrubina"), numero("rin"), numero("creatinina")) : null;
+
   return (
     <div className="flex flex-col gap-5">
       {controles.length === 0 ? (
         <EmptyState
           icon={Activity}
           title="Todavía no hay controles"
-          description={`Cargá ${indicadores.map((i) => i.label.toLowerCase()).join(", ")} en cada consulta para ver cómo evolucionan.`}
+          description={`Cargá ${indicadores
+            .filter((i) => !i.calculado)
+            // Las siglas (HbA1c, TSH, RIN) quedan como están.
+            .map((i) => (/^[A-Z]{2}|^[A-Z][a-z]?[A-Z0-9]/.test(i.label) ? i.label : i.label.toLowerCase()))
+            .join(", ")} en cada consulta para ver cómo evolucionan.`}
           action={
             <Button type="button" onClick={abrirNuevo}>
               <Plus className="size-4" />
@@ -531,7 +545,7 @@ export function ControlesManager({
               )}
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              {indicadores.map((i) => (
+              {indicadores.filter((i) => !i.calculado).map((i) => (
                 <div key={i.id} className="flex flex-col gap-1.5">
                   <Label>
                     {i.label}{" "}
@@ -549,6 +563,16 @@ export function ControlesManager({
                 </div>
               ))}
             </div>
+            {conMeld && (
+              <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm">
+                <span className="font-medium">MELD: </span>
+                {meldEnVivo != null ? (
+                  <strong className="tabular-nums">{meldEnVivo}</strong>
+                ) : (
+                  <span className="text-muted-foreground">se calcula con la bilirrubina, el RIN y la creatinina.</span>
+                )}
+              </p>
+            )}
             <div className="flex flex-col gap-1.5">
               <Label>
                 Nota <span className="font-normal text-muted-foreground">(opcional)</span>

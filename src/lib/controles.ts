@@ -46,6 +46,14 @@ export const CAMPOS_CONTROL = [
   "crisisMes",
   "diasCefaleaMes",
   "edss",
+  "bilirrubina",
+  "albumina",
+  "rin",
+  "meld",
+  "testosterona",
+  "hematocrito",
+  "eosinofilos",
+  "ige",
 ] as const;
 
 export type CampoControl = (typeof CAMPOS_CONTROL)[number];
@@ -99,6 +107,15 @@ export const CAMPO_CONTROL_INFO: Record<
   diasCefaleaMes: { label: "Días de cefalea por mes", corto: "Cefalea", min: 0, max: 31, decimales: 0 },
   // De a medio punto (ej. 3,5).
   edss: { label: "EDSS", corto: "EDSS", min: 0, max: 10, decimales: 1, ejemplo: "Ej. 3,5" },
+  bilirrubina: { label: "Bilirrubina total", corto: "BT", min: 0.1, max: 60, decimales: 1, ejemplo: "Ej. 1,2" },
+  albumina: { label: "Albúmina", corto: "Alb.", min: 0.5, max: 7, decimales: 1, ejemplo: "Ej. 3,5" },
+  rin: { label: "RIN", corto: "RIN", min: 0.5, max: 15, decimales: 2, ejemplo: "Ej. 1,2" },
+  // Se calcula al guardar (ver calcularMeld()); no se tipea.
+  meld: { label: "MELD", corto: "MELD", min: 6, max: 40, decimales: 0 },
+  testosterona: { label: "Testosterona total", corto: "Testo.", min: 1, max: 3000, decimales: 0, ejemplo: "Ej. 450" },
+  hematocrito: { label: "Hematocrito", corto: "Hto", min: 10, max: 75, decimales: 1, ejemplo: "Ej. 45" },
+  eosinofilos: { label: "Eosinófilos", corto: "Eos.", min: 0, max: 50_000, decimales: 0, ejemplo: "Ej. 450" },
+  ige: { label: "IgE total", corto: "IgE", min: 0, max: 50_000, decimales: 0, ejemplo: "Ej. 120" },
 };
 
 export type Indicador = {
@@ -116,6 +133,8 @@ export type Indicador = {
   // ajustara a los datos, pasar de 4 a 5 parecería un salto enorme).
   escala?: { min: number; max: number };
   campos: readonly CampoControl[];
+  // Se calcula de otros campos al guardar (MELD): el formulario no lo pide.
+  calculado?: boolean;
 };
 
 const INDICADORES = {
@@ -220,6 +239,28 @@ const INDICADORES = {
     campos: ["diasCefaleaMes"],
   },
   edss: { id: "edss", corto: "EDSS", label: "EDSS", unidad: "", escala: { min: 0, max: 10 }, campos: ["edss"] },
+  meld: {
+    id: "meld",
+    corto: "MELD",
+    label: "MELD",
+    unidad: "",
+    escala: { min: 6, max: 40 },
+    campos: ["meld"],
+    calculado: true,
+  },
+  bilirrubina: { id: "bilirrubina", corto: "BT", label: "Bilirrubina total", unidad: "mg/dl", campos: ["bilirrubina"] },
+  albumina: { id: "albumina", corto: "Alb.", label: "Albúmina", unidad: "g/dl", campos: ["albumina"] },
+  rin: { id: "rin", corto: "RIN", label: "RIN", unidad: "", campos: ["rin"] },
+  testosterona: {
+    id: "testosterona",
+    corto: "Testo.",
+    label: "Testosterona total",
+    unidad: "ng/dl",
+    campos: ["testosterona"],
+  },
+  hematocrito: { id: "hematocrito", corto: "Hto", label: "Hematocrito", unidad: "%", campos: ["hematocrito"] },
+  eosinofilos: { id: "eosinofilos", corto: "Eos.", label: "Eosinófilos", unidad: "/mm³", campos: ["eosinofilos"] },
+  ige: { id: "ige", corto: "IgE", label: "IgE total", unidad: "UI/ml", campos: ["ige"] },
 } as const satisfies Record<string, Indicador>;
 
 // Todos los indicadores, para la copia de la historia clínica: muestra lo
@@ -244,12 +285,21 @@ function indicadoresMedicos(especialidad: Especialidad | null | undefined): read
       return [i.peso, i.cd4, i.cargaViral];
     case "UROLOGIA":
       return [i.psa, i.peso];
-    case "GASTROENTEROLOGIA":
+    // Hepatología: el MELD (sale de bilirrubina, RIN y creatinina), la
+    // albúmina (Child-Pugh) y las plaquetas (hipertensión portal).
     case "HEPATOLOGIA":
+      return [i.meld, i.bilirrubina, i.rin, i.creatinina, i.albumina, i.plaquetas, i.peso];
+    case "GASTROENTEROLOGIA":
     case "COLOPROCTOLOGIA":
       return [i.peso];
-    case "FLEBOLOGIA":
+    // Andrología: testosterona y, con tratamiento de reemplazo, hematocrito
+    // y PSA.
     case "ANDROLOGIA":
+      return [i.testosterona, i.hematocrito, i.psa, i.peso, i.presion];
+    // Alergia: control del asma (ACT), eosinófilos e IgE total.
+    case "ALERGIA_E_INMUNOLOGIA":
+      return [i.act, i.eosinofilos, i.ige, i.peso];
+    case "FLEBOLOGIA":
       return [i.peso, i.presion];
     default:
       return [i.peso, i.presion, i.frecuenciaCardiaca, i.glucemia, i.hba1c];
@@ -392,6 +442,23 @@ export function presionCoherente(sistolica: number | null | undefined, diastolic
   return sistolica == null || diastolica == null || sistolica > diastolica;
 }
 
+// MELD clásico (UNOS): 3,78·ln(bilirrubina) + 11,2·ln(RIN) + 9,57·ln(creatinina)
+// + 6,43, con cada valor en 1 como mínimo y la creatinina en 4 como máximo,
+// redondeado y acotado a 6-40. Sin los tres valores, null. No es el MELD-Na
+// (haría falta el sodio) ni contempla la diálisis (que lleva la creatinina a 4).
+export function calcularMeld(
+  bilirrubina: number | null | undefined,
+  rin: number | null | undefined,
+  creatinina: number | null | undefined
+): number | null {
+  if (bilirrubina == null || rin == null || creatinina == null) return null;
+  const b = Math.max(bilirrubina, 1);
+  const r = Math.max(rin, 1);
+  const c = Math.min(Math.max(creatinina, 1), 4);
+  const meld = Math.round(3.78 * Math.log(b) + 11.2 * Math.log(r) + 9.57 * Math.log(c) + 6.43);
+  return Math.min(Math.max(meld, 6), 40);
+}
+
 // Alta y edición de un control. Viajan todos los campos (null = vacío): la
 // edición reemplaza el control entero.
 export const controlInput = z
@@ -412,7 +479,9 @@ export const controlInput = z
   .refine((data) => presionCoherente(data.presionSistolica, data.presionDiastolica), {
     message: MENSAJE_PRESION_INVERTIDA,
     path: ["presionSistolica"],
-  });
+  })
+  // El MELD nunca se toma de lo que manda el cliente: sale de los valores.
+  .transform((data) => ({ ...data, meld: calcularMeld(data.bilirrubina, data.rin, data.creatinina) }));
 
 export type ControlInput = z.infer<typeof controlInput>;
 
