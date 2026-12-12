@@ -279,7 +279,8 @@ const INDICADORES = {
   ipss: {
     id: "ipss",
     corto: "IPSS",
-    label: "IPSS (síntomas prostáticos)",
+    // Corto: en el formulario va en media columna, junto a su escala.
+    label: "IPSS",
     unidad: "",
     escala: { min: 0, max: 35 },
     campos: ["ipss"],

@@ -546,7 +546,9 @@ export function ControlesManager({
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               {indicadores.filter((i) => !i.calculado).map((i) => (
-                <div key={i.id} className="flex flex-col gap-1.5">
+                // justify-end: si un rótulo ocupa dos líneas, los campos de la
+                // fila igual quedan alineados.
+                <div key={i.id} className="flex flex-col justify-end gap-1.5">
                   <Label>
                     {i.label}{" "}
                     <span className="font-normal text-muted-foreground">({unidadIndicador(i, "rango")})</span>
