@@ -28,6 +28,8 @@ export const VOCABULARIO_DICTADO: Partial<Record<Especialidad, string>> = {
     "Consulta de infectología en español. HIV, carga viral indetectable, CD4 450, tratamiento antirretroviral con bictegravir, emtricitabina, tenofovir, dolutegravir. Hepatitis B y C, sífilis, VDRL, tuberculosis, PPD, profilaxis PrEP. Hemocultivos, urocultivo, antibiograma, germen multirresistente. Amoxicilina clavulánico, ceftriaxona, ciprofloxacina, vancomicina, trimetoprima sulfametoxazol, fluconazol.",
   ALERGIA_E_INMUNOLOGIA:
     "Consulta de alergia e inmunología en español. Rinitis alérgica, asma, urticaria crónica, angioedema, alergia alimentaria, alergia a medicamentos, anafilaxia, dermatitis de contacto. Prick test positivo para ácaros y pólenes, IgE total, IgE específica, prueba de provocación. Inmunoterapia sublingual, antihistamínicos, cetirizina, desloratadina, montelukast, omalizumab, adrenalina autoinyectable.",
+  ANDROLOGIA:
+    "Consulta de andrología en español. Disfunción eréctil, IIEF-5 de 14, eyaculación precoz, hipogonadismo, testosterona total 280, testosterona libre, LH, FSH, prolactina, SHBG. Infertilidad masculina, espermograma con oligoastenoteratozoospermia, concentración 8 millones por mililitro, movilidad progresiva 25 por ciento, morfología 2 por ciento, fragmentación del ADN espermático. Varicocele grado 2, ecografía y eco-Doppler testicular, volumen testicular. Enfermedad de Peyronie, curvatura. Vasectomía. Sildenafil, tadalafil 5 miligramos diario, dapoxetina, testosterona en gel, undecanoato de testosterona, citrato de clomifeno, gonadotrofina coriónica.",
   FLEBOLOGIA:
     "Consulta de flebología en español. Insuficiencia venosa crónica, clasificación CEAP C2, várices, telangiectasias, edema, úlcera venosa, trombosis venosa profunda, eco-Doppler venoso con reflujo safeno. Escleroterapia, láser endovenoso, media de compresión. Diosmina, hesperidina, rivaroxabán.",
 };
@@ -53,5 +55,7 @@ export const REGLA_RESUMEN: Partial<Record<Especialidad, string>> = {
     "- Conservá exactos CD4, carga viral, el esquema antirretroviral o antibiótico (drogas, dosis, duración) y los resultados de cultivos y serologías.",
   ALERGIA_E_INMUNOLOGIA:
     "- Conservá exactos los alérgenos, el resultado de las pruebas cutáneas o de IgE, las reacciones descriptas y el esquema de inmunoterapia.",
+  ANDROLOGIA:
+    "- Conservá exactos los valores hormonales (testosterona, LH, FSH, prolactina), los parámetros del espermograma (concentración, movilidad, morfología, fragmentación), el puntaje IIEF, el grado del varicocele y el lado, el volumen testicular y las dosis indicadas.",
   FLEBOLOGIA: "- Conservá exactos la clasificación CEAP, los hallazgos del eco-Doppler y el lado afectado.",
 };
