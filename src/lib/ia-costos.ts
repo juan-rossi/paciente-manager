@@ -52,3 +52,16 @@ const TOKENS_SYSTEM_PROMPT = 2000;
 export function costoResumenMaximoUsd(caracteresTexto: number, maxTokensSalida: number): number {
   return costoResumenUsd(Math.ceil(caracteresTexto / 2) + TOKENS_SYSTEM_PROMPT, maxTokensSalida);
 }
+
+// Lectura del comprobante de seña (ver src/lib/sena-comprobante-ia.ts): mismo
+// modelo y precio que el resumen.
+export const costoComprobanteUsd = costoResumenUsd;
+
+// Una imagen se achica a ~1.600 tokens como mucho; un PDF cuesta ~1.500-3.000
+// tokens por página. Se toma una página cada 50 KB (los comprobantes son de
+// una página y pesan menos), con un piso de 4.000 tokens, más la salida
+// máxima (400).
+export function costoComprobanteMaximoUsd(bytesArchivo: number): number {
+  const tokensEntrada = Math.max(4000, Math.ceil(bytesArchivo / 50_000) * 3000);
+  return costoResumenUsd(tokensEntrada, 400);
+}

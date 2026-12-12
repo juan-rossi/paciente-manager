@@ -6,7 +6,7 @@ import { Banknote, CalendarDays, Check, Copy, FileText, Loader2, MapPin, Phone, 
 import { ObraSocialSelect } from "@/components/obra-social-select";
 import { LUGAR_TIPO_ICON } from "@/components/lugar-tipo-icon";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -22,6 +22,7 @@ import { filterTelefono } from "@/lib/utils";
 import { DNI_ERROR_MESSAGE, DNI_REGEX } from "@/lib/dni";
 import { leerOrigenBusqueda } from "@/lib/metricas-busqueda-origen";
 import { TurnstileWidget } from "./turnstile-widget";
+import type { RechazoComprobante } from "@/lib/sena-comprobante-ia";
 import { formatMonto } from "@/lib/teleconsulta-cobro";
 import { BYTES_MAXIMOS_ESTUDIO } from "@/lib/estudio-clinico";
 import {
@@ -42,6 +43,8 @@ type LugarOption = {
   direccion?: string | null;
   telefono?: string | null;
 };
+
+const TIMEOUT_RESERVA_MS = 60_000;
 
 function lugarLabel(lugar: LugarOption | undefined): string {
   return nombreLugar(lugar);
@@ -136,6 +139,13 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
   const [turnstileToken, setTurnstileToken] = useState("");
   const [consentimientoRemoto, setConsentimientoRemoto] = useState(false);
   const [comprobante, setComprobante] = useState<File | null>(null);
+  // El server leyó el comprobante y no es el de esta seña (ver
+  // `src/lib/sena-comprobante-ia.ts`): se muestra pegado al archivo y no se
+  // puede reservar hasta cambiarlo.
+  const [rechazoComprobante, setRechazoComprobante] = useState<RechazoComprobante | null>(null);
+  // Un token de Turnstile sirve una sola vez: después de un intento fallido
+  // se vuelve a montar el widget para que el reintento tenga uno nuevo.
+  const [turnstileKey, setTurnstileKey] = useState(0);
   const [aliasCopiado, setAliasCopiado] = useState(false);
 
   // Mobile: el calendario se reemplaza por un botón fijo abajo que abre un
@@ -219,6 +229,7 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
     setError(null);
     setTurnstileToken("");
     setComprobante(null);
+    setRechazoComprobante(null);
   }
 
   function abrirMovil() {
@@ -232,6 +243,7 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
     setError(null);
     setTurnstileToken("");
     setComprobante(null);
+    setRechazoComprobante(null);
     setMovilAbierto(true);
   }
 
@@ -275,6 +287,7 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
       return;
     }
     setError(null);
+    setRechazoComprobante(null);
     setComprobante(archivo);
   }
 
@@ -295,6 +308,7 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
       setError("Adjuntá el comprobante de la transferencia.");
       return;
     }
+    if (requiereSena && rechazoComprobante) return;
     if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken) {
       setError("Completá la verificación de seguridad.");
       return;
@@ -325,13 +339,24 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
         cuerpo = JSON.stringify(datos);
         headers = { "Content-Type": "application/json" };
       }
+      // Con seña el server lee el comprobante con IA (unos segundos). Si algo
+      // se cuelga, mejor cortar y avisar que dejar "Reservando..." para
+      // siempre: reintentar es seguro (un paciente no puede tener dos turnos
+      // futuros con el mismo médico).
       const response = await fetch(`/api/directorio/${slug}/reservar`, {
         method: "POST",
         headers,
         body: cuerpo,
+        signal: AbortSignal.timeout(TIMEOUT_RESERVA_MS),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
+        setTurnstileToken("");
+        setTurnstileKey((k) => k + 1);
+        if (data?.rechazoComprobante) {
+          setRechazoComprobante(data.rechazoComprobante);
+          return;
+        }
         setError(data?.error ?? "No se pudo reservar el turno.");
         if (response.status === 409) {
           await cargarDisponibilidad(lugarSeleccionado);
@@ -352,8 +377,14 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
       setHorarioElegido(null);
       setMovilAbierto(false);
       setExitoAbierto(true);
-    } catch {
-      setError("No se pudo conectar con el servidor.");
+    } catch (err) {
+      setTurnstileToken("");
+      setTurnstileKey((k) => k + 1);
+      setError(
+        err instanceof DOMException && err.name === "TimeoutError"
+          ? "La reserva está tardando demasiado. Probá de nuevo en unos segundos."
+          : "No se pudo conectar con el servidor."
+      );
     } finally {
       setSaving(false);
     }
@@ -625,7 +656,34 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
             e.target.value = "";
           }}
         />
-        {comprobante ? (
+        {comprobante && rechazoComprobante ? (
+          <div role="alert" className="overflow-hidden rounded-lg border border-amber-300 dark:border-amber-500/40">
+            <div className="flex items-center gap-3 bg-amber-50 p-2.5 dark:bg-amber-500/10">
+              <FileText className="size-5 shrink-0 text-amber-700 dark:text-amber-300" />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-sm font-semibold">{comprobante.name}</span>
+                <span className="text-xs text-amber-800 dark:text-amber-200">{rechazoComprobante.titulo}</span>
+              </span>
+            </div>
+            <ul className="flex flex-col gap-1 bg-card px-3 pt-2.5 pb-2 text-[13px] leading-snug text-muted-foreground">
+              {rechazoComprobante.problemas.map((problema) => (
+                <li key={problema} className="flex items-start gap-1.5">
+                  <span aria-hidden="true" className="mt-[7px] size-1.5 shrink-0 rounded-full bg-amber-500" />
+                  <span>{problema}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="bg-card px-3 pb-3">
+              <label
+                htmlFor="comprobante-sena"
+                className={buttonVariants({ variant: "outline", className: "h-9 w-full cursor-pointer justify-center" })}
+              >
+                <Upload className="size-4" />
+                Subir otro comprobante
+              </label>
+            </div>
+          </div>
+        ) : comprobante ? (
           <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-2.5">
             <FileText className="size-5 shrink-0 text-primary" />
             <span className="flex min-w-0 flex-1 flex-col">
@@ -839,7 +897,10 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
           open={horarioElegido !== null && !movilAbierto}
           onOpenChange={(open) => !open && setHorarioElegido(null)}
         >
-          <DialogContent className="max-h-[90dvh] overflow-y-auto">
+          {/* `DialogContent` es una grilla: sin `min-w-0` en sus hijos, un texto
+              que no corta (el nombre del comprobante, con `truncate`) estira la
+              columna más allá del modal y aparece scroll horizontal. */}
+          <DialogContent className="max-h-[90dvh] overflow-y-auto [&>*]:min-w-0">
             <DialogHeader>
               <DialogTitle>Reservar turno</DialogTitle>
             </DialogHeader>
@@ -888,14 +949,14 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
                 </div>
                 {campoObraSocial}
                 {campoConsentimientoRemoto}
-                {!requiereSena && <TurnstileWidget onToken={setTurnstileToken} />}
+                {!requiereSena && <TurnstileWidget key={turnstileKey} onToken={setTurnstileToken} />}
                 {error && <p className="text-sm text-destructive">{error}</p>}
               </div>
             ) : (
               <div className="flex flex-col gap-3">
                 {resumenTurno}
                 {bloquePago}
-                <TurnstileWidget onToken={setTurnstileToken} />
+                <TurnstileWidget key={turnstileKey} onToken={setTurnstileToken} />
                 {error && <p className="text-sm text-destructive">{error}</p>}
               </div>
             )}
@@ -927,7 +988,7 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
                   Siguiente
                 </Button>
               ) : (
-                <Button type="button" onClick={handleSubmitForm} disabled={saving}>
+                <Button type="button" onClick={handleSubmitForm} disabled={saving || (requiereSena && !!rechazoComprobante)}>
                   {saving ? "Reservando..." : "Reservar"}
                 </Button>
               )}
@@ -1007,7 +1068,7 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
                 {campoTelefono}
                 {campoObraSocial}
                 {campoConsentimientoRemoto}
-                {!requiereSena && <TurnstileWidget onToken={setTurnstileToken} />}
+                {!requiereSena && <TurnstileWidget key={turnstileKey} onToken={setTurnstileToken} />}
                 {error && <p className="text-sm text-destructive">{error}</p>}
               </div>
             )}
@@ -1016,7 +1077,7 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
               <div className="mt-3 flex flex-col gap-3">
                 {resumenTurno}
                 {bloquePago}
-                <TurnstileWidget onToken={setTurnstileToken} />
+                <TurnstileWidget key={turnstileKey} onToken={setTurnstileToken} />
                 {error && <p className="text-sm text-destructive">{error}</p>}
               </div>
             )}
@@ -1062,7 +1123,7 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
                 Siguiente
               </Button>
             ) : (
-              <Button type="button" size="lg" className="h-12 flex-1" onClick={handleSubmitForm} disabled={saving}>
+              <Button type="button" size="lg" className="h-12 flex-1" onClick={handleSubmitForm} disabled={saving || (requiereSena && !!rechazoComprobante)}>
                 {saving ? "Reservando..." : "Confirmar turno"}
               </Button>
             )}

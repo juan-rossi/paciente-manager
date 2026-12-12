@@ -5,6 +5,7 @@ import { getAperturasDelDia } from "@/lib/horario-excepcional";
 import { formatDateParamBA, startOfDayBA } from "@/lib/timezone";
 import type { UserRole } from "@/lib/auth";
 import type { DiaSemana } from "@/lib/slots";
+import type { AnalisisComprobante } from "@/lib/sena-comprobante-ia";
 
 export type SerializedTurno = {
   id: string;
@@ -27,6 +28,8 @@ export type SerializedTurno = {
   senaComprobanteTipo: string | null;
   senaVerificadaAt: string | null;
   senaDevueltaAt: string | null;
+  // Lectura del comprobante con IA (ver `src/lib/sena-comprobante-ia.ts`).
+  senaAnalisisIA: AnalisisComprobante | null;
 };
 
 export type DaySlot = {

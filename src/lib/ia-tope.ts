@@ -41,7 +41,7 @@ export async function alcanzoTopeIA(doctor: { id: string; topeIAUsd: number | nu
  */
 export async function reservarUsoIA(
   doctor: { id: string; topeIAUsd: number | null },
-  tipo: "DICTADO" | "RESUMEN",
+  tipo: "DICTADO" | "RESUMEN" | "COMPROBANTE",
   costoEstimadoUsd: number
 ): Promise<string | null> {
   return prisma.$transaction(async (tx) => {

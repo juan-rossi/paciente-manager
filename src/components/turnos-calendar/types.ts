@@ -1,3 +1,5 @@
+import type { AnalisisComprobante } from "@/lib/sena-comprobante-ia";
+
 export type TurnoInfo = {
   id: string;
   nombreYApellido: string;
@@ -16,6 +18,7 @@ export type TurnoInfo = {
   senaMonto?: number | null;
   senaDevolucionHoras?: number | null;
   senaComprobanteTipo?: string | null;
+  senaAnalisisIA?: AnalisisComprobante | null;
   senaVerificadaAt?: string | null;
   senaDevueltaAt?: string | null;
 };

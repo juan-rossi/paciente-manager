@@ -16,6 +16,7 @@ import { registrarMetricaBusqueda } from "@/lib/metricas-busqueda";
 import { reservaRequiereSena, senaPublicaDe } from "@/lib/sena-reserva";
 import { BYTES_MAXIMOS_ESTUDIO, nombreArchivoEstudio } from "@/lib/estudio-clinico";
 import { normalizarArchivoEstudio, type ArchivoEstudio } from "@/lib/estudio-archivo";
+import { analizarComprobanteSena, type AnalisisComprobante } from "@/lib/sena-comprobante-ia";
 
 type RouteParams = { params: Promise<{ slug: string }> };
 
@@ -137,7 +138,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     obraSocial: parsed.data.obraSocial,
   });
   let comprobante: (ArchivoEstudio & { nombre: string }) | null = null;
-  if (requiereSena) {
+  let analisis: AnalisisComprobante | null = null;
+  if (requiereSena && sena) {
     if (!archivo) {
       return NextResponse.json({ error: "Adjuntá el comprobante de la transferencia." }, { status: 400 });
     }
@@ -156,6 +158,39 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       ...normalizado,
       nombre: nombreArchivoEstudio(original || "comprobante", normalizado.tipo),
     };
+
+    // Lectura con IA (ayuda para el médico, ver `src/lib/sena-comprobante-ia.ts`).
+    // Si falla o tarda, la reserva sigue sin análisis. Frena la reserva lo que
+    // claramente no es la seña (no es un comprobante, monto menor, otro
+    // destinatario, fecha vieja, comprobante repetido): el paciente lo
+    // corrige y vuelve a intentar.
+    analisis = await analizarComprobanteSena({
+      doctor,
+      datos: normalizado.datos,
+      tipo: normalizado.tipo,
+      montoEsperado: sena.monto,
+      alias: sena.alias,
+      titular: sena.titular,
+      buscarDuplicado: async (numeroOperacion) =>
+        (
+          await prisma.turno.findFirst({
+            where: { doctorId: doctor.id, senaNumeroOperacion: numeroOperacion },
+            orderBy: { createdAt: "desc" },
+            select: { inicio: true },
+          })
+        )?.inicio ?? null,
+    });
+    if (analisis?.rechazo) {
+      // `rechazoComprobante` lo muestra el formulario pegado al archivo; `error`
+      // queda para un cliente viejo.
+      return NextResponse.json(
+        {
+          error: `${analisis.rechazo.titulo}: ${analisis.rechazo.problemas.map((p) => p.replace(/\.$/, "")).join("; ")}.`,
+          rechazoComprobante: analisis.rechazo,
+        },
+        { status: 422 }
+      );
+    }
   }
 
   const fin = new Date(inicio.getTime() + doctor.slotDurationMinutes * 60_000);
@@ -230,6 +265,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
               senaMonto: sena.monto,
               senaDevolucionHoras: sena.devolucionHoras,
               senaComprobanteTipo: comprobante.tipo,
+              ...(analisis
+                ? { senaAnalisisIA: analisis, senaNumeroOperacion: analisis.numeroOperacion }
+                : {}),
               comprobante: {
                 create: {
                   nombre: comprobante.nombre,

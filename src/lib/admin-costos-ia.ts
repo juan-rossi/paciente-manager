@@ -91,7 +91,7 @@ const USO_VACIO: UsoMes = { minutos: 0, dictados: 0, resumenes: 0, tokens: 0, co
 
 type FilaUso = {
   doctorId: string;
-  tipo: "DICTADO" | "RESUMEN";
+  tipo: "DICTADO" | "RESUMEN" | "COMPROBANTE";
   segundosAudio: number | null;
   tokensEntrada: number | null;
   tokensSalida: number | null;

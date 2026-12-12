@@ -1120,6 +1120,13 @@ model Turno {
   senaVerificadaAt       DateTime?
   // Se le devolvió la seña al paciente (turno cancelado).
   senaDevueltaAt         DateTime?
+  // Lectura del comprobante con IA al reservar (ver
+  // `src/lib/sena-comprobante-ia.ts`): ayuda a revisar, no confirma nada.
+  // null = no se analizó (falló, tope de IA, o turno sin seña).
+  senaAnalisisIA         Json?
+  // Número de operación que leyó la IA, para detectar un mismo comprobante
+  // usado en dos turnos del mismo médico.
+  senaNumeroOperacion    String?
   comprobante            TurnoComprobante?
 
   @@index([inicio])
@@ -1127,6 +1134,7 @@ model Turno {
   @@index([lugarId])
   @@index([doctorId, avisoPendiente])
   @@index([doctorId, canceladoPorPacienteAt])
+  @@index([doctorId, senaNumeroOperacion])
 }
 
 // Comprobante de la seña que adjunta el paciente al reservar online. Aparte de
@@ -1749,6 +1757,8 @@ model Gasto {
 enum UsoIATipo {
   DICTADO
   RESUMEN
+  // Lectura del comprobante de seña de una reserva online.
+  COMPROBANTE
 }
 
 model UsoIA {

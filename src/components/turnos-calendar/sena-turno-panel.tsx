@@ -1,11 +1,12 @@
 "use client";
 
-import { Banknote, CircleCheck, Download, ExternalLink, Loader2 } from "lucide-react";
+import { Banknote, CircleCheck, Download, ExternalLink, Loader2, Sparkles, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TIPO_PDF } from "@/lib/estudio-clinico";
 import { ETIQUETA_DEVOLUCION } from "@/lib/sena-reserva";
 import { formatMonto } from "@/lib/teleconsulta-cobro";
+import type { AnalisisComprobante } from "@/lib/sena-comprobante-ia";
 import type { TurnoInfo } from "./types";
 
 // Seña de una reserva online en el modal del turno: monto, estado y la acción
@@ -61,6 +62,8 @@ export function SenaTurnoPanel({
         </Button>
       </div>
 
+      {turno.senaAnalisisIA && <LecturaIA analisis={turno.senaAnalisisIA} />}
+
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>Devolución si cancela: {politica?.toLowerCase() ?? "—"}</span>
         <span className="flex items-center gap-3">
@@ -94,6 +97,48 @@ export function ComprobanteVisor({ turno, className }: { turno: TurnoInfo; class
         // eslint-disable-next-line @next/next/no-img-element -- archivo privado servido por la API, no pasa por next/image
         <img src={url} alt={titulo} className="size-full object-contain" />
       )}
+    </div>
+  );
+}
+
+function formatFechaLectura(fecha: string): string {
+  const [anio, mes, dia] = fecha.split("-");
+  return `${Number(dia)}/${Number(mes)}/${anio.slice(2)}`;
+}
+
+// Lo que leyó la IA del comprobante al reservar (ver
+// `src/lib/sena-comprobante-ia.ts`). Ayuda a revisar: no prueba que la plata
+// haya llegado, por eso la verificación sigue siendo a mano.
+function LecturaIA({ analisis }: { analisis: AnalisisComprobante }) {
+  const coincide = analisis.veredicto === "COINCIDE";
+  const datos = [
+    analisis.monto != null ? formatMonto(Math.round(analisis.monto)) : null,
+    analisis.fecha ? formatFechaLectura(analisis.fecha) : null,
+    analisis.destinatario ? `a ${analisis.destinatario}` : null,
+  ].filter(Boolean);
+  return (
+    <div className="flex flex-col gap-1 rounded-md border border-border/70 bg-background/70 px-2.5 py-2 text-xs">
+      <span className="flex items-center gap-1.5 font-semibold">
+        {coincide ? (
+          <Sparkles className="size-3.5 text-emerald-600" />
+        ) : (
+          <TriangleAlert className="size-3.5 text-amber-600" />
+        )}
+        <span className={coincide ? "text-emerald-700 dark:text-emerald-300" : "text-amber-700 dark:text-amber-300"}>
+          {coincide ? "El comprobante coincide con la seña" : "Revisá el comprobante"}
+        </span>
+      </span>
+      {datos.length > 0 && <span className="text-muted-foreground">Leído: {datos.join(" · ")}</span>}
+      {!coincide && (
+        <ul className="list-disc pl-4 text-amber-800 dark:text-amber-200">
+          {analisis.motivos.map((motivo) => (
+            <li key={motivo}>{motivo}</li>
+          ))}
+        </ul>
+      )}
+      <span className="text-[11px] text-muted-foreground">
+        Lectura automática con IA. Confirmá en tu cuenta que la plata haya llegado antes de verificar.
+      </span>
     </div>
   );
 }
