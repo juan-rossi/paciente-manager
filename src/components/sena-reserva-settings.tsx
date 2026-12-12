@@ -53,7 +53,7 @@ function Requisito({ listo, children }: { listo: boolean; children: React.ReactN
   );
 }
 
-// Configuración > Visibilidad > Agenda pública: pedir el comprobante de una
+// Configuración > Agenda pública: pedir el comprobante de una
 // seña al reservar (ver `src/lib/sena-reserva.ts`). El interruptor se habilita
 // recién con el valor de la consulta (Coberturas) y el alias cargados.
 export function SenaReservaSettings({

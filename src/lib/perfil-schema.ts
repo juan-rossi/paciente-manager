@@ -63,7 +63,7 @@ const redesSocialesSchema = z.object(
   }
 );
 
-// "Información pública" (tab Visibilidad). Lo único que se edita a mano es la
+// "Información pública" (tab Perfil público). Lo único que se edita a mano es la
 // biografía: el resto (consultorio, dirección, teléfono, ciudad) se toma de las
 // prácticas (`LugarDeTrabajo`) del médico. Los campos equivalentes de `User`
 // quedan como legado y ya no se escriben desde acá.

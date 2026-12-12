@@ -7,7 +7,9 @@ export const CONFIGURACION_TABS = [
   "teleconsulta",
   "dictado",
   "perfil",
+  // "visibilidad" es el id histórico de Perfil público (hay links con ?tab=visibilidad).
   "visibilidad",
+  "agenda",
   "seguridad",
   "plan",
   "datos",

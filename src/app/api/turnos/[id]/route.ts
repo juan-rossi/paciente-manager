@@ -92,7 +92,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   if ("senaVerificada" in parsed.data || "senaDevuelta" in parsed.data) {
     const actual = await prisma.turno.findUniqueOrThrow({
       where: { id },
-      select: { senaMonto: true, estado: true },
+      select: { senaMonto: true, estado: true, confirmadoAt: true },
     });
     if (actual.senaMonto == null) {
       return NextResponse.json({ error: "Este turno no tiene seña." }, { status: 409 });
@@ -100,12 +100,19 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     if ("senaDevuelta" in parsed.data && actual.estado !== "CANCELADO") {
       return NextResponse.json({ error: "Solo se devuelve la seña de un turno cancelado." }, { status: 409 });
     }
+    // Verificar el pago confirma el turno: el paciente ya reservó y pagó.
+    // Quitar la verificación no borra la confirmación (puede haber
+    // confirmado por otro lado); el turno vuelve a "Pendiente de comprobación
+    // de pago" igual, porque ese estado tiene prioridad.
+    const ahora = new Date();
     const turno = await prisma.turno.update({
       where: { id },
       data:
         "senaVerificada" in parsed.data
-          ? { senaVerificadaAt: parsed.data.senaVerificada ? new Date() : null }
-          : { senaDevueltaAt: parsed.data.senaDevuelta ? new Date() : null },
+          ? parsed.data.senaVerificada
+            ? { senaVerificadaAt: ahora, confirmadoAt: actual.confirmadoAt ?? ahora }
+            : { senaVerificadaAt: null }
+          : { senaDevueltaAt: parsed.data.senaDevuelta ? ahora : null },
     });
     return NextResponse.json({ turno: serializeTurno(turno, user.role) });
   }

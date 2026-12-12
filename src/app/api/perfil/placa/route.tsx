@@ -11,7 +11,7 @@ import {
 } from "@/lib/placa-redes";
 import { absoluteUrl, getSiteUrl } from "@/lib/site-url";
 
-// Placa para redes que el médico comparte desde Mi perfil › Visibilidad. Solo
+// Placa para redes que el médico comparte desde Configuración › Perfil público. Solo
 // la propia: el id sale de la sesión, nunca de la URL. Mismo diseño que la
 // bienvenida del admin, con la voz del médico en el encabezado.
 //

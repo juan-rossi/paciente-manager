@@ -56,7 +56,7 @@ type Props = {
   // acceso rápido que lo invita a publicarlo (Mi perfil).
   sugerirPerfilPublico?: boolean;
   // Médico con perfil ya público pero sin biografía: acceso rápido que lo
-  // invita a completarla (la edita en la pestaña Visibilidad).
+  // invita a completarla (la edita en la pestaña Perfil público).
   sugerirCompletarBiografia?: boolean;
   // Médico sin ninguna prepaga/obra social cargada: acceso rápido a Coberturas.
   sugerirCargarPrepagas?: boolean;

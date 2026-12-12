@@ -1,5 +1,5 @@
 // Redes del médico que se muestran en su perfil público (/directorio/[slug]).
-// Se cargan en Configuración → Visibilidad y solo se exponen con
+// Se cargan en Configuración → Perfil público y solo se exponen con
 // `perfilPublico` activo. Se guardan ya normalizadas como URL completa: el
 // médico puede pegar "@usuario" o el link tal cual lo copió de la app.
 

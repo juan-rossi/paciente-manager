@@ -2,14 +2,15 @@
 
 import { Banknote, CircleCheck, Download, ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { TIPO_PDF } from "@/lib/estudio-clinico";
 import { ETIQUETA_DEVOLUCION } from "@/lib/sena-reserva";
 import { formatMonto } from "@/lib/teleconsulta-cobro";
 import type { TurnoInfo } from "./types";
 
-// Seña de una reserva online en el modal del turno: el comprobante que
-// adjuntó el paciente (PDF en un iframe, imagen como imagen) y la acción de
-// marcar el pago como verificado. Ver `src/lib/sena-reserva.ts`.
+// Seña de una reserva online en el modal del turno: monto, estado y la acción
+// de marcar el pago como verificado. El comprobante en sí se muestra aparte,
+// en `ComprobanteVisor` (columna derecha del modal). Ver `src/lib/sena-reserva.ts`.
 export function SenaTurnoPanel({
   turno,
   verificando,
@@ -60,21 +61,6 @@ export function SenaTurnoPanel({
         </Button>
       </div>
 
-      {turno.senaComprobanteTipo === TIPO_PDF ? (
-        <iframe
-          src={url}
-          title={`Comprobante de pago de ${turno.nombreYApellido}`}
-          className="h-80 w-full rounded border border-border bg-white"
-        />
-      ) : (
-        // eslint-disable-next-line @next/next/no-img-element -- archivo privado servido por la API, no pasa por next/image
-        <img
-          src={url}
-          alt={`Comprobante de pago de ${turno.nombreYApellido}`}
-          className="max-h-80 w-full rounded border border-border bg-white object-contain"
-        />
-      )}
-
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>Devolución si cancela: {politica?.toLowerCase() ?? "—"}</span>
         <span className="flex items-center gap-3">
@@ -88,6 +74,26 @@ export function SenaTurnoPanel({
           </a>
         </span>
       </div>
+    </div>
+  );
+}
+
+// El comprobante que adjuntó el paciente, ocupando toda la columna: PDF en un
+// iframe sin la barra ni el panel de miniaturas del visor del navegador
+// (`#toolbar=0&navpanes=0`; "Abrir" lo muestra con el visor completo) e
+// imagen como imagen.
+export function ComprobanteVisor({ turno, className }: { turno: TurnoInfo; className?: string }) {
+  if (turno.senaMonto == null) return null;
+  const url = `/api/turnos/${turno.id}/comprobante`;
+  const titulo = `Comprobante de pago de ${turno.nombreYApellido}`;
+  return (
+    <div className={cn("overflow-hidden rounded-md border border-border bg-muted/40", className)}>
+      {turno.senaComprobanteTipo === TIPO_PDF ? (
+        <iframe src={`${url}#toolbar=0&navpanes=0&view=FitH`} title={titulo} className="size-full bg-white" />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- archivo privado servido por la API, no pasa por next/image
+        <img src={url} alt={titulo} className="size-full object-contain" />
+      )}
     </div>
   );
 }

@@ -169,7 +169,14 @@ export function useTurnoForm({ selectedDate, loadSlots }: {
         return;
       }
       setFormSlot((slot) =>
-        slot?.turno ? { ...slot, turno: { ...slot.turno, senaVerificadaAt: data.turno.senaVerificadaAt } } : slot
+        slot?.turno ? {
+              ...slot,
+              turno: {
+                ...slot.turno,
+                senaVerificadaAt: data.turno.senaVerificadaAt,
+                confirmadoAt: data.turno.confirmadoAt,
+              },
+            } : slot
       );
       await loadSlots(selectedDate);
     } finally {

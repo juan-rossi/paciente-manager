@@ -455,7 +455,7 @@ export function MiPracticaSettings({
       );
       setBlockOpen(false);
       // Las tabs de Configuración se desmontan al salir: sin refresh, al volver
-      // se remonta con los `initialBlocks` viejos del server (y Visibilidad no
+      // se remonta con los `initialBlocks` viejos del server (y Perfil público/Agenda pública no
       // se entera de que el lugar ya tiene horarios).
       router.refresh();
     } finally {

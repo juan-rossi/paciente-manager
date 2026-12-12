@@ -142,6 +142,9 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
   // modal a pantalla completa con la reserva en pasos (día, horario, datos).
   const [movilAbierto, setMovilAbierto] = useState(false);
   const [paso, setPaso] = useState<1 | 2 | 3>(1);
+  // Diálogo de escritorio: con seña se parte en dos pasos (datos, pago) para
+  // que no quede un modal larguísimo con scroll.
+  const [pasoDialogo, setPasoDialogo] = useState<1 | 2>(1);
 
   useEffect(() => {
     if (!movilAbierto) return;
@@ -207,6 +210,7 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
 
   function abrirFormulario(horario: string) {
     setHorarioElegido(horario);
+    setPasoDialogo(1);
     setNombreYApellido("");
     setDni("");
     setTelefono("");
@@ -654,6 +658,20 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
     </div>
   );
 
+  // Día, hora y lugar en una línea, arriba del pago (último paso con seña).
+  const resumenTurno = (
+    <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-card p-3 text-sm">
+      <CalendarDays className="size-5 shrink-0 text-primary" />
+      <span className="flex min-w-0 flex-col">
+        <strong>
+          {fechaSeleccionada && formatDiaCompleto(fechaSeleccionada)}
+          {horarioElegido && ` · ${formatHoraBA(new Date(horarioElegido))}hs`}
+        </strong>
+        {lugarElegido && <span className="truncate text-xs text-muted-foreground">{lugarLabel(lugarElegido)}</span>}
+      </span>
+    </div>
+  );
+
   const selectorDia = (apilado: boolean) => (
     <>
       <span className="mt-4 block text-sm font-semibold text-muted-foreground">Elegí un día</span>
@@ -825,46 +843,94 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
             <DialogHeader>
               <DialogTitle>Reservar turno</DialogTitle>
             </DialogHeader>
-            <div className="flex flex-col gap-3">
-              {lugarElegido && (
-                <div className="flex flex-col gap-1">
-                  <Label>Lugar</Label>
-                  <strong className="text-sm">{lugarLabel(lugarElegido)}</strong>
-                  {lugarElegido.direccion && (
-                    <span className="text-xs text-muted-foreground">{lugarElegido.direccion}</span>
-                  )}
+            {requiereSena && (
+              <div className="flex flex-col gap-2">
+                <div className="flex gap-1.5" aria-hidden>
+                  {[1, 2].map((n) => (
+                    <span key={n} className={`h-1 flex-1 rounded-full ${n <= pasoDialogo ? "bg-primary" : "bg-border"}`} />
+                  ))}
                 </div>
-              )}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex flex-col gap-1">
-                  <Label>Día</Label>
-                  <strong className="text-sm">
-                    {fechaSeleccionada && formatDiaCompleto(fechaSeleccionada)}
-                  </strong>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <Label>Hora</Label>
-                  <strong className="text-sm">
-                    {horarioElegido && `${formatHoraBA(new Date(horarioElegido))}hs`}
-                  </strong>
-                </div>
+                <span className="text-xs font-semibold text-muted-foreground">
+                  Paso {pasoDialogo} de 2 · {pasoDialogo === 1 ? "Tus datos" : "Pago de la seña"}
+                </span>
               </div>
-              <hr className="mt-2 mb-2" />
-              {campoNombre}
-              <div className="grid gap-3 sm:grid-cols-2">
-                {campoDni}
-                {campoTelefono}
+            )}
+            {pasoDialogo === 1 || !requiereSena ? (
+              <div className="flex flex-col gap-3">
+                {lugarElegido && (
+                  <div className="flex flex-col gap-1">
+                    <Label>Lugar</Label>
+                    <strong className="text-sm">{lugarLabel(lugarElegido)}</strong>
+                    {lugarElegido.direccion && (
+                      <span className="text-xs text-muted-foreground">{lugarElegido.direccion}</span>
+                    )}
+                  </div>
+                )}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1">
+                    <Label>Día</Label>
+                    <strong className="text-sm">
+                      {fechaSeleccionada && formatDiaCompleto(fechaSeleccionada)}
+                    </strong>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Label>Hora</Label>
+                    <strong className="text-sm">
+                      {horarioElegido && `${formatHoraBA(new Date(horarioElegido))}hs`}
+                    </strong>
+                  </div>
+                </div>
+                <hr className="mt-2 mb-2" />
+                {campoNombre}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {campoDni}
+                  {campoTelefono}
+                </div>
+                {campoObraSocial}
+                {campoConsentimientoRemoto}
+                {!requiereSena && <TurnstileWidget onToken={setTurnstileToken} />}
+                {error && <p className="text-sm text-destructive">{error}</p>}
               </div>
-              {campoObraSocial}
-              {campoConsentimientoRemoto}
-              {bloquePago}
-              <TurnstileWidget onToken={setTurnstileToken} />
-              {error && <p className="text-sm text-destructive">{error}</p>}
-            </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {resumenTurno}
+                {bloquePago}
+                <TurnstileWidget onToken={setTurnstileToken} />
+                {error && <p className="text-sm text-destructive">{error}</p>}
+              </div>
+            )}
             <DialogFooter>
-              <Button type="button" onClick={handleSubmitForm} disabled={saving}>
-                {saving ? "Reservando..." : "Reservar"}
-              </Button>
+              {requiereSena && pasoDialogo === 2 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setError(null);
+                    setPasoDialogo(1);
+                  }}
+                  disabled={saving}
+                >
+                  Atrás
+                </Button>
+              )}
+              {requiereSena && pasoDialogo === 1 ? (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    if (validarDatos()) {
+                      setTriedSubmit(false);
+                      setError(null);
+                      setPasoDialogo(2);
+                    }
+                  }}
+                >
+                  Siguiente
+                </Button>
+              ) : (
+                <Button type="button" onClick={handleSubmitForm} disabled={saving}>
+                  {saving ? "Reservando..." : "Reservar"}
+                </Button>
+              )}
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -948,16 +1014,7 @@ export function PublicBookingCalendar({ slug, turnoActivo = null, lugares, lugar
 
             {paso === 3 && requiereSena && (
               <div className="mt-3 flex flex-col gap-3">
-                <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-card p-3 text-sm">
-                  <CalendarDays className="size-5 shrink-0 text-primary" />
-                  <span className="flex min-w-0 flex-col">
-                    <strong>
-                      {fechaSeleccionada && formatDiaCompleto(fechaSeleccionada)}
-                      {horarioElegido && ` · ${formatHoraBA(new Date(horarioElegido))}hs`}
-                    </strong>
-                    {lugarElegido && <span className="truncate text-xs text-muted-foreground">{lugarLabel(lugarElegido)}</span>}
-                  </span>
-                </div>
+                {resumenTurno}
                 {bloquePago}
                 <TurnstileWidget onToken={setTurnstileToken} />
                 {error && <p className="text-sm text-destructive">{error}</p>}

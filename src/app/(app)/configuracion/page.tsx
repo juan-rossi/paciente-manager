@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import {
   Building2,
   Database,
+  CalendarDays,
   Eye,
   Lock,
   MessageSquare,
@@ -39,7 +40,8 @@ import { BajaCuentaSettings } from "@/components/baja-cuenta-settings";
 import { getImportacionesVista } from "@/lib/importacion-vista";
 import { MiPerfilSettings } from "@/components/mi-perfil-settings";
 import { CoberturasSettings } from "@/components/coberturas-settings";
-import { VisibilidadSettings } from "@/components/visibilidad-settings";
+import { PerfilPublicoSettings } from "@/components/perfil-publico-settings";
+import { AgendaPublicaSettings } from "@/components/agenda-publica-settings";
 import { redesDeUsuario } from "@/lib/redes-sociales";
 import { SeguridadSettings } from "@/components/seguridad-settings";
 import { diasRestantesDeTrial, esActivo, isPremium } from "@/lib/plan";
@@ -143,6 +145,13 @@ export default async function ConfiguracionPage({ searchParams }: Props) {
       ])
     : [[], []];
 
+  const nombreMedico = [user.tituloCortesia, user.nombre, user.apellido].filter(Boolean).join(" ");
+  const lugaresConHorarios = lugares.map((l) => ({
+    ...l,
+    tieneHorarios: blocks.some((b) => b.lugarId === l.id),
+  }));
+  const fueraDelDirectorioMotivo = user.fueraDelDirectorioAt ? (user.fueraDelDirectorioMotivo ?? "") : null;
+
   const initialSecretarias = secretarias.map((s) => ({ ...s, createdAt: s.createdAt.toISOString() }));
 
   return (
@@ -203,7 +212,11 @@ export default async function ConfiguracionPage({ searchParams }: Props) {
             </TabsTrigger>
             <TabsTrigger value="visibilidad" className={navItemClass}>
               <Eye className="size-4" />
-              Visibilidad
+              Perfil público
+            </TabsTrigger>
+            <TabsTrigger value="agenda" className={navItemClass}>
+              <CalendarDays className="size-4" />
+              Agenda pública
             </TabsTrigger>
             <TabsTrigger value="seguridad" className={navItemClass}>
               <Lock className="size-4" />
@@ -308,25 +321,30 @@ export default async function ConfiguracionPage({ searchParams }: Props) {
             />
           </TabsContent>
           <TabsContent value="visibilidad" className="w-full">
-            <VisibilidadSettings
-              nombreMedico={[user.tituloCortesia, user.nombre, user.apellido]
-                .filter(Boolean)
-                .join(" ")}
+            <PerfilPublicoSettings
+              nombreMedico={nombreMedico}
               initialPerfilPublico={user.perfilPublico}
               perfilPublicado={user.perfilPublicadoAt !== null}
-              lugares={lugares.map((l) => ({
-                ...l,
-                tieneHorarios: blocks.some((b) => b.lugarId === l.id),
-              }))}
+              lugares={lugaresConHorarios}
               initialBiografia={user.biografia}
               montoConsultaParticular={user.montoConsultaParticular}
               initialMontoConsultaVisible={user.montoConsultaVisible}
               initialModeracion={moderacion}
               initialRedes={redesDeUsuario(user)}
+              reservaPublicaHabilitada={user.reservaPublicaHabilitada}
+              initialPublicSlug={user.publicSlug}
+              fueraDelDirectorioMotivo={fueraDelDirectorioMotivo}
+            />
+          </TabsContent>
+          <TabsContent value="agenda" className="w-full">
+            <AgendaPublicaSettings
+              nombreMedico={nombreMedico}
+              lugares={lugaresConHorarios}
+              montoConsultaParticular={user.montoConsultaParticular}
               initialReservaPublicaHabilitada={user.reservaPublicaHabilitada}
               initialReservaPublicaSemanas={user.reservaPublicaSemanas}
               initialPublicSlug={user.publicSlug}
-              fueraDelDirectorioMotivo={user.fueraDelDirectorioAt ? (user.fueraDelDirectorioMotivo ?? "") : null}
+              fueraDelDirectorioMotivo={fueraDelDirectorioMotivo}
               initialSena={{
                 senaHabilitada: user.senaHabilitada,
                 senaPorcentaje: user.senaPorcentaje,

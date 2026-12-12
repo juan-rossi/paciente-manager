@@ -9,7 +9,7 @@ import {
   SENA_PORCENTAJE_MIN,
 } from "@/lib/sena-reserva";
 
-// Configuración > Visibilidad > Agenda pública > Seña al reservar (ver
+// Configuración > Agenda pública > Seña al reservar (ver
 // `src/lib/sena-reserva.ts`). El alias es el mismo de la teleconsulta
 // (`User.aliasCobro`): cargarlo acá también lo cambia allá.
 const senaSchema = z.object({

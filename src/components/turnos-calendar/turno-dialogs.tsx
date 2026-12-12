@@ -25,7 +25,7 @@ import {
 import { ESTADO_VISUAL_LABELS, estadoVisualTurno } from "@/lib/turno-estado";
 import { filterTelefono } from "@/lib/utils";
 import { EstadoTurnoIcono, formatHora } from "./utils";
-import { SenaTurnoPanel } from "./sena-turno-panel";
+import { ComprobanteVisor, SenaTurnoPanel } from "./sena-turno-panel";
 import { formatMonto } from "@/lib/teleconsulta-cobro";
 import type { TurnoFormState } from "./use-turno-form";
 
@@ -125,6 +125,8 @@ export function TurnoDialogs({ state, selectedDate, prepagas, prepagasSinTelecon
       ? buildWhatsAppHref(teleconsultaExito.telefono, mensajeTeleconsulta)
       : null;
 
+  const conSena = !!editingTurnoId && turnoAbierto?.senaMonto != null;
+
   return (
     <>
       <Dialog open={formSlot !== null} onOpenChange={(open) => !open && setFormSlot(null)}>
@@ -132,8 +134,8 @@ export function TurnoDialogs({ state, selectedDate, prepagas, prepagasSinTelecon
             (volver a presencial, copiar link, ir a la sala) van en una línea. */}
         <DialogContent
           className={
-            editingTurnoId && turnoAbierto?.senaMonto != null
-              ? "max-h-[92dvh] overflow-y-auto sm:max-w-xl"
+            conSena
+              ? "max-h-[92dvh] overflow-y-auto sm:max-w-xl md:max-w-4xl"
               : editingTurnoId && turnoAbierto?.teleconsulta
                 ? "sm:max-w-[33rem]"
                 : undefined
@@ -142,6 +144,9 @@ export function TurnoDialogs({ state, selectedDate, prepagas, prepagasSinTelecon
           <DialogHeader>
             <DialogTitle>{editingTurnoId ? "Editar turno" : "Reservar turno"}</DialogTitle>
           </DialogHeader>
+          {/* Con seña, el comprobante va en una columna a la derecha (debajo
+              en pantallas angostas) para no tener que scrollear el modal. */}
+          <div className={conSena ? "grid gap-5 md:grid-cols-2" : "contents"}>
           <div className="flex flex-col gap-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
@@ -272,6 +277,10 @@ export function TurnoDialogs({ state, selectedDate, prepagas, prepagasSinTelecon
               />
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
+          </div>
+          {conSena && turnoAbierto && (
+            <ComprobanteVisor turno={turnoAbierto} className="h-96 md:h-auto md:min-h-[28rem]" />
+          )}
           </div>
           <DialogFooter className={editingTurnoId ? "sm:justify-between" : undefined}>
             {editingTurnoId && (

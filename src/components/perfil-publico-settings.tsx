@@ -4,11 +4,9 @@ import { useState, useSyncExternalStore } from "react";
 import { type LugarTrabajoTipo, nombreLugar } from "@/lib/lugar-tipo";
 import { useRouter } from "next/navigation";
 import {
-  CalendarDays,
   Check,
   Copy,
   Globe2,
-  Layers,
   Link2,
   Loader2,
   Save,
@@ -16,7 +14,6 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { SettingsSection } from "@/components/settings-section";
-import { SenaReservaSettings, type SenaConfigInicial } from "@/components/sena-reserva-settings";
 import { CompartirAgendaButton } from "@/components/compartir-agenda-button";
 import { PlacaPerfilDialog } from "@/components/placa-perfil-dialog";
 import { irAConfiguracionTab } from "@/lib/configuracion-tabs";
@@ -26,7 +23,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { RESERVA_PUBLICA_SEMANAS_OPCIONES } from "@/lib/perfil-schema";
 import {
   normalizarRedSocial,
   RED_SOCIAL_LABELS,
@@ -82,17 +78,17 @@ type Props = {
   // para el perfil público.
   initialModeracion: { biografia: EstadoAvisoModeracion; foto: EstadoAvisoModeracion };
   initialRedes: RedesSociales;
-  initialReservaPublicaHabilitada: boolean;
-  initialReservaPublicaSemanas: number;
+  // Si la agenda pública está prendida (se configura en Agenda pública): solo
+  // para la placa para redes.
+  reservaPublicaHabilitada: boolean;
   initialPublicSlug: string | null;
   // Motivo, si un admin lo sacó del directorio (ver `src/lib/sanciones.ts`):
   // perfil y agenda pública quedan apagados y no los puede prender.
   fueraDelDirectorioMotivo: string | null;
-  // Seña al reservar (ver `src/lib/sena-reserva.ts`).
-  initialSena: SenaConfigInicial;
 };
 
-export function VisibilidadSettings({
+// Configuración > Perfil público: lo que se muestra en el directorio.
+export function PerfilPublicoSettings({
   nombreMedico,
   initialPerfilPublico,
   perfilPublicado,
@@ -102,11 +98,9 @@ export function VisibilidadSettings({
   initialMontoConsultaVisible,
   initialModeracion,
   initialRedes,
-  initialReservaPublicaHabilitada,
-  initialReservaPublicaSemanas,
+  reservaPublicaHabilitada,
   initialPublicSlug,
   fueraDelDirectorioMotivo,
-  initialSena,
 }: Props) {
   const fueraDelDirectorio = fueraDelDirectorioMotivo !== null;
   const router = useRouter();
@@ -180,31 +174,9 @@ export function VisibilidadSettings({
     useState(visibilidadSnapshot);
   const hayCambios = visibilidadSnapshot !== visibilidadGuardada;
 
-  const [reservaPublicaHabilitada, setReservaPublicaHabilitada] = useState(
-    initialReservaPublicaHabilitada,
-  );
-  const [reservaPublicaSemanas, setReservaPublicaSemanas] = useState(
-    initialReservaPublicaSemanas,
-  );
   const [publicSlug, setPublicSlug] = useState(initialPublicSlug);
-  const [agendaPublicaSaving, setAgendaPublicaSaving] = useState(false);
-  const [agendaPublicaError, setAgendaPublicaError] = useState<string | null>(
-    null,
-  );
-  // Qué link se acaba de copiar (`"general"` o el id de un lugar), para
-  // mostrar "¡Copiado!" solo en ese botón.
+  // Si se acaba de copiar el link del perfil, para mostrar "¡Copiado!".
   const [copiado, setCopiado] = useState<string | null>(null);
-  // Turnos online por lugar -- se guardan al instante, como el switch general.
-  const [reservaPorLugar, setReservaPorLugar] = useState<
-    Record<string, boolean>
-  >(() =>
-    Object.fromEntries(lugares.map((l) => [l.id, l.reservaPublicaHabilitada])),
-  );
-  const [lugarAgendaSaving, setLugarAgendaSaving] = useState<string | null>(
-    null,
-  );
-  // Sin ningún lugar con horarios no hay turnos que ofrecer: los links no sirven.
-  const sinLugaresConHorarios = !lugares.some((l) => l.tieneHorarios);
 
   async function handleGuardar() {
     setError(null);
@@ -246,78 +218,6 @@ export function VisibilidadSettings({
     }
   }
 
-  async function handleToggleReservaPublica(checked: boolean) {
-    const previous = reservaPublicaHabilitada;
-    setReservaPublicaHabilitada(checked);
-    setAgendaPublicaSaving(true);
-    setAgendaPublicaError(null);
-    try {
-      const response = await fetch("/api/perfil/agenda-publica", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reservaPublicaHabilitada: checked }),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        setReservaPublicaHabilitada(previous);
-        setAgendaPublicaError(data.error ?? "No se pudo guardar el cambio.");
-        return;
-      }
-      setReservaPublicaHabilitada(data.reservaPublicaHabilitada);
-      setPublicSlug(data.publicSlug);
-      if (data.reservaPublicaHabilitada) {
-        setReservaPorLugar(
-          Object.fromEntries(lugares.map((l) => [l.id, true])),
-        );
-        router.refresh();
-      }
-    } catch {
-      setReservaPublicaHabilitada(previous);
-      setAgendaPublicaError("No se pudo conectar con el servidor.");
-    } finally {
-      setAgendaPublicaSaving(false);
-    }
-  }
-
-  async function handleCambiarSemanas(semanas: number) {
-    const previous = reservaPublicaSemanas;
-    if (semanas === previous) return;
-    setReservaPublicaSemanas(semanas);
-    setAgendaPublicaSaving(true);
-    setAgendaPublicaError(null);
-    try {
-      const response = await fetch("/api/perfil/agenda-publica", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reservaPublicaSemanas: semanas }),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        setReservaPublicaSemanas(previous);
-        setAgendaPublicaError(data.error ?? "No se pudo guardar el cambio.");
-        return;
-      }
-      setReservaPublicaSemanas(data.reservaPublicaSemanas);
-    } catch {
-      setReservaPublicaSemanas(previous);
-      setAgendaPublicaError("No se pudo conectar con el servidor.");
-    } finally {
-      setAgendaPublicaSaving(false);
-    }
-  }
-
-  // Último día que ve el paciente (hoy + N semanas - 1), en hora de Buenos
-  // Aires para que server y cliente rendericen lo mismo.
-  const [hoy] = useState(() => Date.now());
-  const fechaLimiteReserva = new Date(
-    hoy + (reservaPublicaSemanas * 7 - 1) * 24 * 60 * 60 * 1000,
-  ).toLocaleDateString("es-AR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "America/Argentina/Buenos_Aires",
-  });
-
   // El server no conoce `window.location.origin` -- arranca mostrando el
   // dominio de producción (igual en server y cliente, sin mismatch de
   // hidratación) y recién en el cliente, ya montado, lo corrige al origin
@@ -341,45 +241,11 @@ export function VisibilidadSettings({
     !sinPracticas &&
     lugares.some((l) => l.perfilVisible);
   // Mismo criterio que la placa del servidor (medicoConAgendaVirtual): agenda
-  // pública prendida y algún lugar visible que tome turnos online.
+  // pública prendida y algún lugar visible que tome turnos online. Se lee de
+  // las props: la agenda se configura en su propia sección.
   const agendaVirtual =
     reservaPublicaHabilitada &&
-    lugares.some((l) => l.perfilVisible && reservaPorLugar[l.id] && !!l.publicSlug);
-
-  async function handleToggleReservaLugar(lugarId: string, checked: boolean) {
-    const previous = reservaPorLugar[lugarId];
-    setReservaPorLugar((prev) => ({ ...prev, [lugarId]: checked }));
-    setLugarAgendaSaving(lugarId);
-    setAgendaPublicaError(null);
-    try {
-      const response = await fetch(
-        `/api/lugares-trabajo/${lugarId}/agenda-publica`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reservaPublicaHabilitada: checked }),
-        },
-      );
-      const data = await response.json();
-      if (!response.ok) {
-        setReservaPorLugar((prev) => ({ ...prev, [lugarId]: previous }));
-        setAgendaPublicaError(data.error ?? "No se pudo guardar el cambio.");
-        return;
-      }
-      // Sin ningún lugar con turnos online, la agenda pública no tiene sentido.
-      const quedaAlguno = lugares.some((l) =>
-        l.id === lugarId ? checked : (reservaPorLugar[l.id] ?? false),
-      );
-      if (!checked && !quedaAlguno && reservaPublicaHabilitada) {
-        await handleToggleReservaPublica(false);
-      }
-    } catch {
-      setReservaPorLugar((prev) => ({ ...prev, [lugarId]: previous }));
-      setAgendaPublicaError("No se pudo conectar con el servidor.");
-    } finally {
-      setLugarAgendaSaving(null);
-    }
-  }
+    lugares.some((l) => l.perfilVisible && l.reservaPublicaHabilitada && !!l.publicSlug);
 
   async function handleCopiar(clave: string, link: string) {
     try {
@@ -693,217 +559,6 @@ export function VisibilidadSettings({
         )}
       </SettingsSection>
 
-      <SettingsSection title="Agenda pública" icon={CalendarDays}>
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm font-semibold">
-              Permitir que cualquiera reserve un turno
-            </span>
-            <p className="max-w-md text-xs text-muted-foreground">
-              Los visitantes podrán agendar un turno desde tu link público, sin
-              necesidad de contactarte.
-            </p>
-          </div>
-          <Switch
-            checked={reservaPublicaHabilitada && !fueraDelDirectorio}
-            onCheckedChange={handleToggleReservaPublica}
-            disabled={agendaPublicaSaving || fueraDelDirectorio}
-          />
-        </div>
-        {agendaPublicaError && (
-          <p className="text-xs text-destructive">{agendaPublicaError}</p>
-        )}
-
-        {reservaPublicaHabilitada && sinLugaresConHorarios && (
-          <div
-            role="alert"
-            className="flex flex-wrap items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
-          >
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-            <div className="flex min-w-48 flex-1 flex-col gap-0.5">
-              <span className="text-sm font-semibold">
-                Tu agenda todavía no está disponible
-              </span>
-              <span className="text-xs">
-                Nadie podrá reservar turnos hasta que configures al menos un
-                lugar de atención con horarios.
-              </span>
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => irAConfiguracionTab("practica")}
-            >
-              Configurar lugares
-            </Button>
-          </div>
-        )}
-
-        {reservaPublicaHabilitada &&
-          !sinLugaresConHorarios &&
-          variosLugares && (
-            <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-muted/40 p-3">
-              <span className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-                Lugares con turnos online
-              </span>
-              <ul className="flex flex-col divide-y divide-border/60">
-                {lugares.map((lugar) => {
-                  const habilitado = reservaPorLugar[lugar.id] ?? false;
-                  const nombreLugarTxt = nombreLugar(lugar);
-                  const linkLugar =
-                    publicSlug && lugar.publicSlug
-                      ? `${origin ?? "semio360.com"}/directorio/${publicSlug}/${lugar.publicSlug}`
-                      : null;
-                  return (
-                    <li
-                      key={lugar.id}
-                      className="flex flex-col gap-2 py-2.5 first:pt-0 last:pb-0"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex min-w-0 flex-col gap-0.5">
-                          <span
-                            className={cn(
-                              "text-sm font-medium",
-                              !habilitado && "text-muted-foreground",
-                            )}
-                          >
-                            {nombreLugarTxt}
-                          </span>
-                          {!habilitado && (
-                            <span className="text-xs text-muted-foreground">
-                              Sin turnos online. No tiene link.
-                            </span>
-                          )}
-                        </div>
-                        <Switch
-                          checked={habilitado}
-                          onCheckedChange={(checked) =>
-                            handleToggleReservaLugar(lugar.id, checked)
-                          }
-                          disabled={lugarAgendaSaving === lugar.id}
-                          aria-label={`Turnos online en ${nombreLugarTxt}`}
-                        />
-                      </div>
-                      {habilitado && linkLugar && (
-                        <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 py-1.5 pr-1.5 pl-3">
-                          <Link2 className="size-4 shrink-0 text-primary" />
-                          <span className="flex-1 truncate font-mono text-xs text-primary">
-                            {linkLugar}
-                          </span>
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => handleCopiar(lugar.id, linkLugar)}
-                          >
-                            {copiado === lugar.id ? (
-                              <Check className="size-4" />
-                            ) : (
-                              <Copy className="size-4" />
-                            )}
-                            {copiado === lugar.id ? "¡Copiado!" : "Copiar"}
-                          </Button>
-                          <CompartirAgendaButton
-                            url={linkLugar}
-                            nombreMedico={nombreMedico}
-                            lugarNombre={lugar.nombre}
-                            variant="outline"
-                          />
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-
-        {reservaPublicaHabilitada && !sinLugaresConHorarios && (
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-sm font-semibold">
-                Cuánto tiempo hacia adelante se puede reservar
-              </span>
-              <p className="text-xs text-muted-foreground">
-                Los pacientes solo verán turnos libres dentro de este período.
-              </p>
-            </div>
-            <div
-              role="group"
-              aria-label="Semanas visibles en la agenda pública"
-              className="inline-flex w-fit flex-wrap gap-0.5 rounded-lg border border-border bg-muted p-[3px]"
-            >
-              {RESERVA_PUBLICA_SEMANAS_OPCIONES.map((semanas) => {
-                const activo = semanas === reservaPublicaSemanas;
-                return (
-                  <button
-                    key={semanas}
-                    type="button"
-                    aria-pressed={activo}
-                    disabled={agendaPublicaSaving}
-                    onClick={() => handleCambiarSemanas(semanas)}
-                    className={cn(
-                      "rounded-md border px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default",
-                      activo
-                        ? "border-border bg-card font-semibold text-foreground shadow"
-                        : "border-transparent font-medium text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {semanas === 1 ? "1 semana" : `${semanas} semanas`}
-                  </button>
-                );
-              })}
-            </div>
-            <p
-              className="text-xs text-muted-foreground"
-              suppressHydrationWarning
-            >
-              Hoy podrían reservar hasta el {fechaLimiteReserva}.
-            </p>
-          </div>
-        )}
-
-        {reservaPublicaHabilitada && !sinLugaresConHorarios && (
-          <SenaReservaSettings montoConsultaParticular={montoConsultaParticular} initial={initialSena} />
-        )}
-
-        {reservaPublicaHabilitada && !sinLugaresConHorarios && publicLink && (
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
-              <Layers className="size-4 shrink-0 text-primary" />
-              <span className="text-sm font-semibold">Link general</span>
-            </div>
-            <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 py-1.5 pr-1.5 pl-3">
-              <Link2 className="size-4 shrink-0 text-primary" />
-              <span className="flex-1 truncate font-mono text-xs text-primary">
-                {publicLink}
-              </span>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => handleCopiar("general", publicLink)}
-              >
-                {copiado === "general" ? (
-                  <Check className="size-4" />
-                ) : (
-                  <Copy className="size-4" />
-                )}
-                {copiado === "general" ? "¡Copiado!" : "Copiar"}
-              </Button>
-              <CompartirAgendaButton
-                url={publicLink}
-                nombreMedico={nombreMedico}
-                variant="outline"
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {variosLugares
-                ? "Ofrece todos los lugares con turnos online y el paciente elige uno. Para evitar confusiones, mandale el link del lugar."
-                : "Compartilo con tus pacientes para que reserven un turno."}
-            </p>
-          </div>
-        )}
-      </SettingsSection>
     </div>
   );
 }

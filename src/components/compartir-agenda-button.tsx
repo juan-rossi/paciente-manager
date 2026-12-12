@@ -15,6 +15,9 @@ type Props = {
   // siempre tiene agenda) usa otro texto.
   texto?: string;
   titulo?: string;
+  // Solo el ícono (para filas con varias acciones). Requiere `ariaLabel`.
+  iconOnly?: boolean;
+  ariaLabel?: string;
 };
 
 // Comparte el link público de reserva. En móvil abre el selector nativo
@@ -29,6 +32,8 @@ export function CompartirAgendaButton({
   className,
   texto,
   titulo = "Turnos online",
+  iconOnly = false,
+  ariaLabel,
 }: Props) {
   const text = texto ?? `Sacá turno online con ${nombreMedico}${lugarNombre ? ` en ${lugarNombre}` : ""}:`;
 
@@ -45,9 +50,17 @@ export function CompartirAgendaButton({
   }
 
   return (
-    <Button type="button" size={size} variant={variant} className={className} onClick={handleClick}>
+    <Button
+      type="button"
+      size={iconOnly ? "icon-sm" : size}
+      variant={variant}
+      className={className}
+      onClick={handleClick}
+      aria-label={ariaLabel}
+      title={iconOnly ? ariaLabel : undefined}
+    >
       <Share2 className="size-4" />
-      Compartir
+      {!iconOnly && "Compartir"}
     </Button>
   );
 }
