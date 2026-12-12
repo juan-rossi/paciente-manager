@@ -1,4 +1,5 @@
 import { TIPO_ANTECEDENTE_VALUES } from "@/lib/patient-schema";
+import type { ChequeoPreventivo } from "@/lib/chequeo-preventivo";
 
 export type TipoAntecedente = (typeof TIPO_ANTECEDENTE_VALUES)[number];
 
@@ -235,6 +236,8 @@ export type PatientFormValues = {
   metodosComplementarios: string;
   tratamiento: string;
 
+  // Solo clínica médica, medicina familiar y geriatría (ver usaChequeoPreventivo()).
+  chequeoPreventivo: ChequeoPreventivo;
   antecedentes: AntecedenteValue[];
 };
 

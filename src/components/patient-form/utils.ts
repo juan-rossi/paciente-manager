@@ -5,6 +5,7 @@ import { todayPartsBA } from "@/lib/timezone";
 import { parseDatos } from "@/lib/odontograma";
 import { practicaVisitaFromDb } from "@/lib/practica-odontologica";
 import { procedimientosDesdeDb } from "@/lib/procedimientos";
+import { chequeoPreventivoDesdeDb } from "@/lib/chequeo-preventivo";
 
 const TEXT_FIELDS = [
   "nombreYApellido",
@@ -231,6 +232,7 @@ export function emptyPatientFormValues(grupo: GrupoEspecialidad = "MEDICA"): Pat
     habitoDrogas: false,
     tabaquismo: "",
     tabacoVapeo: false,
+    chequeoPreventivo: {},
     antecedentes: emptyAntecedentes(grupo),
   };
 }
@@ -257,6 +259,7 @@ export function patientFromApi(patient: any, grupo: GrupoEspecialidad = "MEDICA"
   base.habitoDrogas = Boolean(patient.habitoDrogas);
   base.tabaquismo = patient.tabaquismo ?? "";
   base.tabacoVapeo = Boolean(patient.tabacoVapeo);
+  base.chequeoPreventivo = chequeoPreventivoDesdeDb(patient.chequeoPreventivo);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const antecedentesByTipo = new Map<string, any>(

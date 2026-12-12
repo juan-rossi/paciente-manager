@@ -16,6 +16,7 @@ import {
   ETIQUETAS_PSICOLOGIA,
 } from "./constants";
 import { DateInput } from "./date-input";
+import { ChequeoPreventivoSection } from "./chequeo-preventivo-section";
 import { FormSection, TextAreaField, TextField } from "./fields";
 import type { AntecedenteValue, PatientFormValues } from "./types";
 
@@ -27,6 +28,10 @@ type Props = {
   // fonoaudiología y pediatría usan detalle libre en vez de medicación, y
   // psicología suma la historia vital/familiar.
   grupo?: GrupoEspecialidad;
+  // Clínica médica, medicina familiar y geriatría (ver usaChequeoPreventivo()):
+  // vacunas y rastreos del adulto, y el detalle del tabaquismo (paquetes-año,
+  // criterio de la TC de tórax).
+  chequeoPreventivo?: boolean;
 };
 
 // Qué conviene anotar en el detalle de cada antecedente de psicología.
@@ -606,7 +611,13 @@ function Tabaquismo({ values, onChange }: { values: PatientFormValues; onChange:
   );
 }
 
-export function AntecedentesTab({ values, onAntecedenteChange, onChange, grupo = "MEDICA" }: Props) {
+export function AntecedentesTab({
+  values,
+  onAntecedenteChange,
+  onChange,
+  grupo = "MEDICA",
+  chequeoPreventivo = false,
+}: Props) {
   const saludMental = esSaludMental(grupo);
   // Mastología también atiende hombres: a ellos no se les pregunta la historia
   // gineco-obstétrica.
@@ -637,7 +648,7 @@ export function AntecedentesTab({ values, onAntecedenteChange, onChange, grupo =
   return (
     <div className="flex flex-col gap-6">
       {ginecoObstetricos && <AntecedentesGinecoObstetricos values={values} onChange={onChange} />}
-      {grupo === "RESPIRATORIA" && <Tabaquismo values={values} onChange={onChange} />}
+      {(grupo === "RESPIRATORIA" || chequeoPreventivo) && <Tabaquismo values={values} onChange={onChange} />}
 
       <div className="grid gap-3 md:grid-cols-2">
         {columna(columna1)}
@@ -662,6 +673,8 @@ export function AntecedentesTab({ values, onAntecedenteChange, onChange, grupo =
           />
         </div>
       )}
+
+      {chequeoPreventivo && <ChequeoPreventivoSection values={values} onChange={onChange} />}
     </div>
   );
 }

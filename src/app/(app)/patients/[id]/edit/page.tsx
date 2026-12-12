@@ -14,6 +14,7 @@ import { tenantEspecialidad } from "@/lib/especialidad-server";
 import { grupoEspecialidad, usaExamenFisico, usaFotosClinicas } from "@/lib/especialidad";
 import { fotoFromDb, SELECT_FOTO_SIN_DATOS, WHERE_FOTO_VISIBLE } from "@/lib/foto-clinica";
 import { estudioFromDb, SELECT_ESTUDIO_SIN_DATOS, WHERE_ESTUDIO_VISIBLE } from "@/lib/estudio-clinico";
+import { usaChequeoPreventivo } from "@/lib/chequeo-preventivo";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -103,6 +104,7 @@ export default async function EditPatientPage({ params, searchParams }: Props) {
           odontogramaHabilitado={odontogramaHabilitado}
           examenFisicoHabilitado={examenFisicoHabilitado}
           grupo={grupo}
+          chequeoPreventivo={usaChequeoPreventivo(especialidad)}
           fotos={fotos}
           estudios={estudios}
           initialOdontogramas={odontogramas.map(odontogramaFromApi)}

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { dniSchema } from "@/lib/dni";
 import { odontogramaInputSchema } from "@/lib/odontograma";
+import { ITEM_PREVENTIVO_IDS } from "@/lib/chequeo-preventivo";
 import { esFechaValida, MENSAJE_FECHA_INVALIDA, TEXTO_CORTO, TEXTO_LARGO, TEXTO_MEDIO } from "@/lib/limites-texto";
 
 // Texto opcional: vacío -> null. `max` acota el largo (ver limites-texto.ts).
@@ -416,6 +417,21 @@ export const patientSchema = z.object({
   diagnosticoPresuntivo: optionalLongString,
   metodosComplementarios: optionalLongString,
   tratamiento: optionalLongString,
+
+  // Chequeo preventivo (ver src/lib/chequeo-preventivo.ts). Los ítems vacíos
+  // no se guardan.
+  chequeoPreventivo: z
+    .partialRecord(
+      z.enum(ITEM_PREVENTIVO_IDS),
+      z.object({
+        fecha: z.string().trim().max(20, "Máximo 20 caracteres."),
+        nota: z.string().trim().max(TEXTO_CORTO, `Máximo ${TEXTO_CORTO} caracteres.`),
+      })
+    )
+    .default({})
+    .transform((chequeo) =>
+      Object.fromEntries(Object.entries(chequeo).filter(([, r]) => r && (r.fecha || r.nota)))
+    ),
 
   antecedentes: z.array(antecedenteSchema).max(200).default([]),
   evoluciones: z.array(evolucionSchema).max(500).default([]),

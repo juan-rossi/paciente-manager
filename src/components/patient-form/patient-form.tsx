@@ -76,6 +76,9 @@ type Props = {
   // Grupo de la especialidad (ver grupoEspecialidad()): cambia los campos y
   // etiquetas de Consulta inicial, Antecedentes y Diagnóstico.
   grupo?: GrupoEspecialidad;
+  // Clínica médica, medicina familiar y geriatría: vacunas y rastreos en
+  // Antecedentes (ver usaChequeoPreventivo()).
+  chequeoPreventivo?: boolean;
   // Dermatología: fotos clínicas de las evoluciones (null = no se usan).
   fotos?: FotoValue[] | null;
   // Estudios adjuntos a las evoluciones (solo al editar).
@@ -169,6 +172,7 @@ export function PatientForm({
   odontogramaHabilitado = false,
   examenFisicoHabilitado = true,
   grupo = "MEDICA",
+  chequeoPreventivo = false,
   fotos = null,
   estudios,
   initialOdontogramas = [],
@@ -519,11 +523,16 @@ export function PatientForm({
                 onAntecedenteChange={handleAntecedenteChange}
                 onChange={handleChange}
                 grupo={grupo}
+                chequeoPreventivo={chequeoPreventivo}
               />
             </TabsContent>
             {examenFisicoHabilitado && (
               <TabsContent value="examen-fisico">
-                <ExamenFisicoTab values={values} onChange={handleChange} />
+                <ExamenFisicoTab
+                  values={values}
+                  onChange={handleChange}
+                  sinSistemaNervioso={grupo === "NEUROLOGICA"}
+                />
               </TabsContent>
             )}
             {examenPsiquicoHabilitado && (

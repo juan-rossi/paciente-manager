@@ -62,7 +62,7 @@ export function calcularDiffAnterior<T extends Record<string, unknown>>(
   for (const key of Object.keys(despues)) {
     const valorAntes = antes[key];
     const valorDespues = despues[key as keyof T];
-    if (JSON.stringify(valorAntes) !== JSON.stringify(valorDespues)) {
+    if (jsonEstable(valorAntes) !== jsonEstable(valorDespues)) {
       diff[key] = valorAntes ?? null;
     }
   }
@@ -70,6 +70,17 @@ export function calcularDiffAnterior<T extends Record<string, unknown>>(
   // JSON.parse(JSON.stringify(...)) normaliza cualquier `Date` a string ISO
   // -- el campo `detalleAnterior` es un Json de Prisma, no acepta `Date` cruda.
   return JSON.parse(JSON.stringify(diff)) as Prisma.InputJsonValue;
+}
+
+// JSON.stringify con las claves de los objetos ordenadas: Postgres guarda los
+// jsonb con sus claves reordenadas, así que el mismo objeto puede volver de la
+// base en otro orden que el que manda el formulario.
+function jsonEstable(value: unknown): string | undefined {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v) && !(v instanceof Date)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v
+  );
 }
 
 type AntecedenteAuditable = {

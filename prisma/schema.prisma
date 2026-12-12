@@ -1339,6 +1339,13 @@ model Patient {
   neuMeningeos         String?
   neuEscalas           String?
 
+  // Chequeo preventivo del adulto (vacunas y rastreos) -- solo lo cargan
+  // clínica médica, medicina familiar y geriatría (ver
+  // usaChequeoPreventivo()). { [ítem]: { fecha, nota } }, ver
+  // src/lib/chequeo-preventivo.ts. NOT NULL con '{}' para que el diff de
+  // auditoría no vea un cambio de null a {} en cada guardado.
+  chequeoPreventivo Json @default("{}")
+
   // Examen fisico - signos vitales
   frecuenciaCardiaca     String?
   pulsoRadial            String?

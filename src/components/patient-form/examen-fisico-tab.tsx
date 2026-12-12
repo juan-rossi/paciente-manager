@@ -15,13 +15,30 @@ import type { PatientFormValues } from "./types";
 type Props = {
   values: PatientFormValues;
   onChange: <K extends keyof PatientFormValues>(field: K, value: PatientFormValues[K]) => void;
+  // Neurología carga todo esto, con más detalle y por lado, en el examen
+  // neurológico: la sección no se repite (salvo que ya tenga algo cargado).
+  sinSistemaNervioso?: boolean;
 };
+
+const CAMPOS_SISTEMA_NERVIOSO = [
+  "sensorio",
+  "lenguaje",
+  "marcha",
+  "temblor",
+  "taxia",
+  "reflejosFotomotor",
+  "reflejosAcomodacion",
+  "osteotendinosos",
+  "sensibilidad",
+] as const;
 
 type StringField = {
   [K in keyof PatientFormValues]: PatientFormValues[K] extends string ? K : never;
 }[keyof PatientFormValues];
 
-export function ExamenFisicoTab({ values, onChange }: Props) {
+export function ExamenFisicoTab({ values, onChange, sinSistemaNervioso = false }: Props) {
+  const mostrarSistemaNervioso =
+    !sinSistemaNervioso || CAMPOS_SISTEMA_NERVIOSO.some((campo) => values[campo].trim() !== "");
   const setField = onChange as (field: StringField, value: string) => void;
   const f = (field: StringField, label: string) => (
     <TextField label={label} value={values[field]} onChange={(v) => setField(field, v)} />
@@ -110,6 +127,7 @@ export function ExamenFisicoTab({ values, onChange }: Props) {
         {fFull("mamas", "Mamas")}
       </FormSection>
 
+      {mostrarSistemaNervioso && (
       <FormSection title="Sistema Nervioso" icon={Brain}>
         {f("sensorio", "Sensorio")}
         {f("lenguaje", "Lenguaje")}
@@ -123,6 +141,7 @@ export function ExamenFisicoTab({ values, onChange }: Props) {
         {f("osteotendinosos", "Reflejos Osteotendinosos")}
         {f("sensibilidad", "Sensibilidad")}
       </FormSection>
+      )}
 
       <FormSection title="Osteomuscular" icon={Bone}>
         {fFull("columnaCervical", "Columna Cervical")}

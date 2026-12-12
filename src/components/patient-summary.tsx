@@ -79,6 +79,8 @@ import { TeleconsultaAhora } from "@/components/teleconsulta/teleconsulta-ahora"
 import { FichaTabs, IrAPestana, type FichaTab } from "@/components/ficha-tabs";
 import { buildWhatsAppHref } from "@/lib/recordatorio-mensaje";
 import { datosTabaquismo } from "@/lib/tabaquismo";
+import { describirChequeoPreventivo, usaChequeoPreventivo } from "@/lib/chequeo-preventivo";
+import { ChequeoPreventivoResumen } from "@/components/chequeo-preventivo-resumen";
 
 type PatientWithRelations = Prisma.PatientGetPayload<{
   include: { antecedentes: true; evoluciones: true; controles: true; consentimientos: true };
@@ -182,6 +184,7 @@ const CAMPO_LABELS: Record<string, string> = {
   revocadoMotivo: "Motivo de revocación",
   datos: "Piezas que cambiaron (estado anterior)",
   antecedentes: "Antecedentes que cambiaron (estado anterior)",
+  chequeoPreventivo: "Chequeo preventivo",
   nota: "Nota",
 };
 
@@ -198,6 +201,7 @@ function formatDetalleValor(entidad: string, campo: string, value: unknown): str
     if (value === "CONTROL") return "Control";
   }
   if (value === null || value === undefined || value === "") return "—";
+  if (entidad === "PACIENTE" && campo === "chequeoPreventivo") return describirChequeoPreventivo(value);
   if (entidad === "EVOLUCION" && campo === "procedimientos") {
     const lista = procedimientosDesdeDb(value);
     return lista.length > 0 ? lista.map(describirProcedimiento).join("; ") : "—";
@@ -734,6 +738,9 @@ export function PatientSummary({
       </div>
       <div className="flex min-w-0 flex-col gap-6">
         {diagnostico}
+        {usaChequeoPreventivo(especialidad) && (
+          <ChequeoPreventivoResumen patientId={patient.id} patient={patient} />
+        )}
         {tarjetaUltimaEvolucion}
       </div>
     </div>

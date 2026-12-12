@@ -10,6 +10,7 @@ import { getTenantId } from "@/lib/tenant";
 import { tenantEsOdontologo } from "@/lib/odontograma-server";
 import { tenantEspecialidad } from "@/lib/especialidad-server";
 import { grupoEspecialidad, usaExamenFisico, usaFotosClinicas } from "@/lib/especialidad";
+import { usaChequeoPreventivo } from "@/lib/chequeo-preventivo";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -49,6 +50,7 @@ export default async function NewPatientPage({
           odontogramaHabilitado={odontogramaHabilitado}
           examenFisicoHabilitado={examenFisicoHabilitado}
           grupo={grupo}
+          chequeoPreventivo={usaChequeoPreventivo(especialidad)}
           // Dermatología y cirugía plástica: la sección de fotos de la consulta inicial aparece,
           // con el aviso de guardar el paciente antes de subirlas.
           fotos={usaFotosClinicas(grupo) ? [] : null}
