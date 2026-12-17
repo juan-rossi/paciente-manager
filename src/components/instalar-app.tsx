@@ -1,9 +1,9 @@
 "use client";
 
-import { Download, Share, SquarePlus } from "lucide-react";
+import { Download, EllipsisVertical, Share, SquarePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { cerrarAyudaIOS, instalarApp, usePwaInstall } from "@/lib/pwa-install";
+import { cerrarAyuda, instalarApp, usePwaInstall } from "@/lib/pwa-install";
 import { cn } from "@/lib/utils";
 
 type ItemProps = {
@@ -40,12 +40,18 @@ export function InstalarAppItem({ variant, onSelect }: ItemProps) {
   );
 }
 
-const PASOS_IOS = [
+type Paso = { icono: typeof Share | null; texto: React.ReactNode };
+
+function Destacado({ children }: { children: React.ReactNode }) {
+  return <strong className="font-medium text-foreground">{children}</strong>;
+}
+
+const PASOS_IOS: Paso[] = [
   {
     icono: Share,
     texto: (
       <>
-        Tocá el botón <strong className="font-medium text-foreground">Compartir</strong> del navegador.
+        Tocá el botón <Destacado>Compartir</Destacado> del navegador.
       </>
     ),
   },
@@ -53,8 +59,7 @@ const PASOS_IOS = [
     icono: SquarePlus,
     texto: (
       <>
-        Elegí <strong className="font-medium text-foreground">Agregar a inicio</strong>. Si no lo ves,
-        deslizá la lista hacia abajo.
+        Elegí <Destacado>Agregar a inicio</Destacado>. Si no lo ves, deslizá la lista hacia abajo.
       </>
     ),
   },
@@ -62,31 +67,86 @@ const PASOS_IOS = [
     icono: null,
     texto: (
       <>
-        Confirmá con <strong className="font-medium text-foreground">Agregar</strong>. Semio360 queda en
-        tu pantalla de inicio como una app más.
+        Confirmá con <Destacado>Agregar</Destacado>. Semio360 queda en tu pantalla de inicio como una
+        app más.
       </>
     ),
   },
 ];
 
-// En iPhone/iPad no hay forma de abrir la instalación desde un botón: este
-// diálogo explica los pasos. Vive en el layout raíz (y no dentro del menú)
-// para que no se desmonte al cerrarse el popover desde el que se abrió.
-export function InstalarAppAyudaIOS() {
-  const { ayudaIOSAbierta } = usePwaInstall();
+const PASOS_ANDROID: Paso[] = [
+  {
+    icono: EllipsisVertical,
+    texto: (
+      <>
+        Tocá el <Destacado>menú</Destacado> del navegador, arriba a la derecha.
+      </>
+    ),
+  },
+  {
+    icono: null,
+    texto: (
+      <>
+        Elegí <Destacado>Instalar app</Destacado> o <Destacado>Agregar a pantalla principal</Destacado>.
+      </>
+    ),
+  },
+  {
+    icono: null,
+    texto: (
+      <>
+        Confirmá con <Destacado>Instalar</Destacado>. Semio360 queda en tu pantalla de inicio como una
+        app más.
+      </>
+    ),
+  },
+];
+
+function pasosAppInterna(esIOS: boolean): Paso[] {
+  const navegador = esIOS ? "Safari" : "Chrome";
+  return [
+    {
+      icono: null,
+      texto: (
+        <>
+          Tocá el menú de esta pantalla (<Destacado>⋮</Destacado> o <Destacado>···</Destacado>) y elegí{" "}
+          <Destacado>Abrir en {navegador}</Destacado> o <Destacado>Abrir en el navegador</Destacado>.
+        </>
+      ),
+    },
+    {
+      icono: null,
+      texto: (
+        <>
+          Ya en {navegador}, volvé a tocar <Destacado>Instalar app</Destacado> en el menú de Semio360.
+        </>
+      ),
+    },
+  ];
+}
+
+// Pasos para instalar a mano: en iPhone/iPad siempre (no hay forma de abrir la
+// instalación desde un botón) y en Android cuando el navegador no ofreció su
+// diálogo (ver src/lib/pwa-install.ts). Vive en el layout raíz (y no dentro
+// del menú) para que no se desmonte al cerrarse el popover desde el que se
+// abrió.
+export function InstalarAppAyuda() {
+  const { ayudaAbierta, esIOS, enAppInterna } = usePwaInstall();
+
+  const pasos = enAppInterna ? pasosAppInterna(esIOS) : esIOS ? PASOS_IOS : PASOS_ANDROID;
+  const intro = enAppInterna
+    ? "Estás viendo Semio360 desde el navegador de otra app, y ahí no se puede instalar. Abrila primero en el navegador del teléfono."
+    : "Instalala para abrirla desde la pantalla de inicio, a pantalla completa y sin la barra del navegador.";
 
   return (
-    <Dialog open={ayudaIOSAbierta} onOpenChange={(abierto) => !abierto && cerrarAyudaIOS()}>
+    <Dialog open={ayudaAbierta} onOpenChange={(abierto) => !abierto && cerrarAyuda()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Instalar Semio360</DialogTitle>
         </DialogHeader>
-        <p className="text-muted-foreground">
-          Instalala para abrirla desde la pantalla de inicio, a pantalla completa y sin la barra del
-          navegador.
-        </p>
+        <p className="text-muted-foreground">{intro}</p>
         <ol className="flex flex-col gap-3">
-          {PASOS_IOS.map((paso, i) => (
+          {pasos.map((paso, i) => (
             <li key={i} className="flex items-start gap-3">
               <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                 {i + 1}
@@ -100,7 +160,14 @@ export function InstalarAppAyudaIOS() {
             </li>
           ))}
         </ol>
-        <Button onClick={cerrarAyudaIOS} className="mt-1 w-full">
+        {!enAppInterna && !esIOS && (
+          <p className="text-sm text-muted-foreground">
+            ¿Abriste el link desde WhatsApp o Gmail? Primero tocá el menú y elegí{" "}
+            <Destacado>Abrir en Chrome</Destacado>. Si en el menú ves <Destacado>Abrir en la app</Destacado>,
+            ya la tenés instalada.
+          </p>
+        )}
+        <Button onClick={cerrarAyuda} className="mt-1 w-full">
           Entendido
         </Button>
       </DialogContent>

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter, Sora } from "next/font/google";
-import { InstalarAppAyudaIOS } from "@/components/instalar-app";
+import { InstalarAppAyuda } from "@/components/instalar-app";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { AuthSessionProvider } from "@/components/session-provider";
 import { esProduccion, getSiteUrl } from "@/lib/site-url";
@@ -57,7 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthSessionProvider>{children}</AuthSessionProvider>
         <ServiceWorkerRegister />
         {/* Se abre desde "Instalar app" (menú de usuario, en la app y en /admin). */}
-        <InstalarAppAyudaIOS />
+        <InstalarAppAyuda />
       </body>
     </html>
   );

@@ -3,13 +3,18 @@
 import { useSyncExternalStore } from "react";
 
 // Estado de "Instalar app" (PWA), compartido por el menú de usuario, el menú
-// mobile y el diálogo con los pasos de iOS.
+// mobile y el diálogo con los pasos para instalarla a mano.
 //
 // - Chrome/Edge/Android disparan `beforeinstallprompt` cuando la app se puede
 //   instalar: se guarda el evento y el botón llama a `prompt()` (el navegador
 //   no permite abrir su diálogo de instalación de otra forma).
 // - Safari en iPhone/iPad no tiene ese evento ni API: solo se instala a mano
 //   (Compartir → Agregar a inicio), así que ahí se muestran los pasos.
+// - En Android el evento no siempre llega: Firefox no lo tiene, Chrome lo deja
+//   de disparar un tiempo después de que el usuario rechazó la instalación, y
+//   el navegador interno de otras apps (Instagram, Facebook...) no instala
+//   nada. Sin evento, el botón muestra igual los pasos a mano del menú del
+//   navegador, o pide abrir el link en el navegador si está en uno interno.
 // - Si la app ya corre instalada (`display-mode: standalone`), no se ofrece.
 //
 // El listener se registra al evaluar el módulo (lo importa
@@ -27,11 +32,23 @@ type Estado = {
   puedePromptear: boolean;
   // iPhone/iPad: se instala a mano, el botón muestra los pasos.
   esIOS: boolean;
+  // Android sin `beforeinstallprompt`: el botón muestra los pasos del menú.
+  esAndroid: boolean;
+  // Navegador interno de otra app (WebView): ahí no se puede instalar, hay
+  // que abrir el link en Chrome/Safari.
+  enAppInterna: boolean;
   instalada: boolean;
-  ayudaIOSAbierta: boolean;
+  ayudaAbierta: boolean;
 };
 
-const SERVIDOR: Estado = { puedePromptear: false, esIOS: false, instalada: false, ayudaIOSAbierta: false };
+const SERVIDOR: Estado = {
+  puedePromptear: false,
+  esIOS: false,
+  esAndroid: false,
+  enAppInterna: false,
+  instalada: false,
+  ayudaAbierta: false,
+};
 
 let eventoDiferido: BeforeInstallPromptEvent | null = null;
 let estado: Estado = SERVIDOR;
@@ -48,6 +65,19 @@ function detectarIOS() {
   return /iPhone|iPad|iPod/.test(ua) || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1);
 }
 
+function detectarAndroid() {
+  return /Android/i.test(navigator.userAgent);
+}
+
+function detectarAppInterna() {
+  const ua = navigator.userAgent;
+  // `; wv)` marca un WebView de Android; el resto son las apps que abren los
+  // links en su propio navegador (también en iOS, donde no hay otra marca).
+  // WhatsApp y Gmail en Android usan Custom Tabs, que son Chrome: no entran
+  // acá, y en ese caso los pasos explican cómo pasar a Chrome.
+  return /; wv\)|FBAN|FBAV|FB_IAB|Instagram|Line\/|LinkedInApp|TikTok|musical_ly|Twitter|GSA\//.test(ua);
+}
+
 function detectarInstalada() {
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
@@ -57,7 +87,13 @@ function detectarInstalada() {
 }
 
 if (typeof window !== "undefined") {
-  estado = { ...SERVIDOR, esIOS: detectarIOS(), instalada: detectarInstalada() };
+  estado = {
+    ...SERVIDOR,
+    esIOS: detectarIOS(),
+    esAndroid: detectarAndroid(),
+    enAppInterna: detectarAppInterna(),
+    instalada: detectarInstalada(),
+  };
 
   window.addEventListener("beforeinstallprompt", (event) => {
     // Sin esto, Chrome en Android muestra su propio cartel además del botón.
@@ -86,7 +122,7 @@ export function usePwaInstall() {
   return {
     ...actual,
     // Si se muestra o no la opción "Instalar app".
-    disponible: !actual.instalada && (actual.puedePromptear || actual.esIOS),
+    disponible: !actual.instalada && (actual.puedePromptear || actual.esIOS || actual.esAndroid),
   };
 }
 
@@ -100,9 +136,9 @@ export async function instalarApp() {
     await evento.prompt();
     return;
   }
-  if (estado.esIOS) actualizar({ ayudaIOSAbierta: true });
+  if (estado.esIOS || estado.esAndroid) actualizar({ ayudaAbierta: true });
 }
 
-export function cerrarAyudaIOS() {
-  actualizar({ ayudaIOSAbierta: false });
+export function cerrarAyuda() {
+  actualizar({ ayudaAbierta: false });
 }
