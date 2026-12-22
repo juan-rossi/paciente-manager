@@ -1,35 +1,27 @@
 "use client";
 
-import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CircleCheck, Loader2, MessageCircle, Search, Video } from "lucide-react";
+import { Columns2, Loader2, Search, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CopiarLinkSala } from "@/components/teleconsulta/copiar-link-sala";
-import { buildWhatsAppHref, buildWhatsAppShareHref } from "@/lib/recordatorio-mensaje";
 import { cn } from "@/lib/utils";
 
 type PacienteElegido = { id: string; nombreYApellido: string; telefono: string | null };
 
 type PacienteFila = PacienteElegido & { nroDocumento: string | null };
 
-type SalaCreada = {
-  turnoId: string;
-  nombreYApellido: string;
-  telefono: string;
-  mensaje: string;
-  duracionMinutos: number;
-};
-
 const SEARCH_DEBOUNCE_MS = 400;
 
 // "Teleconsulta ahora": crea un turno de teleconsulta que empieza en el
-// momento (ver POST /api/teleconsulta/ahora) y deja el link listo para
-// mandar por WhatsApp. Dos usos:
-// - header (`paciente` sin pasar): primero se elige el paciente.
+// momento (ver POST /api/teleconsulta/ahora) y entra directo a la sala, que
+// tiene la historia clínica al lado y desde donde se manda el link por
+// WhatsApp. Dos usos:
+// - header (`paciente` sin pasar): paciente existente (se busca) o nuevo
+//   (no se carga nada: la ficha se completa en la sala, durante la consulta).
 // - ficha del paciente (`paciente` pasado): va directo a confirmar.
 // Solo se renderiza para el médico con la teleconsulta disponible (lo decide
 // el server con `lugarParaTeleconsultaAhora`).
@@ -40,49 +32,63 @@ export function TeleconsultaAhora({
   paciente?: PacienteElegido;
   variante: "header" | "ficha";
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [modo, setModo] = useState<"existente" | "nuevo">("existente");
   const [elegido, setElegido] = useState<PacienteElegido | null>(paciente ?? null);
   const [consentimiento, setConsentimiento] = useState(false);
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sala, setSala] = useState<SalaCreada | null>(null);
+
+  // El diálogo vive en el header (o en la ficha), que no se desmonta al
+  // navegar a la sala: hay que cerrarlo cuando la navegación termina.
+  const pathname = usePathname();
+  const [pathnameAnterior, setPathnameAnterior] = useState(pathname);
+  if (pathname !== pathnameAnterior) {
+    setPathnameAnterior(pathname);
+    setOpen(false);
+    setCreando(false);
+  }
 
   function abrir() {
+    setModo("existente");
     setElegido(paciente ?? null);
     setConsentimiento(false);
     setError(null);
-    setSala(null);
     setOpen(true);
   }
 
-  async function crearSala() {
-    if (!elegido) return;
+  const nuevo = !paciente && modo === "nuevo";
+  const listo = nuevo || elegido !== null;
+
+  async function entrar() {
+    if (!listo) return;
     setCreando(true);
     setError(null);
     try {
       const response = await fetch("/api/teleconsulta/ahora", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patientId: elegido.id, consentimientoRemoto: consentimiento }),
+        body: JSON.stringify({
+          ...(nuevo ? {} : { patientId: elegido!.id }),
+          consentimientoRemoto: consentimiento,
+        }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
+      if (!response.ok || !data.turnoId) {
         setError(data.error ?? "No se pudo crear la sala. Probá de nuevo.");
+        setCreando(false);
         return;
       }
-      setSala(data as SalaCreada);
+      // `entrar=1`: la sala se conecta sola a la videollamada (el médico ya
+      // eligió entrar acá). El diálogo queda en "Entrando..." hasta que
+      // cambia la página (ver el efecto sobre `pathname`).
+      router.push(`/turnos/${data.turnoId}/sala?entrar=1`);
     } catch {
       setError("No se pudo crear la sala. Probá de nuevo.");
-    } finally {
       setCreando(false);
     }
   }
-
-  const whatsappHref = sala
-    ? sala.telefono
-      ? buildWhatsAppHref(sala.telefono, sala.mensaje)
-      : buildWhatsAppShareHref(sala.mensaje)
-    : null;
 
   return (
     <>
@@ -106,107 +112,98 @@ export function TeleconsultaAhora({
       <Dialog open={open} onOpenChange={(o) => !creando && setOpen(o)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{sala ? "Sala lista" : "Teleconsulta ahora"}</DialogTitle>
+            <DialogTitle>Teleconsulta ahora</DialogTitle>
           </DialogHeader>
 
-          {sala ? (
-            <div className="flex flex-col gap-4">
-              <div className="flex items-start gap-3">
-                <CircleCheck className="mt-0.5 size-5 shrink-0 text-emerald-600" />
-                <p className="text-sm">
-                  La videollamada con <strong>{sala.nombreYApellido}</strong> ya está creada y quedó en la agenda
-                  de hoy.
+          <div className="flex flex-col gap-4">
+            {!paciente && (
+              <div role="tablist" aria-label="Paciente" className="grid grid-cols-2 rounded-lg bg-muted p-1">
+                {(
+                  [
+                    ["existente", "Paciente existente"],
+                    ["nuevo", "Paciente nuevo"],
+                  ] as const
+                ).map(([valor, texto]) => (
+                  <button
+                    key={valor}
+                    type="button"
+                    role="tab"
+                    aria-selected={modo === valor}
+                    onClick={() => {
+                      setModo(valor);
+                      setError(null);
+                    }}
+                    className={cn(
+                      "h-9 rounded-md text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                      modo === valor
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {texto}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {nuevo ? (
+              <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 p-3.5 text-sm leading-relaxed">
+                <Columns2 className="mt-0.5 size-5 shrink-0 text-primary" />
+                <p>
+                  No hace falta cargar nada ahora. En la sala tenés la{" "}
+                  <strong>historia clínica a la izquierda</strong> y la videollamada a la derecha: los
+                  datos del paciente los cargás mientras hablan.
                 </p>
               </div>
-              <ol className="flex flex-col gap-4">
-                <li className="flex flex-col gap-2">
-                  <span className="text-sm font-medium">1. Mandale el link</span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {whatsappHref && (
-                      <Button
-                        nativeButton={false}
-                        className="bg-emerald-700 text-white hover:bg-emerald-800"
-                        render={<a href={whatsappHref} target="_blank" rel="noopener noreferrer" />}
-                      >
-                        <MessageCircle className="size-4" />
-                        Enviar por WhatsApp
-                      </Button>
-                    )}
-                    <CopiarLinkSala turnoId={sala.turnoId} />
-                  </div>
-                  {!sala.telefono && (
-                    <span className="text-xs text-muted-foreground">
-                      El paciente no tiene teléfono cargado: elegí el chat al abrir WhatsApp.
-                    </span>
-                  )}
-                </li>
-                <li className="flex flex-col gap-2">
-                  <span className="text-sm font-medium">2. Entrá vos</span>
-                  <Button
-                    nativeButton={false}
-                    className="h-10 w-full"
-                    render={<Link href={`/turnos/${sala.turnoId}/sala`} onClick={() => setOpen(false)} />}
-                  >
-                    <Video className="size-4" />
-                    Entrar a la sala
+            ) : elegido ? (
+              <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/40 px-3 py-2.5">
+                <span className="flex flex-col">
+                  <span className="text-xs text-muted-foreground">Paciente</span>
+                  <strong className="text-sm font-semibold">{elegido.nombreYApellido}</strong>
+                </span>
+                {!paciente && (
+                  <Button type="button" variant="outline" size="sm" onClick={() => setElegido(null)}>
+                    Cambiar
                   </Button>
-                </li>
-              </ol>
-              <p className="text-xs text-muted-foreground">
-                La videollamada dura hasta {sala.duracionMinutos} minutos desde que entrás.
-              </p>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <p className="text-sm text-muted-foreground">
-                Se crea un turno de teleconsulta que empieza ahora, con el link de la sala para mandarle al paciente.
-              </p>
-              {elegido ? (
-                <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/40 px-3 py-2.5">
-                  <span className="flex flex-col">
-                    <span className="text-xs text-muted-foreground">Paciente</span>
-                    <strong className="text-sm font-semibold">{elegido.nombreYApellido}</strong>
-                  </span>
-                  {!paciente && (
-                    <Button type="button" variant="outline" size="sm" onClick={() => setElegido(null)}>
-                      Cambiar
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <BuscadorPaciente onElegir={setElegido} />
-              )}
-              {elegido && (
-                <div className="flex items-start gap-2.5 rounded-md border border-border p-3">
-                  <Checkbox
-                    id="consentimiento-remoto-ahora"
-                    checked={consentimiento}
-                    onCheckedChange={(checked) => setConsentimiento(checked === true)}
-                    className="mt-0.5"
-                  />
-                  <Label htmlFor="consentimiento-remoto-ahora" className="block text-sm leading-snug font-normal">
-                    El paciente aceptó ser atendido por videollamada
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      Queda registrado en la sala de la teleconsulta.
-                    </span>
-                  </Label>
-                </div>
-              )}
-              {error && <p className="text-sm text-destructive">{error}</p>}
-            </div>
-          )}
+                )}
+              </div>
+            ) : (
+              <BuscadorPaciente onElegir={setElegido} />
+            )}
 
-          {!sala && (
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={creando}>
-                Cancelar
-              </Button>
-              <Button type="button" onClick={crearSala} disabled={!elegido || creando}>
-                {creando && <Loader2 className="size-4 animate-spin" />}
-                {creando ? "Creando..." : "Crear sala"}
-              </Button>
-            </DialogFooter>
-          )}
+            {listo && (
+              <div className="flex items-start gap-2.5 rounded-md border border-border p-3">
+                <Checkbox
+                  id="consentimiento-remoto-ahora"
+                  checked={consentimiento}
+                  onCheckedChange={(checked) => setConsentimiento(checked === true)}
+                  className="mt-0.5"
+                />
+                <Label htmlFor="consentimiento-remoto-ahora" className="block text-sm leading-snug font-normal">
+                  El paciente aceptó ser atendido por videollamada
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    Queda registrado en la sala de la teleconsulta.
+                  </span>
+                </Label>
+              </div>
+            )}
+            {listo && (
+              <p className="text-xs text-muted-foreground">
+                El link para el paciente se lo mandás desde la sala, por WhatsApp o copiándolo.
+              </p>
+            )}
+            {error && <p className="text-sm text-destructive">{error}</p>}
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={creando}>
+              Cancelar
+            </Button>
+            <Button type="button" onClick={entrar} disabled={!listo || creando}>
+              {creando ? <Loader2 className="size-4 animate-spin" /> : <Video className="size-4" />}
+              {creando ? "Entrando..." : "Entrar a la sala"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

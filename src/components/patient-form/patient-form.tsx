@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Apple,
   ScanSearch,
@@ -87,6 +87,12 @@ type Props = {
   // Pestaña con la que abre (ej. ?tab=odontograma desde el detalle). Se ignora
   // si no existe para este modo/especialidad.
   initialTab?: string;
+  // Sala de la teleconsulta: al guardar se avisa acá en vez de ir a la ficha
+  // (el médico sigue en la videollamada). Sin esto, guardar navega a la ficha.
+  onSaved?: (patient: { id: string; nombreYApellido: string }) => void | Promise<void>;
+  // Sala de la teleconsulta: avisa si hay cambios sin guardar (para no
+  // descartarlos sin preguntar al volver a la ficha).
+  onCambiosSinGuardar?: (hay: boolean) => void;
 };
 
 const REQUIRED_FIELDS = [
@@ -177,6 +183,8 @@ export function PatientForm({
   estudios,
   initialOdontogramas = [],
   initialTab,
+  onSaved,
+  onCambiosSinGuardar,
 }: Props) {
   const saludMental = esSaludMental(grupo);
   const sesiones = usaSesiones(grupo);
@@ -195,8 +203,12 @@ export function PatientForm({
   // Snapshot de lo que vino del servidor, para habilitar "Guardar" en edición
   // solo cuando hay cambios. Evoluciones y odontogramas se guardan por su
   // cuenta (no viajan en este PATCH), así que alcanza con comparar `values`.
-  const [initialSnapshot] = useState(() => JSON.stringify(values));
-  const isDirty = mode === "create" || JSON.stringify(values) !== initialSnapshot;
+  const [initialSnapshot, setInitialSnapshot] = useState(() => JSON.stringify(values));
+  const hayCambios = JSON.stringify(values) !== initialSnapshot;
+  const isDirty = mode === "create" || hayCambios;
+  useEffect(() => {
+    onCambiosSinGuardar?.(hayCambios);
+  }, [hayCambios, onCambiosSinGuardar]);
   const [evoluciones, setEvoluciones] = useState<EvolucionValue[]>(initialEvoluciones ?? []);
   const [evolucionesEliminadas, setEvolucionesEliminadas] = useState<EvolucionValue[]>(
     initialEvolucionesEliminadas ?? []
@@ -327,6 +339,11 @@ export function PatientForm({
         return;
       }
 
+      if (onSaved) {
+        setInitialSnapshot(JSON.stringify(values));
+        await onSaved({ id: data.patient.id, nombreYApellido: data.patient.nombreYApellido });
+        return;
+      }
       router.push(`/patients/${data.patient.id}`);
       router.refresh();
     } catch {

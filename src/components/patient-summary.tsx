@@ -77,6 +77,7 @@ import { OdontogramaVisitas } from "@/components/odontograma/odontograma-visitas
 import { Presupuestos, type PresupuestosProps } from "@/components/odontograma/presupuestos";
 import { TeleconsultaAhora } from "@/components/teleconsulta/teleconsulta-ahora";
 import { FichaTabs, IrAPestana, type FichaTab } from "@/components/ficha-tabs";
+import { BotonEditarFicha } from "@/components/editar-ficha";
 import { buildWhatsAppHref } from "@/lib/recordatorio-mensaje";
 import { datosTabaquismo } from "@/lib/tabaquismo";
 import { describirChequeoPreventivo, usaChequeoPreventivo } from "@/lib/chequeo-preventivo";
@@ -280,6 +281,7 @@ export function PatientSummary({
   especialidad = null,
   teleconsultaAhora = false,
   tabInicial,
+  enSala = false,
 }: {
   patient: PatientWithRelations;
   diffs?: TurnoDiff[];
@@ -308,6 +310,9 @@ export function PatientSummary({
   teleconsultaAhora?: boolean;
   // Pestaña abierta al entrar (`?tab=evolucion`); solo en la ficha general.
   tabInicial?: string;
+  // Dentro de la sala de la teleconsulta: sin el encabezado de la página
+  // (la sala tiene el suyo) y sin links que salgan de la sala.
+  enSala?: boolean;
 }) {
   const saludMental = esSaludMental(grupo);
   const sesiones = usaSesiones(grupo);
@@ -454,7 +459,16 @@ export function PatientSummary({
   // celdas son el fondo del contenedor asomando por el gap de 1px.
   const franjaPaciente = (
     <div className="overflow-hidden rounded-xl border border-border/60 bg-card">
-      <dl className="grid grid-cols-2 gap-px bg-border/60 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
+      <dl
+        className={cn(
+          "grid grid-cols-2 gap-px bg-border/60 [&>*:last-child:nth-child(odd)]:col-span-2",
+          // En la sala la ficha ocupa la mitad de la pantalla: las columnas
+          // siguen el ancho del panel (container queries), no el de la ventana.
+          enSala
+            ? "@2xl:auto-cols-fr @2xl:grid-flow-col @2xl:grid-cols-none @2xl:[&>*:last-child:nth-child(odd)]:col-span-1"
+            : "sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none sm:[&>*:last-child:nth-child(odd)]:col-span-1"
+        )}
+      >
         <DatoFranja label="Edad" value={edad || null} detalle={fechaNacimiento} />
         <DatoFranja label="DNI" value={patient.nroDocumento} numerico />
         <DatoFranja
@@ -700,21 +714,35 @@ export function PatientSummary({
   const completarFicha = resumenVacio && (
     <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-border px-5 py-6 text-sm text-muted-foreground">
       Todavía no se cargó la consulta inicial ni el diagnóstico.
-      <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/patients/${patient.id}/edit`} />}>
+      <BotonEditarFicha patientId={patient.id} variant="outline" size="sm">
         <Pencil className="size-4" />
         Completar la ficha
-      </Button>
+      </BotonEditarFicha>
     </div>
   );
 
   const resumen = odontograma ? (
     // Odontología: el odontograma (lo que más se usa) va primero y ancho; los
     // datos clínicos, en una columna angosta al costado. Debajo de xl se apilan.
-    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] xl:items-start">
+    <div
+      className={cn(
+        "grid grid-cols-1 gap-6",
+        enSala
+          ? "@5xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] @5xl:items-start"
+          : "xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] xl:items-start"
+      )}
+    >
       <div className="flex min-w-0 flex-col gap-6">
         <OdontogramaResumen {...odontograma} />
       </div>
-      <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 md:items-start xl:flex xl:flex-col xl:items-stretch">
+      <div
+        className={cn(
+          "grid min-w-0 grid-cols-1 gap-6",
+          enSala
+            ? "@2xl:grid-cols-2 @2xl:items-start @5xl:flex @5xl:flex-col @5xl:items-stretch"
+            : "md:grid-cols-2 md:items-start xl:flex xl:flex-col xl:items-stretch"
+        )}
+      >
         {consultaInicial}
         {antecedentesResumen}
         {diagnostico}
@@ -722,7 +750,12 @@ export function PatientSummary({
       </div>
     </div>
   ) : (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+    <div
+      className={cn(
+        "grid grid-cols-1 gap-6",
+        enSala ? "@3xl:grid-cols-2 @3xl:items-start" : "lg:grid-cols-2 lg:items-start"
+      )}
+    >
       <div className="flex min-w-0 flex-col gap-6">
         {consultaInicial}
         {fotosConsultaInicial && (
@@ -851,7 +884,7 @@ export function PatientSummary({
 
   return (
     <div className="flex flex-col gap-6">
-      {encabezado}
+      {!enSala && encabezado}
 
       <AlertasClinicas alertas={alertas} />
 
