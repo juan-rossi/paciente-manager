@@ -201,7 +201,7 @@ export function TeleconsultaAhora({
             </Button>
             <Button type="button" onClick={entrar} disabled={!listo || creando}>
               {creando ? <Loader2 className="size-4 animate-spin" /> : <Video className="size-4" />}
-              {creando ? "Entrando..." : "Entrar a la sala"}
+              {creando ? "Iniciando..." : "Iniciar consulta"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -7,6 +7,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type ReactNode,
 } from "react";
@@ -14,6 +15,7 @@ import {
   ArrowLeft,
   Check,
   Copy,
+  ExternalLink,
   Loader2,
   MessageCircle,
   Pencil,
@@ -73,8 +75,8 @@ function acotar(ancho: number) {
 // clínica a la izquierda y la videollamada a la derecha, para ir cargando la
 // HC mientras habla con el paciente. El divisor se arrastra (o se mueve con
 // las flechas) y el ancho queda guardado en este navegador. En pantallas
-// chicas no entran las dos: se alterna entre una y otra sin cortar la
-// llamada. Con un paciente existente se ve su ficha (la misma del detalle
+// chicas no entran las dos: la HC ocupa todo y la videollamada se abre en
+// otra pestaña del navegador. Con un paciente existente se ve su ficha (la misma del detalle
 // del paciente, donde se cargan evoluciones) y "Editar" abre el formulario
 // completo al lado, sin salir de la sala. Con un paciente nuevo la HC arranca vacía: al guardarla se crea
 // la ficha y el turno queda vinculado a ella (ver /api/turnos/[id]/paciente).
@@ -92,11 +94,18 @@ export function SalaConsulta({
   const router = useRouter();
   const [ancho, setAncho] = useState(ANCHO_DEFAULT);
   const [arrastrando, setArrastrando] = useState(false);
-  const [vista, setVista] = useState<"hc" | "video">("video");
+  const escritorio = useEsEscritorio();
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [entrando, setEntrando] = useState(false);
   const [errorVideo, setErrorVideo] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
+  // Pasos de la sala en el celular (mandar el link, abrir la videollamada).
+  // Se guardan por turno en la sesión del navegador: el celular puede
+  // recargar esta pestaña mientras el médico está en la de la llamada.
+  const [pasos, setPasos] = useState({
+    linkEnviado: false,
+    videoAbierto: false,
+  });
   const [errorHc, setErrorHc] = useState<string | null>(null);
   const [panel, setPanel] = useState<"ficha" | "editar">("ficha");
   const [cambiosSinGuardar, setCambiosSinGuardar] = useState(false);
@@ -118,6 +127,33 @@ export function SalaConsulta({
     setCambiosSinGuardar(false);
   }
   const cuerpoRef = useRef<HTMLDivElement>(null);
+  const pasosKey = `sala-teleconsulta-pasos-${turnoId}`;
+
+  useEffect(() => {
+    try {
+      const guardado = JSON.parse(sessionStorage.getItem(pasosKey) ?? "null");
+      if (!guardado) return;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPasos({
+        linkEnviado: !!guardado.linkEnviado,
+        videoAbierto: !!guardado.videoAbierto,
+      });
+    } catch {
+      // Sin sessionStorage: los pasos arrancan de cero.
+    }
+  }, [pasosKey]);
+
+  function marcarPaso(paso: "linkEnviado" | "videoAbierto") {
+    setPasos((actual) => {
+      const nuevo = { ...actual, [paso]: true };
+      try {
+        sessionStorage.setItem(pasosKey, JSON.stringify(nuevo));
+      } catch {
+        // Sin sessionStorage: solo queda en memoria.
+      }
+      return nuevo;
+    });
+  }
   const autoEntrado = useRef(false);
 
   useEffect(() => {
@@ -154,11 +190,50 @@ export function SalaConsulta({
     }
   }, [turnoId]);
 
+  // Pantallas chicas: la videollamada se abre en otra pestaña del navegador
+  // (no entra al lado de la HC). La pestaña se abre en el clic, antes del
+  // fetch: si se abre después, el navegador la bloquea como popup.
+  async function abrirEnPestana() {
+    setErrorVideo(null);
+    const pestana = window.open("", "_blank");
+    if (!pestana) {
+      setErrorVideo(
+        "El navegador bloqueó la pestaña nueva. Permití las ventanas emergentes y probá de nuevo.",
+      );
+      return;
+    }
+    pestana.opener = null;
+    setEntrando(true);
+    try {
+      const response = await fetch(`/api/turnos/${turnoId}/sala`, {
+        method: "POST",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.url) {
+        pestana.close();
+        setErrorVideo(
+          data.error ?? "No se pudo abrir la videollamada. Probá de nuevo.",
+        );
+        return;
+      }
+      pestana.location.href = data.url;
+      marcarPaso("videoAbierto");
+    } catch {
+      pestana.close();
+      setErrorVideo("No se pudo conectar con el servidor.");
+    } finally {
+      setEntrando(false);
+    }
+  }
+
+  // Viniendo de "Teleconsulta ahora" se conecta sola, pero solo en
+  // escritorio: en pantallas chicas abrir otra pestaña sin un clic lo
+  // bloquea el navegador.
   useEffect(() => {
-    if (!autoEntrar || autoEntrado.current) return;
+    if (!autoEntrar || !escritorio || autoEntrado.current) return;
     autoEntrado.current = true;
     void entrar();
-  }, [autoEntrar, entrar]);
+  }, [autoEntrar, escritorio, entrar]);
 
   // Arrastre del divisor. El iframe de la videollamada se traga los eventos
   // del mouse cuando el puntero pasa por encima: mientras se arrastra se le
@@ -189,6 +264,7 @@ export function SalaConsulta({
     try {
       await navigator.clipboard.writeText(link);
       setCopiado(true);
+      marcarPaso("linkEnviado");
       setTimeout(() => setCopiado(false), 2000);
     } catch {
       // Sin permiso de portapapeles: no hay mucho más que hacer.
@@ -266,7 +342,8 @@ export function SalaConsulta({
             {subtitulo}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        {/* En el celular, enviar y copiar van en los pasos de abajo. */}
+        <div className="flex flex-wrap items-center gap-2 max-lg:hidden">
           <Button
             size="sm"
             nativeButton={false}
@@ -293,34 +370,153 @@ export function SalaConsulta({
             </span>
           </Button>
         </div>
-        {/* Pantallas chicas: una cosa a la vez. */}
-        <div
-          role="tablist"
-          aria-label="Vista"
-          className="grid w-full grid-cols-2 rounded-lg bg-muted p-1 lg:hidden"
-        >
-          {(
-            [
-              ["hc", "Historia clínica"],
-              ["video", "Videollamada"],
-            ] as const
-          ).map(([valor, texto]) => (
-            <button
-              key={valor}
-              type="button"
-              role="tab"
-              aria-selected={vista === valor}
-              onClick={() => setVista(valor)}
-              className={cn(
-                "h-8 rounded-md text-sm font-medium",
-                vista === valor
-                  ? "bg-background shadow-sm"
-                  : "text-muted-foreground",
+        {/* Pantallas chicas: la HC ocupa todo y la videollamada va en otra
+            pestaña. Pasos numerados con texto en cada botón: primero el
+            link al paciente, después la llamada. */}
+        {/* Fondo lila de borde a borde (anula el padding del header), para
+            separar los pasos del header y de la ficha de abajo. */}
+        <div className="-mx-3 -mb-2 w-[calc(100%+1.5rem)] border-t border-primary/15 bg-primary/6 px-3 py-4 sm:-mx-4 sm:w-[calc(100%+2rem)] sm:px-4 lg:hidden">
+          {pasos.videoAbierto ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2 text-sm">
+                <Video className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                <span className="flex-1">
+                  Videollamada abierta en otra pestaña
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  variant="outline"
+                  onClick={abrirEnPestana}
+                  disabled={entrando}
+                >
+                  {entrando ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <ExternalLink className="size-4" />
+                  )}
+                  Volver a abrirla
+                </Button>
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
+                  }
+                >
+                  <MessageCircle className="size-4" />
+                  Reenviar link
+                </Button>
+              </div>
+              {errorVideo && (
+                <p className="text-xs text-destructive">{errorVideo}</p>
               )}
-            >
-              {texto}
-            </button>
-          ))}
+            </div>
+          ) : (
+            <ol className="flex flex-col gap-4 py-1">
+              <li className="flex gap-3">
+                <NumeroPaso
+                  numero={1}
+                  estado={pasos.linkEnviado ? "hecho" : "actual"}
+                />
+                {pasos.linkEnviado ? (
+                  <div className="flex min-h-7 flex-1 items-center justify-between gap-2">
+                    <span className="text-sm font-semibold">Link enviado</span>
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-medium text-primary underline underline-offset-2"
+                    >
+                      Reenviar
+                    </a>
+                  </div>
+                ) : (
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-[15px] leading-7 font-semibold">
+                      Mandale el link al paciente
+                    </span>
+                    <span className="mb-2.5 text-sm text-muted-foreground">
+                      Le llega por WhatsApp y entra con un toque, sin instalar
+                      nada.
+                    </span>
+                    <Button
+                      size="lg"
+                      nativeButton={false}
+                      className="h-12 w-full bg-emerald-700 text-[15px] text-white hover:bg-emerald-800"
+                      render={
+                        <a
+                          href={whatsappHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => marcarPaso("linkEnviado")}
+                        />
+                      }
+                    >
+                      <MessageCircle className="size-5" />
+                      Enviar link por WhatsApp
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={copiarLink}
+                      className="mt-2 self-start text-sm font-medium text-primary underline underline-offset-2"
+                    >
+                      {copiado ? "Link copiado" : "o copiar el link"}
+                    </button>
+                  </div>
+                )}
+              </li>
+              <li className="flex gap-3">
+                <NumeroPaso
+                  numero={2}
+                  estado={pasos.linkEnviado ? "actual" : "pendiente"}
+                />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span
+                    className={cn(
+                      "text-[15px] leading-7 font-semibold",
+                      !pasos.linkEnviado && "text-muted-foreground",
+                    )}
+                  >
+                    Abrí la videollamada
+                  </span>
+                  <span className="text-sm text-muted-foreground">
+                    Se abre en otra pestaña. Volvé a esta para escribir en la
+                    historia clínica.
+                  </span>
+                  {/* Antes de mandar el link el botón también anda (el
+                      médico puede habérselo mandado por otro lado), pero
+                      queda en segundo plano. */}
+                  <Button
+                    size="lg"
+                    variant={pasos.linkEnviado ? "default" : "outline"}
+                    onClick={abrirEnPestana}
+                    disabled={entrando}
+                    className="mt-2.5 h-12 w-full text-[15px]"
+                  >
+                    {entrando ? (
+                      <Loader2 className="size-5 animate-spin" />
+                    ) : (
+                      <Video className="size-5" />
+                    )}
+                    {entrando ? "Abriendo..." : "Abrir videollamada"}
+                    {!entrando && (
+                      <ExternalLink className="size-4 opacity-70" />
+                    )}
+                  </Button>
+                  {errorVideo && (
+                    <p className="mt-1.5 text-xs text-destructive">
+                      {errorVideo}
+                    </p>
+                  )}
+                </div>
+              </li>
+            </ol>
+          )}
         </div>
       </header>
 
@@ -332,8 +528,7 @@ export function SalaConsulta({
         <section
           aria-label="Historia clínica"
           className={cn(
-            "min-h-0 min-w-0 flex-1 overflow-y-auto lg:block lg:w-(--ancho-hc) lg:flex-none",
-            vista === "hc" ? "block" : "hidden",
+            "block min-h-0 min-w-0 flex-1 overflow-y-auto lg:w-(--ancho-hc) lg:flex-none",
           )}
         >
           <div className="flex flex-col gap-4 p-4 sm:p-5">
@@ -439,8 +634,7 @@ export function SalaConsulta({
         <section
           aria-label="Videollamada"
           className={cn(
-            "relative min-h-0 min-w-0 flex-1 bg-neutral-950 lg:block",
-            vista === "video" ? "block" : "hidden",
+            "relative hidden min-h-0 min-w-0 flex-1 bg-neutral-950 lg:block",
           )}
         >
           {videoUrl ? (
@@ -535,5 +729,49 @@ export function SalaConsulta({
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+const CONSULTA_ESCRITORIO = "(min-width: 64rem)"; // el breakpoint `lg`
+
+function suscribirEscritorio(avisar: () => void) {
+  const consulta = window.matchMedia(CONSULTA_ESCRITORIO);
+  consulta.addEventListener("change", avisar);
+  return () => consulta.removeEventListener("change", avisar);
+}
+
+// ¿Entran la HC y la videollamada una al lado de la otra?
+function useEsEscritorio() {
+  return useSyncExternalStore(
+    suscribirEscritorio,
+    () => window.matchMedia(CONSULTA_ESCRITORIO).matches,
+    () => true,
+  );
+}
+
+function NumeroPaso({
+  numero,
+  estado,
+}: {
+  numero: number;
+  estado: "actual" | "hecho" | "pendiente";
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold",
+        estado === "actual" && "bg-background text-primary shadow-xs",
+        estado === "hecho" &&
+          "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
+        estado === "pendiente" && "bg-muted text-muted-foreground",
+      )}
+    >
+      {estado === "hecho" ? (
+        <Check className="size-4" strokeWidth={2.5} />
+      ) : (
+        numero
+      )}
+    </span>
   );
 }
