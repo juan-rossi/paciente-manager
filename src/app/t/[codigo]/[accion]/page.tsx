@@ -11,7 +11,7 @@ import {
   formatNombreConTitulo,
   type TituloCortesia,
 } from "@/lib/titulo-cortesia";
-import { buscarTurnoPorLinkCodigo } from "@/lib/turno-link-paciente";
+import { buscarTurnoPorLinkCodigo, pagoParaConfirmar } from "@/lib/turno-link-paciente";
 import {
   CANCELACION_ANTELACION_MINUTOS,
   puedeCancelarOnline,
@@ -104,8 +104,13 @@ export default async function LinkTurnoPage({ params }: Props) {
           puedeCancelar={puedeCancelarOnline(turno.inicio)}
           avisoSena={avisoSenaAlCancelar(
             turno.senaMonto != null ? { monto: turno.senaMonto, devolucionHoras: turno.senaDevolucionHoras } : null,
-            turno.inicio
+            turno.inicio,
+            new Date(),
+            esTeleconsulta ? "el pago" : "la seña"
           )}
+          // Teleconsulta cobrada por adelantado: para confirmar hay que
+          // adjuntar el comprobante (ver `pagoParaConfirmar`).
+          pago={pagoParaConfirmar(turno)}
         />
       );
     }

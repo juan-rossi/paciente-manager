@@ -33,6 +33,12 @@ describe("evaluarLectura", () => {
     expect(r.motivos[0]).toContain("menor a la seña");
   });
 
+  it("habla de la consulta para el pago de una teleconsulta", () => {
+    const r = evaluarLectura({ ...lectura, monto: 10000 }, { ...ctx, concepto: "la consulta" });
+    expect(r.motivos[0]).toContain("menor a la consulta");
+    expect(r.rechazo?.titulo).toBe("Parece que este comprobante no coincide con la consulta");
+  });
+
   it("marca destinatario distinto o que no se ve", () => {
     expect(evaluarLectura({ ...lectura, destinoCoincide: "NO" }, ctx).veredicto).toBe("REVISAR");
     expect(evaluarLectura({ ...lectura, destinoCoincide: "NO_SE_VE" }, ctx).veredicto).toBe("REVISAR");

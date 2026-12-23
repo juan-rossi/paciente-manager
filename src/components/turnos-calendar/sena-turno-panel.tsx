@@ -9,7 +9,9 @@ import { formatMonto } from "@/lib/teleconsulta-cobro";
 import type { AnalisisComprobante } from "@/lib/sena-comprobante-ia";
 import type { TurnoInfo } from "./types";
 
-// Seña de una reserva online en el modal del turno: monto, estado y la acción
+// Seña de una reserva online (o pago por adelantado de una teleconsulta,
+// adjuntado al confirmar desde el link del recordatorio) en el modal del
+// turno: monto, estado y la acción
 // de marcar el pago como verificado. El comprobante en sí se muestra aparte,
 // en `ComprobanteVisor` (columna derecha del modal). Ver `src/lib/sena-reserva.ts`.
 export function SenaTurnoPanel({
@@ -42,7 +44,7 @@ export function SenaTurnoPanel({
             <Banknote className="size-4 text-orange-600" />
           )}
           <span>
-            <span className="text-muted-foreground">Seña:</span>{" "}
+            <span className="text-muted-foreground">{turno.teleconsulta ? "Pago:" : "Seña:"}</span>{" "}
             <strong className="font-semibold tabular-nums">{formatMonto(turno.senaMonto)}</strong>
             {" · "}
             <span className={verificada ? "text-emerald-700 dark:text-emerald-300" : "text-orange-700 dark:text-orange-300"}>
@@ -62,7 +64,7 @@ export function SenaTurnoPanel({
         </Button>
       </div>
 
-      {turno.senaAnalisisIA && <LecturaIA analisis={turno.senaAnalisisIA} />}
+      {turno.senaAnalisisIA && <LecturaIA analisis={turno.senaAnalisisIA} concepto={turno.teleconsulta ? "el pago" : "la seña"} />}
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>Devolución si cancela: {politica?.toLowerCase() ?? "—"}</span>
@@ -109,7 +111,7 @@ function formatFechaLectura(fecha: string): string {
 // Lo que leyó la IA del comprobante al reservar (ver
 // `src/lib/sena-comprobante-ia.ts`). Ayuda a revisar: no prueba que la plata
 // haya llegado, por eso la verificación sigue siendo a mano.
-function LecturaIA({ analisis }: { analisis: AnalisisComprobante }) {
+function LecturaIA({ analisis, concepto }: { analisis: AnalisisComprobante; concepto: string }) {
   const coincide = analisis.veredicto === "COINCIDE";
   const datos = [
     analisis.monto != null ? formatMonto(Math.round(analisis.monto)) : null,
@@ -125,7 +127,7 @@ function LecturaIA({ analisis }: { analisis: AnalisisComprobante }) {
           <TriangleAlert className="size-3.5 text-amber-600" />
         )}
         <span className={coincide ? "text-emerald-700 dark:text-emerald-300" : "text-amber-700 dark:text-amber-300"}>
-          {coincide ? "El comprobante coincide con la seña" : "Revisá el comprobante"}
+          {coincide ? `El comprobante coincide con ${concepto}` : "Revisá el comprobante"}
         </span>
       </span>
       {datos.length > 0 && <span className="text-muted-foreground">Leído: {datos.join(" · ")}</span>}

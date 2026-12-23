@@ -34,6 +34,25 @@ export function montoDeTeleconsulta(
   return cobro.montoTeleconsultaUsaParticular ? montoConsultaParticular : cobro.montoTeleconsulta;
 }
 
+// Lo que el paciente tiene que transferir para confirmar una teleconsulta
+// desde el link del recordatorio (ver `pagoAdelantadoTeleconsulta`).
+export type PagoAdelantado = { monto: number; alias: string; titular: string | null };
+
+/**
+ * Si el médico cobra la teleconsulta por adelantado, el paciente tiene que
+ * adjuntar el comprobante para confirmarla desde el link del recordatorio.
+ * Solo rige con el monto y el alias cargados: si falta alguno se confirma sin
+ * pago (no queda un turno imposible de confirmar).
+ */
+export function pagoAdelantadoTeleconsulta(
+  config: CobroTeleconsulta & { titularCobro: string | null; montoConsultaParticular: number | null }
+): PagoAdelantado | null {
+  if (config.teleconsultaCobro !== "ANTES" || !config.aliasCobro) return null;
+  const monto = montoDeTeleconsulta(config, config.montoConsultaParticular);
+  if (!monto || monto <= 0) return null;
+  return { monto, alias: config.aliasCobro, titular: config.titularCobro };
+}
+
 export function formatMonto(monto: number): string {
   return `$${monto.toLocaleString("es-AR")}`;
 }

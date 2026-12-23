@@ -48,6 +48,8 @@ export type AnalisisComprobante = {
   rechazo?: RechazoComprobante | null;
 };
 
+export type ConceptoPago = "la seña" | "la consulta";
+
 // Se muestra pegado al archivo en el paso del pago, un renglón por problema.
 export type RechazoComprobante = { titulo: string; problemas: string[] };
 
@@ -111,8 +113,17 @@ function formatPesos(monto: number): string {
  */
 export function evaluarLectura(
   lectura: LecturaComprobante,
-  contexto: { montoEsperado: number; ahora: Date; duplicadoDe: Date | null; alias?: string }
+  contexto: {
+    montoEsperado: number;
+    ahora: Date;
+    duplicadoDe: Date | null;
+    alias?: string;
+    // Qué se pagó, para los textos: la seña de una reserva online o la
+    // teleconsulta completa (ver `pagoAdelantadoTeleconsulta`).
+    concepto?: ConceptoPago;
+  }
 ): AnalisisComprobante {
+  const concepto = contexto.concepto ?? "la seña";
   const base = {
     version: 1 as const,
     monto: lectura.monto,
@@ -139,8 +150,8 @@ export function evaluarLectura(
   if (base.monto == null) {
     motivos.push("No se pudo leer el monto.");
   } else if (base.monto + 1 < contexto.montoEsperado) {
-    motivos.push(`El monto (${formatPesos(base.monto)}) es menor a la seña (${formatPesos(contexto.montoEsperado)}).`);
-    rechazos.push(`Monto: ${formatPesos(base.monto)} (la seña es ${formatPesos(contexto.montoEsperado)})`);
+    motivos.push(`El monto (${formatPesos(base.monto)}) es menor a ${concepto} (${formatPesos(contexto.montoEsperado)}).`);
+    rechazos.push(`Monto: ${formatPesos(base.monto)} (${concepto} es ${formatPesos(contexto.montoEsperado)})`);
   }
 
   if (lectura.destinoCoincide === "NO") {
@@ -175,7 +186,7 @@ export function evaluarLectura(
     rechazos.push("Ya se usó para otro turno");
   }
 
-  const rechazo = rechazos.length > 0 ? { titulo: "Parece que este comprobante no coincide con la seña", problemas: rechazos } : null;
+  const rechazo = rechazos.length > 0 ? { titulo: `Parece que este comprobante no coincide con ${concepto}`, problemas: rechazos } : null;
   return { ...base, veredicto: motivos.length === 0 ? "COINCIDE" : "REVISAR", motivos, rechazo };
 }
 
@@ -208,6 +219,7 @@ export async function analizarComprobanteSena(params: {
   montoEsperado: number;
   alias: string;
   titular: string | null;
+  concepto?: ConceptoPago;
   // Turno anterior del mismo médico con este número de operación.
   buscarDuplicado: (numeroOperacion: string) => Promise<Date | null>;
 }): Promise<AnalisisComprobante | null> {
@@ -264,5 +276,6 @@ export async function analizarComprobanteSena(params: {
     ahora: new Date(),
     duplicadoDe,
     alias: params.alias,
+    concepto: params.concepto,
   });
 }

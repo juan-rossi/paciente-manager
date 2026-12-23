@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { montoDeTeleconsulta, normalizarAliasCobro, textoPago } from "./teleconsulta-cobro";
+import { montoDeTeleconsulta, normalizarAliasCobro, pagoAdelantadoTeleconsulta, textoPago } from "./teleconsulta-cobro";
 import { buildMensajeRecordatorio } from "./recordatorio-mensaje";
 
 describe("normalizarAliasCobro", () => {
@@ -96,5 +96,34 @@ describe("{pago} y {alias} en el recordatorio", () => {
 
   it("sin configuración de cobro las variables quedan tal cual", () => {
     expect(buildMensajeRecordatorio("{pago} {alias}", "Ana", inicio, ahora, links)).toBe("{pago} {alias}");
+  });
+});
+
+describe("pagoAdelantadoTeleconsulta", () => {
+  const base = {
+    teleconsultaCobro: "ANTES" as const,
+    aliasCobro: "dr.perez.mp",
+    titularCobro: "Juan Pérez",
+    montoTeleconsulta: 25000,
+    montoTeleconsultaUsaParticular: false,
+    montoConsultaParticular: 30000,
+  };
+
+  it("cobro antes con monto y alias: pide el pago", () => {
+    expect(pagoAdelantadoTeleconsulta(base)).toEqual({ monto: 25000, alias: "dr.perez.mp", titular: "Juan Pérez" });
+  });
+
+  it("usa el monto de la consulta particular si el médico lo eligió", () => {
+    expect(pagoAdelantadoTeleconsulta({ ...base, montoTeleconsultaUsaParticular: true })?.monto).toBe(30000);
+  });
+
+  it("cobro después: no pide nada", () => {
+    expect(pagoAdelantadoTeleconsulta({ ...base, teleconsultaCobro: "DESPUES" })).toBeNull();
+  });
+
+  it("sin alias o sin monto: no pide nada", () => {
+    expect(pagoAdelantadoTeleconsulta({ ...base, aliasCobro: null })).toBeNull();
+    expect(pagoAdelantadoTeleconsulta({ ...base, montoTeleconsulta: null })).toBeNull();
+    expect(pagoAdelantadoTeleconsulta({ ...base, montoTeleconsulta: 0 })).toBeNull();
   });
 });

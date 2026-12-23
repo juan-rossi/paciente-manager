@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { getSiteUrl } from "@/lib/site-url";
+import { pagoAdelantadoTeleconsulta, type PagoAdelantado } from "@/lib/teleconsulta-cobro";
 
 // Links `{confirmar}`/`{cancelar}` del recordatorio de WhatsApp. Lo más
 // cortos posible: `semio360.com/t/<código>/si` y `/no`. El código es
@@ -77,8 +78,37 @@ export async function buscarTurnoPorLinkCodigo(codigo: string) {
       teleconsulta: true,
       senaMonto: true,
       senaDevolucionHoras: true,
+      senaComprobanteTipo: true,
       lugar: { select: { tipo: true, nombre: true, direccion: true, ciudad: true } },
-      doctor: { select: { nombre: true, apellido: true, tituloCortesia: true } },
+      doctor: {
+        select: {
+          nombre: true,
+          apellido: true,
+          tituloCortesia: true,
+          // Cobro por adelantado de la teleconsulta (ver `pagoAdelantadoTeleconsulta`).
+          teleconsultaCobro: true,
+          aliasCobro: true,
+          titularCobro: true,
+          montoTeleconsulta: true,
+          montoTeleconsultaUsaParticular: true,
+          montoConsultaParticular: true,
+          // Para la lectura del comprobante con IA (cuenta en su tope mensual).
+          topeIAUsd: true,
+        },
+      },
     },
   });
+}
+
+type TurnoDelLink = NonNullable<Awaited<ReturnType<typeof buscarTurnoPorLinkCodigo>>>;
+
+/**
+ * Lo que el paciente tiene que pagar para confirmar ESTE turno desde el link:
+ * una teleconsulta de un médico que cobra por adelantado, todavía sin
+ * confirmar y sin comprobante. Se decide con la configuración actual del
+ * médico, nunca con algo que mande el cliente.
+ */
+export function pagoParaConfirmar(turno: TurnoDelLink): PagoAdelantado | null {
+  if (!turno.teleconsulta || turno.confirmadoAt || turno.senaComprobanteTipo) return null;
+  return pagoAdelantadoTeleconsulta(turno.doctor);
 }

@@ -133,17 +133,20 @@ export function estadoDevolucionSena(turno: {
 
 /**
  * Lo que se le dice al paciente antes de cancelar un turno con seña. Null si
- * el turno no tuvo seña.
+ * el turno no tuvo seña. `concepto`: "el pago" para una teleconsulta pagada
+ * por adelantado (ver `pagoAdelantadoTeleconsulta`), que se devuelve siempre
+ * que cancele online.
  */
 export function avisoSenaAlCancelar(
   sena: { monto: number; devolucionHoras: number | null } | null,
   inicio: Date,
-  ahora: Date = new Date()
+  ahora: Date = new Date(),
+  concepto: "la seña" | "el pago" = "la seña"
 ): string | null {
   if (!sena) return null;
   return devolucionAlCancelar(inicio, sena.devolucionHoras, ahora)
-    ? `Te corresponde la devolución de la seña (${formatMonto(sena.monto)}). El consultorio se va a comunicar con vos.`
-    : `Cancelando ahora no se devuelve la seña (${formatMonto(sena.monto)}). ${textoPoliticaDevolucion(sena.devolucionHoras)}`;
+    ? `Te corresponde la devolución ${concepto === "el pago" ? "del pago" : "de la seña"} (${formatMonto(sena.monto)}). El consultorio se va a comunicar con vos.`
+    : `Cancelando ahora no se devuelve ${concepto} (${formatMonto(sena.monto)}). ${textoPoliticaDevolucion(sena.devolucionHoras)}`;
 }
 
 export function textoSena(sena: Pick<SenaPublica, "monto" | "porcentaje" | "montoConsulta">): string {
