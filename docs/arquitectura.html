@@ -106,7 +106,7 @@ svg .db{fill:light-dark(#bfe3ee,#164558);stroke:var(--line)}
 
 <script>
 {
-const ACTUALIZADO = "4 dic 2026";
+const ACTUALIZADO = "23 dic 2026";
 
 // Fuente de verdad del diagrama y de la tabla. Para sumar un servicio, agregá una entrada.
 // dir: "out" el servidor lo llama · "in" el servicio llama a la app · "both" ambas · lado: "server" | "browser"
@@ -150,7 +150,7 @@ const FLAGS = [
   ["TELECONSULTA_HABILITADA","Teleconsulta con Daily.co","on","on"],
   ["ENGAGEMENT_EMAILS + _DESDE","Mails de activación del trial","on (desde 2026-11-01)","sin variables"],
   ["ORIENTACION_IA_HABILITADA","Orientación pública con IA","por confirmar","por confirmar"],
-  ["NEXT_PUBLIC_PAGOS_HABILITADOS","Checkout de MercadoPago visible","por confirmar","por confirmar"],
+  ["NEXT_PUBLIC_PAGOS_HABILITADOS","Checkout de MercadoPago visible","on (desde 2026-12-23, cuenta real)","sin variable (off)"],
 ];
 
 const CRONS = [
@@ -175,6 +175,7 @@ const SEG = [
 ];
 
 const LOG = [
+  ["23 dic 2026","Pagos activados en producción con la cuenta real de MercadoPago (nuevas MERCADOPAGO_ACCESS_TOKEN y MERCADOPAGO_WEBHOOK_SECRET; NEXT_PUBLIC_PAGOS_HABILITADOS=true). QA sigue con credenciales de prueba."],
   ["4 dic 2026","Primera versión: 13 servicios externos, 3 entornos, 4 flags, 2 crons."],
 ];
 
