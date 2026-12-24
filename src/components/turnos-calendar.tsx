@@ -6,7 +6,17 @@ import {
   formatCaption as defaultFormatCaption,
   formatWeekdayName as defaultFormatWeekdayName,
 } from "react-day-picker";
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Lock } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  CalendarClock,
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  LoaderCircle,
+  Lock,
+} from "lucide-react";
 import { diaSemanaFromDate, type DiaSemana } from "@/lib/slots";
 import { nextDiaConHorario } from "@/lib/dia-nav";
 import { agruparPorLugar, bloquesDelDia } from "@/lib/bloques-dia";
@@ -360,18 +370,45 @@ export function TurnosCalendar({
             // caja blanca de toda la vida, sin cambios.
             const contenido = (
               <>
-                {loading && <p className="text-sm text-muted-foreground">Cargando...</p>}
+                {loading && (
+                  <div
+                    role="status"
+                    className={cn(
+                      "flex min-h-64 flex-1 flex-col items-center justify-center gap-3.5",
+                      mostrarEncabezadosPorLugar && "rounded-xl border border-border bg-card shadow-sm"
+                    )}
+                  >
+                    <LoaderCircle className="size-8 animate-spin text-primary" aria-hidden="true" />
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="text-[15px] font-semibold text-foreground">Cargando turnos</span>
+                      <span className="text-sm text-muted-foreground">
+                        {capitalize(
+                          selectedDate.toLocaleDateString("es-AR", {
+                            weekday: "long",
+                            day: "numeric",
+                            month: "long",
+                            timeZone: TIME_ZONE,
+                          })
+                        ).replace(",", "")}
+                      </span>
+                    </div>
+                  </div>
+                )}
 
                 {!loading && sinConfigurar && (
-                  <p className="text-sm text-muted-foreground">
-                    Todavía no se configuró el horario de trabajo.
-                  </p>
+                  <SinHorarioAviso
+                    titulo="Todavía no definiste tus horarios"
+                    tituloAsistente="El médico todavía no definió sus horarios"
+                    puedeConfigurar={role === "DOCTOR"}
+                  />
                 )}
 
                 {!loading && !sinConfigurar && slots.length === 0 && sobreturnos.length === 0 && (
-                  <p className="text-sm text-muted-foreground">
-                    No hay horario configurado para este día.
-                  </p>
+                  <SinHorarioAviso
+                    titulo={`No atendés los ${diaPlural(selectedDate)}`}
+                    tituloAsistente={`El médico no atiende los ${diaPlural(selectedDate)}`}
+                    puedeConfigurar={role === "DOCTOR"}
+                  />
                 )}
 
                 {!loading && (slots.length > 0 || sobreturnos.length > 0) && (
@@ -498,6 +535,51 @@ export function TurnosCalendar({
         lugaresPorId={lugaresPorId}
         bloqueosDelDia={bloqueosDelDia}
       />
+    </div>
+  );
+}
+
+// "miércoles" / "sábados": el día de la semana en plural, para "No atendés los …".
+function diaPlural(date: Date) {
+  const dia = date.toLocaleDateString("es-AR", { weekday: "long", timeZone: TIME_ZONE });
+  return dia.endsWith("s") ? dia : `${dia}s`;
+}
+
+// Día sin horario: lleva a Mi práctica a definirlo. La asistente no puede
+// configurar prácticas, así que a ella solo se le explica por qué no hay turnos.
+function SinHorarioAviso({
+  titulo,
+  tituloAsistente,
+  puedeConfigurar,
+}: {
+  titulo: string;
+  tituloAsistente: string;
+  puedeConfigurar: boolean;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-6 py-8 text-center">
+      <div className="flex size-12 items-center justify-center rounded-full bg-primary/10">
+        <CalendarClock className="size-6 text-primary" aria-hidden="true" />
+      </div>
+      <div className="flex flex-col items-center gap-1">
+        <p className="text-base font-semibold">{puedeConfigurar ? titulo : tituloAsistente}</p>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          {puedeConfigurar
+            ? "Definí en Mi práctica los días y horarios en que atendés para empezar a recibir turnos este día."
+            : "Por eso no se pueden agendar turnos este día."}
+        </p>
+      </div>
+      {puedeConfigurar && (
+        <Button
+          size="sm"
+          className="mt-1"
+          nativeButton={false}
+          render={<Link href="/configuracion?tab=practica" />}
+        >
+          Configurar horarios
+          <ArrowRight className="size-4" />
+        </Button>
+      )}
     </div>
   );
 }
