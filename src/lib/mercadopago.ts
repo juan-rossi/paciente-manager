@@ -225,6 +225,14 @@ export type MpPagoUnico = {
   // más arriba, y procesarlos dos veces por dos caminos distintos sería
   // aventurarse a una condición de carrera innecesaria.
   operation_type?: string;
+  // En los cobros de una suscripción, MercadoPago identifica la preapproval
+  // acá (`type: "SUBSCRIPTIONS"`). El PRIMER cobro puede llegar con
+  // `operation_type` distinto de "recurring_payment", así que sin esto se
+  // confundía con un pago único (ver `preapprovalDelPago` en el webhook).
+  point_of_interaction?: {
+    type?: string;
+    transaction_data?: { subscription_id?: string | null } | null;
+  } | null;
   // Lo que se mandó en `metadata` al crear la preferencia (ver `crearPreferencia`
   // y `leerCompra` en `src/lib/mp-compra.ts`).
   metadata?: Record<string, unknown> | null;
