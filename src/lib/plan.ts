@@ -97,13 +97,9 @@ export const PLAN_DURACION_LABEL: Record<PlanDuracion, string> = {
 
 // Precios reales en ARS. Descuento respecto al precio mensual: 6 meses 5%,
 // 12 meses 11%, 18 meses 15%, 24 meses 20%.
-// TEMPORAL: precios en $1 para probar cobros reales. Restaurar los originales:
-//   BASICA: { MENSUAL: 29800, SEMESTRAL: 28310, ANUAL: 26522, MESES_18: 25330, BIANUAL: 23840 },
-//   PREMIUM: { MENSUAL: 44600, SEMESTRAL: 42370, ANUAL: 39694, MESES_18: 37910, BIANUAL: 35680 },
 export const PLAN_PRICING: Record<"BASICA" | "PREMIUM", Record<PlanDuracion, number>> = {
-  // MENSUAL en $15: MercadoPago rechaza suscripciones (preapproval) por menos de $15.
-  BASICA: { MENSUAL: 15, SEMESTRAL: 1, ANUAL: 1, MESES_18: 1, BIANUAL: 1 },
-  PREMIUM: { MENSUAL: 15, SEMESTRAL: 1, ANUAL: 1, MESES_18: 1, BIANUAL: 1 },
+  BASICA: { MENSUAL: 29800, SEMESTRAL: 28310, ANUAL: 26522, MESES_18: 25330, BIANUAL: 23840 },
+  PREMIUM: { MENSUAL: 44600, SEMESTRAL: 42370, ANUAL: 39694, MESES_18: 37910, BIANUAL: 35680 },
 };
 
 export function precioMensualEquivalente(
