@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { nuevaFechaFinGracia } from "@/lib/plan";
-import { resolverPagoUnico } from "@/lib/mp-compra";
+import { leerCompra, resolverPagoUnico } from "@/lib/mp-compra";
 import {
   obtenerPago,
   obtenerPagoUnico,
@@ -111,17 +111,22 @@ export async function POST(request: NextRequest) {
             const yaRegistrado = await prisma.pagoSuscripcion.findUnique({
               where: { mpPaymentId },
             });
-            if (!yaRegistrado) {
+            // Un registro sin `mpPreapprovalId` lo dejó la rama `payment` (el
+            // mismo cobro llega también como "payment", a veces antes que
+            // este evento) como "a revisar", sin otorgar nada: se completa acá
+            // en vez de darlo por procesado.
+            if (!yaRegistrado || (yaRegistrado.mpPreapprovalId === null && yaRegistrado.userId === user.id)) {
+              const datosPago = {
+                userId: user.id,
+                mpPaymentId,
+                mpPreapprovalId: pago.preapproval_id,
+                monto: Math.round(pago.transaction_amount),
+                estado: pago.payment.status,
+              };
               await prisma.$transaction([
-                prisma.pagoSuscripcion.create({
-                  data: {
-                    userId: user.id,
-                    mpPaymentId,
-                    mpPreapprovalId: pago.preapproval_id,
-                    monto: Math.round(pago.transaction_amount),
-                    estado: pago.payment.status,
-                  },
-                }),
+                yaRegistrado
+                  ? prisma.pagoSuscripcion.update({ where: { id: yaRegistrado.id }, data: datosPago })
+                  : prisma.pagoSuscripcion.create({ data: datosPago }),
                 prisma.user.update({
                   where: { id: user.id },
                   data: {
@@ -193,6 +198,19 @@ export async function POST(request: NextRequest) {
             // metadata) y de cuánto se pagó -- nunca de `planPendiente`
             // (ver `src/lib/mp-compra.ts`).
             const decision = resolverPagoUnico(pago, user);
+            // El cobro de una suscripción también llega como "payment", y no
+            // siempre con `operation_type: "recurring_payment"`: sin datos de
+            // compra y con una suscripción en curso, es de ella. Se deja para
+            // la rama `subscription_authorized_payment`, que es la que otorga
+            // el mes -- registrarlo acá la hacía saltear el pago como "ya
+            // registrado" y el plan nunca se activaba.
+            if (decision.accion === "revisar" && !leerCompra(pago.metadata) && user.mpPreapprovalId) {
+              console.info("Pago de MercadoPago de una suscripción: lo procesa subscription_authorized_payment.", {
+                userId: user.id,
+                mpPaymentId,
+              });
+              return NextResponse.json({ ok: true });
+            }
             const registro = prisma.pagoSuscripcion.create({
               data: {
                 userId: user.id,
