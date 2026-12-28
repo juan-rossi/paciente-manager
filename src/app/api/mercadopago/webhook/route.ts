@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { nuevaFechaFinGracia } from "@/lib/plan";
-import { resolverPagoUnico } from "@/lib/mp-compra";
+import { leerCompra, resolverPagoUnico } from "@/lib/mp-compra";
 import {
   obtenerPago,
   obtenerPagoUnico,
   obtenerPreapproval,
   verificarFirmaWebhook,
-  type MpPagoUnico,
 } from "@/lib/mercadopago";
 
 const PREAPPROVAL_STATUS_MAP: Record<string, "PENDING" | "AUTHORIZED" | "PAUSED" | "CANCELLED"> = {
@@ -49,73 +48,6 @@ async function obtenerPagoConReintentos(dataId: string) {
     }
   }
   throw new Error("No se pudo obtener el pago tras reintentar.");
-}
-
-type UsuarioPlan = {
-  id: string;
-  plan: "BASICA" | "PREMIUM";
-  planEndsAt: Date | null;
-  mpPreapprovalPlan: "BASICA" | "PREMIUM" | null;
-};
-
-// Acredita un cobro aprobado de la suscripción mensual: un mes más sobre el
-// vencimiento vigente. Idempotente por `mpPaymentId`. Lo usan las dos
-// notificaciones por las que MercadoPago puede avisar el mismo cobro
-// (`subscription_authorized_payment` y `payment`).
-// Un cobro ya registrado SIN preapproval es uno que la rama de pagos únicos
-// guardó sin otorgar nada (lo confundió con un pago único mensual, que se
-// manda a revisar): se repara en vez de saltearlo.
-async function acreditarCobroSuscripcion(
-  user: UsuarioPlan,
-  mpPreapprovalId: string,
-  mpPaymentId: string,
-  monto: number,
-  estado: string
-) {
-  const yaRegistrado = await prisma.pagoSuscripcion.findUnique({ where: { mpPaymentId } });
-  if (yaRegistrado?.mpPreapprovalId) return;
-
-  const registro = yaRegistrado
-    ? prisma.pagoSuscripcion.update({
-        where: { mpPaymentId },
-        data: { mpPreapprovalId },
-      })
-    : prisma.pagoSuscripcion.create({
-        data: { userId: user.id, mpPaymentId, mpPreapprovalId, monto: Math.round(monto), estado },
-      });
-
-  await prisma.$transaction([
-    registro,
-    prisma.user.update({
-      where: { id: user.id },
-      data: {
-        // El plan de ESTA preapproval (se guarda junto con su id),
-        // nunca `planPendiente`: otro checkout posterior lo pisa
-        // aunque no se pague.
-        plan: user.mpPreapprovalPlan ?? user.plan,
-        planDuracion: "MENSUAL",
-        planPendiente: null,
-        planDuracionPendiente: null,
-        planEndsAt: nuevoVencimiento(user.planEndsAt),
-        mpPreapprovalStatus: "AUTHORIZED",
-        pagoEnGracia: false,
-        graciaVenceEl: null,
-      },
-    }),
-  ]);
-}
-
-// Id de la preapproval si el pago es un cobro de suscripción, aunque
-// `operation_type` no lo diga (el primer cobro puede venir como
-// "regular_payment").
-function preapprovalDelPago(pago: MpPagoUnico): string | null {
-  const poi = pago.point_of_interaction;
-  const id =
-    poi?.transaction_data?.subscription_id ??
-    (typeof pago.metadata?.preapproval_id === "string" ? pago.metadata.preapproval_id : null);
-  if (id) return id;
-  if (pago.operation_type === "recurring_payment" || poi?.type === "SUBSCRIPTIONS") return "";
-  return null;
 }
 
 // Recibe las notificaciones de MercadoPago para preapprovals (altas/cambios
@@ -175,13 +107,44 @@ export async function POST(request: NextRequest) {
           // reintentar), todavía no sabemos el resultado -- no se toca nada,
           // en vez de asumir un rechazo que puede no ser real.
           if (pago.payment?.status === "approved") {
-            await acreditarCobroSuscripcion(
-              user,
-              pago.preapproval_id,
-              String(pago.payment.id),
-              pago.transaction_amount,
-              pago.payment.status
-            );
+            const mpPaymentId = String(pago.payment.id);
+            const yaRegistrado = await prisma.pagoSuscripcion.findUnique({
+              where: { mpPaymentId },
+            });
+            // Un registro sin `mpPreapprovalId` lo dejó la rama `payment` (el
+            // mismo cobro llega también como "payment", a veces antes que
+            // este evento) como "a revisar", sin otorgar nada: se completa acá
+            // en vez de darlo por procesado.
+            if (!yaRegistrado || (yaRegistrado.mpPreapprovalId === null && yaRegistrado.userId === user.id)) {
+              const datosPago = {
+                userId: user.id,
+                mpPaymentId,
+                mpPreapprovalId: pago.preapproval_id,
+                monto: Math.round(pago.transaction_amount),
+                estado: pago.payment.status,
+              };
+              await prisma.$transaction([
+                yaRegistrado
+                  ? prisma.pagoSuscripcion.update({ where: { id: yaRegistrado.id }, data: datosPago })
+                  : prisma.pagoSuscripcion.create({ data: datosPago }),
+                prisma.user.update({
+                  where: { id: user.id },
+                  data: {
+                    // El plan de ESTA preapproval (se guarda junto con su id),
+                    // nunca `planPendiente`: otro checkout posterior lo pisa
+                    // aunque no se pague.
+                    plan: user.mpPreapprovalPlan ?? user.plan,
+                    planDuracion: "MENSUAL",
+                    planPendiente: null,
+                    planDuracionPendiente: null,
+                    planEndsAt: nuevoVencimiento(user.planEndsAt),
+                    mpPreapprovalStatus: "AUTHORIZED",
+                    pagoEnGracia: false,
+                    graciaVenceEl: null,
+                  },
+                }),
+              ]);
+            }
           } else if (
             pago.payment &&
             ESTADOS_PAGO_FALLIDO.includes(pago.payment.status) &&
@@ -218,30 +181,13 @@ export async function POST(request: NextRequest) {
       }
     } else if (type === "payment") {
       const pago = await obtenerPagoUnico(dataId);
-      // Los cobros de una suscripción también son "payments" en MercadoPago
-      // y llegan acá. Nunca deben caer en la lógica de pago único: sin
-      // metadata de compra y con el monto mensual, esa lógica los registraba
-      // como "a revisar" sin otorgar nada, y después la rama
-      // `subscription_authorized_payment` los veía ya registrados y también
-      // los salteaba (le pasó a un médico en prod el 2026-12-26).
-      const preapprovalId = preapprovalDelPago(pago);
-      if (preapprovalId !== null) {
-        // Cobro de una suscripción. Si es de la preapproval vigente y está
-        // aprobado, se acredita acá también: no hay garantía de que llegue
-        // (ni de que llegue primero) el `subscription_authorized_payment`.
-        // Lo demás (rechazos, gracia) queda para esa rama.
-        if (pago.status === "approved" && preapprovalId) {
-          const user = await prisma.user.findUnique({ where: { mpPreapprovalId: preapprovalId } });
-          if (user) {
-            await acreditarCobroSuscripcion(
-              user,
-              preapprovalId,
-              String(pago.id),
-              pago.transaction_amount,
-              pago.status
-            );
-          }
-        }
+      // Los cobros de una suscripción recurrente también son "payments" en
+      // MercadoPago -- si en algún momento se habilita ese evento a nivel de
+      // aplicación, podrían llegar acá también. Esos ya los procesa la rama
+      // `subscription_authorized_payment` de arriba; se ignoran acá para no
+      // procesarlos dos veces por caminos distintos.
+      if (pago.operation_type === "recurring_payment") {
+        // no-op
       } else if (pago.status === "approved" && pago.external_reference) {
         const user = await prisma.user.findUnique({ where: { id: pago.external_reference } });
         if (user) {
@@ -252,6 +198,19 @@ export async function POST(request: NextRequest) {
             // metadata) y de cuánto se pagó -- nunca de `planPendiente`
             // (ver `src/lib/mp-compra.ts`).
             const decision = resolverPagoUnico(pago, user);
+            // El cobro de una suscripción también llega como "payment", y no
+            // siempre con `operation_type: "recurring_payment"`: sin datos de
+            // compra y con una suscripción en curso, es de ella. Se deja para
+            // la rama `subscription_authorized_payment`, que es la que otorga
+            // el mes -- registrarlo acá la hacía saltear el pago como "ya
+            // registrado" y el plan nunca se activaba.
+            if (decision.accion === "revisar" && !leerCompra(pago.metadata) && user.mpPreapprovalId) {
+              console.info("Pago de MercadoPago de una suscripción: lo procesa subscription_authorized_payment.", {
+                userId: user.id,
+                mpPaymentId,
+              });
+              return NextResponse.json({ ok: true });
+            }
             const registro = prisma.pagoSuscripcion.create({
               data: {
                 userId: user.id,
