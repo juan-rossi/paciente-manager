@@ -39,126 +39,140 @@ export async function propsFichaPaciente(
 ): Promise<ComponentProps<typeof PatientSummary> | null> {
   const tenantId = getTenantId(user);
 
-  const patient = await prisma.patient.findFirst({
-    where: { id, doctorId: tenantId, deletedAt: null },
-    include: {
-      antecedentes: true,
-      evoluciones: { where: { deletedAt: null }, orderBy: { fecha: "asc" } },
-      controles: { where: { deletedAt: null }, orderBy: { fecha: "asc" } },
-      // Sin filtro de deletedAt a propósito: el manager de consentimientos
-      // muestra también los eliminados (en una sección aparte) para poder
-      // restaurarlos, igual que la pestaña de evolución en el formulario.
-      consentimientos: { orderBy: { fecha: "desc" } },
-    },
-  });
+  // Ronda 1: el paciente (que también confirma que es de este médico) junto
+  // con todo lo que solo depende del médico.
+  const [patient, turnoDiff, especialidad, resumenAutomatico, esOdontologo, lugarTeleconsulta] =
+    await Promise.all([
+      prisma.patient.findFirst({
+        where: { id, doctorId: tenantId, deletedAt: null },
+        include: {
+          antecedentes: true,
+          evoluciones: { where: { deletedAt: null }, orderBy: { fecha: "asc" } },
+          controles: { where: { deletedAt: null }, orderBy: { fecha: "asc" } },
+          // Sin filtro de deletedAt a propósito: el manager de consentimientos
+          // muestra también los eliminados (en una sección aparte) para poder
+          // restaurarlos, igual que la pestaña de evolución en el formulario.
+          consentimientos: { orderBy: { fecha: "desc" } },
+        },
+      }),
+      turnoId
+        ? prisma.turno.findFirst({
+            where: { id: turnoId, doctorId: tenantId },
+            select: {
+              nombreYApellido: true,
+              dni: true,
+              telefono: true,
+              obraSocial: true,
+            },
+          })
+        : null,
+      tenantEspecialidad(tenantId),
+      getResumenAutomatico(user),
+      tenantEsOdontologo(tenantId),
+      lugarParaTeleconsultaAhora(tenantId),
+    ]);
 
   if (!patient) return null;
 
-  // Para el historial de auditoría hace falta buscar TODAS las evoluciones y
+  const grupo = grupoEspecialidad(especialidad);
+  const { values: patientValues } = patientFromApi(patient, grupo);
+  const diffs: TurnoDiff[] = turnoDiff ? computeTurnoDiffs(patient, turnoDiff) : [];
+  const teleconsultaAhora = lugarTeleconsulta !== null;
+
+  // Ronda 2 (ya confirmado que el paciente es de este médico): para el
+  // historial de auditoría hace falta buscar TODAS las evoluciones y
   // consentimientos que alguna vez tuvo este paciente (incluidos los
   // eliminados), no solo los activos -- si no, un registro borrado
-  // desaparecería también de su propio historial de auditoría.
-  const evolucionIds = (
-    await prisma.patientEvolucion.findMany({
-      where: { patientId: id },
-      select: { id: true },
-    })
-  ).map((e) => e.id);
-  const controlIds = (
-    await prisma.patientControl.findMany({
-      where: { patientId: id },
-      select: { id: true },
-    })
-  ).map((c) => c.id);
-  const fotoIds = (
-    await prisma.patientFoto.findMany({
-      where: { patientId: id },
-      select: { id: true },
-    })
-  ).map((f) => f.id);
-  const estudioIds = (
-    await prisma.patientEstudio.findMany({
-      where: { patientId: id },
-      select: { id: true },
-    })
-  ).map((e) => e.id);
-  const consentimientoIds = (
-    await prisma.consentimientoInformado.findMany({
-      where: { patientId: id },
-      select: { id: true },
-    })
-  ).map((c) => c.id);
-  const odontogramaIds = (
-    await prisma.patientOdontograma.findMany({
-      where: { patientId: id },
-      select: { id: true },
-    })
-  ).map((o) => o.id);
-  const presupuestoIds = (
-    await prisma.presupuestoOdontologico.findMany({
-      where: { patientId: id },
-      select: { id: true },
-    })
-  ).map((p) => p.id);
-  const practicaIds =
-    odontogramaIds.length > 0
-      ? (
-          await prisma.odontogramaPractica.findMany({
-            where: { odontogramaId: { in: odontogramaIds } },
-            select: { id: true },
-          })
-        ).map((p) => p.id)
-      : [];
+  // desaparecería también de su propio historial de auditoría. Van junto con
+  // las fotos y estudios que muestra la ficha.
+  const soloIds = { select: { id: true } } as const;
+  const [
+    evoluciones,
+    controles,
+    fotosTodas,
+    estudiosTodos,
+    consentimientosTodos,
+    odontogramas,
+    presupuestosTodos,
+    practicas,
+    fotosVisibles,
+    estudiosVisibles,
+    visitasOdontograma,
+    presupuestosOdontologicos,
+    arancelesOdontologicos,
+  ] = await Promise.all([
+    prisma.patientEvolucion.findMany({ where: { patientId: id }, ...soloIds }),
+    prisma.patientControl.findMany({ where: { patientId: id }, ...soloIds }),
+    prisma.patientFoto.findMany({ where: { patientId: id }, ...soloIds }),
+    prisma.patientEstudio.findMany({ where: { patientId: id }, ...soloIds }),
+    prisma.consentimientoInformado.findMany({ where: { patientId: id }, ...soloIds }),
+    prisma.patientOdontograma.findMany({ where: { patientId: id }, ...soloIds }),
+    prisma.presupuestoOdontologico.findMany({ where: { patientId: id }, ...soloIds }),
+    prisma.odontogramaPractica.findMany({ where: { odontograma: { patientId: id } }, ...soloIds }),
+    // Dermatología y cirugía plástica: fotos clínicas (sin los bytes; las imágenes se piden aparte).
+    usaFotosClinicas(grupo)
+      ? prisma.patientFoto.findMany({
+          where: { patientId: id, ...WHERE_FOTO_VISIBLE },
+          orderBy: [{ fecha: "asc" }, { createdAt: "asc" }],
+          select: SELECT_FOTO_SIN_DATOS,
+        })
+      : null,
+    // Estudios adjuntos, de cualquier especialidad (sin los bytes).
+    prisma.patientEstudio.findMany({
+      where: { patientId: id, ...WHERE_ESTUDIO_VISIBLE },
+      orderBy: [{ fecha: "asc" }, { createdAt: "asc" }],
+      select: SELECT_ESTUDIO_SIN_DATOS,
+    }),
+    // Odontólogos: visitas del odontograma, presupuestos y aranceles.
+    esOdontologo
+      ? prisma.patientOdontograma.findMany({
+          where: { patientId: id, deletedAt: null },
+          orderBy: [{ fecha: "asc" }, { createdAt: "asc" }],
+          include: {
+            practicas: {
+              where: { deletedAt: null },
+              orderBy: { createdAt: "asc" },
+            },
+          },
+        })
+      : null,
+    esOdontologo
+      ? prisma.presupuestoOdontologico.findMany({
+          where: { patientId: id, deletedAt: null },
+          orderBy: [{ fecha: "desc" }, { createdAt: "desc" }],
+          include: { items: true },
+        })
+      : null,
+    esOdontologo
+      ? prisma.doctorArancelPractica.findMany({
+          where: { doctorId: tenantId },
+          select: { practicaId: true, monto: true },
+        })
+      : null,
+  ]);
+  const fotos = fotosVisibles ? fotosVisibles.map(fotoFromDb) : null;
+  const estudios = estudiosVisibles.map(estudioFromDb);
+
+  const ids = (filas: { id: string }[]) => filas.map((f) => f.id);
+  const porEntidad = [
+    ["EVOLUCION", ids(evoluciones)],
+    ["CONTROL", ids(controles)],
+    ["FOTO", ids(fotosTodas)],
+    ["ESTUDIO", ids(estudiosTodos)],
+    ["CONSENTIMIENTO", ids(consentimientosTodos)],
+    ["ODONTOGRAMA", ids(odontogramas)],
+    ["PRACTICA_ODONTOLOGICA", ids(practicas)],
+    ["PRESUPUESTO", ids(presupuestosTodos)],
+  ] as const;
 
   const auditEntries = await prisma.auditLog.findMany({
     where: {
       doctorId: tenantId,
       OR: [
         { entidad: "PACIENTE", entidadId: id },
-        ...(evolucionIds.length > 0
-          ? [{ entidad: "EVOLUCION" as const, entidadId: { in: evolucionIds } }]
-          : []),
-        ...(controlIds.length > 0
-          ? [{ entidad: "CONTROL" as const, entidadId: { in: controlIds } }]
-          : []),
-        ...(fotoIds.length > 0
-          ? [{ entidad: "FOTO" as const, entidadId: { in: fotoIds } }]
-          : []),
-        ...(estudioIds.length > 0
-          ? [{ entidad: "ESTUDIO" as const, entidadId: { in: estudioIds } }]
-          : []),
-        ...(consentimientoIds.length > 0
-          ? [
-              {
-                entidad: "CONSENTIMIENTO" as const,
-                entidadId: { in: consentimientoIds },
-              },
-            ]
-          : []),
-        ...(odontogramaIds.length > 0
-          ? [
-              {
-                entidad: "ODONTOGRAMA" as const,
-                entidadId: { in: odontogramaIds },
-              },
-            ]
-          : []),
-        ...(practicaIds.length > 0
-          ? [
-              {
-                entidad: "PRACTICA_ODONTOLOGICA" as const,
-                entidadId: { in: practicaIds },
-              },
-            ]
-          : []),
-        ...(presupuestoIds.length > 0
-          ? [
-              {
-                entidad: "PRESUPUESTO" as const,
-                entidadId: { in: presupuestoIds },
-              },
-            ]
-          : []),
+        ...porEntidad
+          .filter(([, entidadIds]) => entidadIds.length > 0)
+          .map(([entidad, entidadIds]) => ({ entidad, entidadId: { in: entidadIds } })),
       ],
     },
     include: { actor: { select: { nombre: true, apellido: true } } },
@@ -166,47 +180,12 @@ export async function propsFichaPaciente(
     take: 50,
   });
 
-  let diffs: TurnoDiff[] = [];
-  if (turnoId) {
-    const turno = await prisma.turno.findFirst({
-      where: { id: turnoId, doctorId: tenantId },
-      select: {
-        nombreYApellido: true,
-        dni: true,
-        telefono: true,
-        obraSocial: true,
-      },
-    });
-    if (turno) {
-      diffs = computeTurnoDiffs(patient, turno);
-    }
-  }
-
-  const especialidad = await tenantEspecialidad(tenantId);
-  const grupo = grupoEspecialidad(especialidad);
-  const { values: patientValues } = patientFromApi(patient, grupo);
-  const resumenAutomatico = await getResumenAutomatico(user);
-  const esOdontologo = await tenantEsOdontologo(tenantId);
-  const teleconsultaAhora =
-    (await lugarParaTeleconsultaAhora(tenantId)) !== null;
-
   // Odontólogos: la ficha muestra la última visita del odontograma. Mismo
   // orden que la pestaña de edición (el inicial primero, después por fecha).
   let odontograma: OdontogramaResumenProps | null = null;
   let presupuestos: PresupuestosProps | null = null;
-  if (esOdontologo) {
-    const visitas = (
-      await prisma.patientOdontograma.findMany({
-        where: { patientId: id, deletedAt: null },
-        orderBy: [{ fecha: "asc" }, { createdAt: "asc" }],
-        include: {
-          practicas: {
-            where: { deletedAt: null },
-            orderBy: { createdAt: "asc" },
-          },
-        },
-      })
-    ).sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === "INICIAL" ? -1 : 1));
+  if (visitasOdontograma && presupuestosOdontologicos && arancelesOdontologicos) {
+    const visitas = [...visitasOdontograma].sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === "INICIAL" ? -1 : 1));
     const ultima = visitas.at(-1);
     const anterior = visitas.at(-2);
     odontograma = {
@@ -243,17 +222,8 @@ export async function propsFichaPaciente(
 
     // Presupuestos: el plan de tratamiento sale de la última visita, con sus
     // prácticas ya aplicadas (lo realizado deja de estar pendiente).
-    const [filas, aranceles] = await Promise.all([
-      prisma.presupuestoOdontologico.findMany({
-        where: { patientId: id, deletedAt: null },
-        orderBy: [{ fecha: "desc" }, { createdAt: "desc" }],
-        include: { items: true },
-      }),
-      prisma.doctorArancelPractica.findMany({
-        where: { doctorId: tenantId },
-        select: { practicaId: true, monto: true },
-      }),
-    ]);
+    const filas = presupuestosOdontologicos;
+    const aranceles = arancelesOdontologicos;
     presupuestos = {
       patientId: id,
       initialPresupuestos: filas.map(presupuestoFromDb),
@@ -268,26 +238,6 @@ export async function propsFichaPaciente(
         : null,
     };
   }
-
-  // Dermatología y cirugía plástica: fotos clínicas (sin los bytes; las imágenes se piden aparte).
-  const fotos = usaFotosClinicas(grupo)
-    ? (
-        await prisma.patientFoto.findMany({
-          where: { patientId: id, ...WHERE_FOTO_VISIBLE },
-          orderBy: [{ fecha: "asc" }, { createdAt: "asc" }],
-          select: SELECT_FOTO_SIN_DATOS,
-        })
-      ).map(fotoFromDb)
-    : null;
-
-  // Estudios adjuntos, de cualquier especialidad (sin los bytes).
-  const estudios = (
-    await prisma.patientEstudio.findMany({
-      where: { patientId: id, ...WHERE_ESTUDIO_VISIBLE },
-      orderBy: [{ fecha: "asc" }, { createdAt: "asc" }],
-      select: SELECT_ESTUDIO_SIN_DATOS,
-    })
-  ).map(estudioFromDb);
 
   return {
     patient,

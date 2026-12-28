@@ -85,59 +85,115 @@ export async function getDaySlots(
   lugares: LugarInfo[];
   bloqueosDelDia: BloqueoDelDia[];
 }> {
-  const doctor = await prisma.user.findUnique({ where: { id: tenantId } });
-  if (!doctor || lugarId === null) {
-    return {
-      slots: [],
-      sobreturnos: [],
-      sinConfigurar: true,
-      diasConHorario: [],
-      diasEspeciales: [],
-      sobreturnosHabilitados: doctor?.sobreturnosHabilitados ?? false,
-      lugares: [],
-      bloqueosDelDia: [],
-    };
+  const vacio = (sobreturnosHabilitados: boolean) => ({
+    slots: [],
+    sobreturnos: [],
+    sinConfigurar: true,
+    diasConHorario: [],
+    diasEspeciales: [],
+    sobreturnosHabilitados,
+    lugares: [],
+    bloqueosDelDia: [],
+  });
+  const doctorSelect = { slotDurationMinutes: true, sobreturnosHabilitados: true } as const;
+
+  if (lugarId === null) {
+    const doctor = await prisma.user.findUnique({ where: { id: tenantId }, select: doctorSelect });
+    return vacio(doctor?.sobreturnosHabilitados ?? false);
   }
 
-  const lugares = await prisma.lugarDeTrabajo.findMany({
-    where: { userId: doctor.id, deletedAt: null, ...(lugarId ? { id: lugarId } : {}) },
-    select: { id: true, nombre: true, tipo: true, ciudad: true, permiteTeleconsulta: true },
-    orderBy: { createdAt: "asc" },
-  });
+  const dayStart = startOfDayBA(date);
+  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+  const hoy = startOfDayBA(new Date());
 
-  const blocks = await prisma.workScheduleBlock.findMany({
-    where: { userId: doctor.id, ...(lugarId ? { lugarId } : {}) },
-  });
-  const diasConHorario = [...new Set(blocks.map((b) => b.diaSemana as DiaSemana))];
-  const aperturasDelDia = await getAperturasDelDia(doctor.id, date, lugarId ?? undefined);
-  const slots = generarSlots(date, blocks, doctor.slotDurationMinutes, aperturasDelDia);
-
-  // Turnos futuros que cayeron en un día de semana sin `WorkScheduleBlock`
-  // (típicamente por "Mover a un día libre") -- se buscan en TODO el
-  // futuro, no solo `date`, porque esta lista se usa para habilitar la
-  // navegación hacia cualquiera de esos días, sin importar cuál se esté
-  // mirando ahora. Una `HorarioExcepcional` futura hace lo mismo, aunque
-  // todavía no tenga ningún turno reservado -- el día tiene que poder
-  // navegarse igual para poder reservar en él.
-  const [turnosFueraDeHorario, aperturasFuturas] = await Promise.all([
+  // Todas las consultas son independientes entre sí (solo dependen de
+  // `tenantId`, `lugarId` y la fecha): van juntas en vez de una tras otra.
+  const [
+    doctor,
+    lugares,
+    blocks,
+    aperturasDelDia,
+    turnosFueraDeHorario,
+    aperturasFuturas,
+    turnos,
+    bloqueos,
+    canceladosPorPaciente,
+  ] = await Promise.all([
+    prisma.user.findUnique({ where: { id: tenantId }, select: doctorSelect }),
+    prisma.lugarDeTrabajo.findMany({
+      where: { userId: tenantId, deletedAt: null, ...(lugarId ? { id: lugarId } : {}) },
+      select: { id: true, nombre: true, tipo: true, ciudad: true, permiteTeleconsulta: true },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.workScheduleBlock.findMany({
+      where: { userId: tenantId, ...(lugarId ? { lugarId } : {}) },
+    }),
+    getAperturasDelDia(tenantId, date, lugarId ?? undefined),
+    // Turnos futuros que cayeron en un día de semana sin `WorkScheduleBlock`
+    // (típicamente por "Mover a un día libre") -- se buscan en TODO el
+    // futuro, no solo `date`, porque esta lista se usa para habilitar la
+    // navegación hacia cualquiera de esos días, sin importar cuál se esté
+    // mirando ahora. Una `HorarioExcepcional` futura hace lo mismo, aunque
+    // todavía no tenga ningún turno reservado -- el día tiene que poder
+    // navegarse igual para poder reservar en él.
     prisma.turno.findMany({
       where: {
         doctorId: tenantId,
         estado: "CONFIRMADO",
-        inicio: { gte: startOfDayBA(new Date()) },
+        inicio: { gte: hoy },
         ...(lugarId ? { lugarId } : {}),
       },
       select: { inicio: true },
     }),
     prisma.horarioExcepcional.findMany({
       where: {
-        userId: doctor.id,
-        inicio: { gte: startOfDayBA(new Date()) },
+        userId: tenantId,
+        inicio: { gte: hoy },
         ...(lugarId ? { lugarId } : {}),
       },
       select: { inicio: true },
     }),
+    prisma.turno.findMany({
+      where: {
+        doctorId: tenantId,
+        inicio: { gte: dayStart, lt: dayEnd },
+        estado: "CONFIRMADO",
+        ...(lugarId ? { lugarId } : {}),
+      },
+      orderBy: { createdAt: "asc" },
+    }),
+    // `OR` explícito (no el mismo spread condicional que `blocks`/`turnos`)
+    // porque un bloqueo "Día completo" de un médico tiene `lugarId: null` --
+    // filtrar por `{lugarId}` a secas lo excluiría mal cuando se está viendo
+    // la grilla acotada al lugar de un asistente.
+    prisma.bloqueoHorario.findMany({
+      where: {
+        userId: tenantId,
+        inicio: { lt: dayEnd },
+        fin: { gt: dayStart },
+        ...(lugarId ? { OR: [{ lugarId }, { lugarId: null }] } : {}),
+      },
+    }),
+    // Solo los que canceló el paciente: los que cancela el médico/asistente
+    // ya los sabe quien los canceló. Si hay varios en el mismo horario, el
+    // último que se canceló.
+    prisma.turno.findMany({
+      where: {
+        doctorId: tenantId,
+        inicio: { gte: dayStart, lt: dayEnd },
+        estado: "CANCELADO",
+        canceladoPorPacienteAt: { not: null },
+        ...(lugarId ? { lugarId } : {}),
+      },
+      orderBy: { canceladoPorPacienteAt: "asc" },
+      select: { inicio: true, lugarId: true, nombreYApellido: true },
+    }),
   ]);
+  if (!doctor) return vacio(false);
+
+  const diasConHorario = [...new Set(blocks.map((b) => b.diaSemana as DiaSemana))];
+  const slots = generarSlots(date, blocks, doctor.slotDurationMinutes, aperturasDelDia);
+
   const diasEspeciales = [
     ...new Set([
       ...turnosFueraDeHorario
@@ -146,32 +202,6 @@ export async function getDaySlots(
       ...aperturasFuturas.map((a) => formatDateParamBA(a.inicio)),
     ]),
   ];
-
-  const dayStart = startOfDayBA(date);
-  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
-
-  const turnos = await prisma.turno.findMany({
-    where: {
-      doctorId: tenantId,
-      inicio: { gte: dayStart, lt: dayEnd },
-      estado: "CONFIRMADO",
-      ...(lugarId ? { lugarId } : {}),
-    },
-    orderBy: { createdAt: "asc" },
-  });
-
-  // `OR` explícito (no el mismo spread condicional que `blocks`/`turnos`
-  // de arriba) porque un bloqueo "Día completo" de un médico tiene
-  // `lugarId: null` -- filtrar por `{lugarId}` a secas lo excluiría mal
-  // cuando se está viendo la grilla acotada al lugar de un asistente.
-  const bloqueos = await prisma.bloqueoHorario.findMany({
-    where: {
-      userId: doctor.id,
-      inicio: { lt: dayEnd },
-      fin: { gt: dayStart },
-      ...(lugarId ? { OR: [{ lugarId }, { lugarId: null }] } : {}),
-    },
-  });
 
   function bloqueoQueAplica(slotInicio: Date, slotLugarId: string) {
     return (
@@ -212,20 +242,6 @@ export async function getDaySlots(
     if (!turnoDeGrillaPorInicio.has(key)) turnoDeGrillaPorInicio.set(key, turno);
   }
 
-  // Solo los que canceló el paciente: los que cancela el médico/asistente
-  // ya los sabe quien los canceló. Si hay varios en el mismo horario, el
-  // último que se canceló.
-  const canceladosPorPaciente = await prisma.turno.findMany({
-    where: {
-      doctorId: tenantId,
-      inicio: { gte: dayStart, lt: dayEnd },
-      estado: "CANCELADO",
-      canceladoPorPacienteAt: { not: null },
-      ...(lugarId ? { lugarId } : {}),
-    },
-    orderBy: { canceladoPorPacienteAt: "asc" },
-    select: { inicio: true, lugarId: true, nombreYApellido: true },
-  });
   const canceladoPorInicio = new Map(
     canceladosPorPaciente.map((t) => [`${t.lugarId}|${t.inicio.getTime()}`, t])
   );

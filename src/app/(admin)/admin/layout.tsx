@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
+import { getFotoPerfilUrl } from "@/lib/foto-perfil-url";
 import { UserChip } from "@/components/user-chip";
 import { NavLinks } from "@/components/nav-links";
 import { Semio360Mark, Semio360Wordmark } from "@/components/brand/logo";
@@ -70,7 +71,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <UserChip
             nombreConTitulo={`${user.nombre} ${user.apellido}`.trim()}
             iniciales={`${user.nombre.charAt(0)}${user.apellido.charAt(0)}`.toUpperCase()}
-            fotoPerfilBase64={user.fotoPerfilBase64}
+            fotoPerfilUrl={await getFotoPerfilUrl(user.id)}
             homeHref={homeDelUsuario ?? undefined}
           />
         </div>

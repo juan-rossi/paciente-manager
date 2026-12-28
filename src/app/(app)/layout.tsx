@@ -12,6 +12,7 @@ import { Semio360Mark, Semio360Wordmark } from "@/components/brand/logo";
 import { isPlatformAdmin } from "@/lib/admin-access";
 import { formatNombreConTitulo } from "@/lib/titulo-cortesia";
 import { resolveActiveLugarId } from "@/lib/tenant";
+import { getFotoPerfilUrl } from "@/lib/foto-perfil-url";
 import { SoporteHeaderButton } from "@/components/soporte/soporte-header-button";
 import { formatFechaTicket } from "@/lib/soporte";
 import { lugarParaTeleconsultaAhora } from "@/lib/teleconsulta-ahora";
@@ -32,6 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     activeLugarId,
     [ticketsSoporte, soporteNoLeidos],
     lugarTeleconsultaAhora,
+    fotoPerfilUrl,
   ] =
     await Promise.all([
       // Un asistente puede asistir a más de un médico -- si es el caso, se
@@ -107,6 +109,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       // Botón "Teleconsulta ahora": solo el médico (el asistente nunca entra
       // a la sala) y solo si hoy puede atender por videollamada.
       user && isDoctor ? lugarParaTeleconsultaAhora(user.id) : null,
+
+      // Avatar del chip: una URL cacheable, no la foto en base64 en el payload.
+      user ? getFotoPerfilUrl(user.id) : null,
     ]);
 
   const invitaciones = invitacionesRaw.map((inv) => ({
@@ -214,7 +219,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <UserChip
                   nombreConTitulo={nombreConTitulo}
                   iniciales={iniciales}
-                  fotoPerfilBase64={user.fotoPerfilBase64}
+                  fotoPerfilUrl={fotoPerfilUrl}
                   configHref={configLink[0]?.href}
                   configLabel={configLink[0]?.label}
                   adminHref={adminLink[0]?.href}

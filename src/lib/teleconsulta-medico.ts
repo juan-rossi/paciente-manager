@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { teleconsultaHabilitada } from "@/lib/feature-flags";
 import { montoDeTeleconsulta } from "@/lib/teleconsulta-cobro";
@@ -19,8 +20,11 @@ const PLAN_SELECT = { plan: true, trialEndsAt: true, planEndsAt: true, bonificad
 
 // Qué puede hacer con la teleconsulta el médico `doctorId` (o su asistente:
 // pasarle el tenant). Combina el flag de plataforma, el plan Premium y
-// Configuración > Teleconsulta del médico.
-export async function getTeleconsultaDelMedico(doctorId: string): Promise<TeleconsultaEfectiva> {
+// Configuración > Teleconsulta del médico. Memoizado por request: el header
+// (botón "Teleconsulta ahora") y la página lo piden para el mismo médico.
+export const getTeleconsultaDelMedico = cache(async function getTeleconsultaDelMedico(
+  doctorId: string
+): Promise<TeleconsultaEfectiva> {
   if (!teleconsultaHabilitada()) return TELECONSULTA_APAGADA;
   const medico = await prisma.user.findUnique({
     where: { id: doctorId },
@@ -28,7 +32,7 @@ export async function getTeleconsultaDelMedico(doctorId: string): Promise<Teleco
   });
   if (!medico) return TELECONSULTA_APAGADA;
   return teleconsultaEfectiva(planPermiteTeleconsulta(medico), medico);
-}
+});
 
 // Para entrar a la sala de un turno que ya es teleconsulta solo importa el
 // plan (no la configuración: un turno pasado antes de apagarla se sigue

@@ -1,4 +1,5 @@
 import type { UserRole } from "@/lib/auth";
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -43,8 +44,11 @@ export function getTenantId(user: { role: UserRole; id: string; activeDoctorId: 
  * en cada request contra `DoctorSecretariaLugar` en vez de confiar
  * ciegamente en `activeLugarId` -- si el guardado ya no es válido, se
  * autocorrige al primero de los permitidos y lo persiste.
+ *
+ * Memoizado por request (React `cache`, por identidad del objeto `user`): el
+ * layout y la página reciben el mismo objeto de `getCurrentUser()`.
  */
-export async function resolveActiveLugarId(user: {
+export const resolveActiveLugarId = cache(async function resolveActiveLugarId(user: {
   role: UserRole;
   id: string;
   activeDoctorId: string | null;
@@ -70,7 +74,7 @@ export async function resolveActiveLugarId(user: {
   const nuevoActivo = permitidos[0];
   await prisma.user.update({ where: { id: user.id }, data: { activeLugarId: nuevoActivo } });
   return nuevoActivo;
-}
+});
 
 /**
  * `puedeBloquearHorarios` es un permiso específico de la relación

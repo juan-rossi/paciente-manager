@@ -1141,7 +1141,9 @@ model Turno {
   comprobante            TurnoComprobante?
 
   @@index([inicio])
-  @@index([doctorId])
+  // Agenda: turnos de un médico en un rango de fechas (ver get-day-slots.ts).
+  // También cubre los filtros solo por `doctorId` (es el prefijo).
+  @@index([doctorId, inicio])
   @@index([lugarId])
   @@index([doctorId, avisoPendiente])
   @@index([doctorId, canceladoPorPacienteAt])
@@ -1657,6 +1659,9 @@ model PatientEvolucion {
   fotos    PatientFoto[]
   // Estudios que se adjuntaron en esta consulta.
   estudios PatientEstudio[]
+
+  // La ficha y la HC traen las evoluciones de un paciente ordenadas por fecha.
+  @@index([patientId, fecha])
 }
 
 enum AsistenciaSesion {

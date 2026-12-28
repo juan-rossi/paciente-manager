@@ -207,17 +207,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // verificar en el próximo request.
       if (typeof token.userId === "string") {
         try {
-          const [actual, revocada] = await Promise.all([
-            prisma.user.findUnique({
-              where: { id: token.userId },
-              select: { sessionVersion: true },
-            }),
-            typeof token.sid === "string"
-              ? prisma.sesionRevocada.findUnique({ where: { sid: token.sid }, select: { sid: true } })
-              : null,
-          ]);
+          // Una sola consulta (corre en cada request autenticado: proxy y
+          // páginas): versión de sesión del usuario + si este `sid` se revocó.
+          const sid = typeof token.sid === "string" ? token.sid : null;
+          const [actual] = await prisma.$queryRaw<{ sessionVersion: number; revocada: boolean }[]>`
+            SELECT u."sessionVersion",
+                   EXISTS (SELECT 1 FROM "SesionRevocada" s WHERE s.sid = ${sid}) AS revocada
+            FROM "User" u
+            WHERE u.id = ${token.userId}
+          `;
           if (!actual || actual.sessionVersion !== (token.sessionVersion ?? 0)) return null;
-          if (revocada) return null;
+          if (actual.revocada) return null;
         } catch (error) {
           console.error("[auth] No se pudo verificar la sesión; se conserva el token", error);
         }

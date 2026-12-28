@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { ESPECIALIDAD_VALUES, type Especialidad } from "@/lib/especialidad";
 import type { TituloCortesia } from "@/lib/titulo-cortesia";
@@ -22,7 +23,6 @@ const doctorPublicoSelect = {
   // Siempre la versión ya moderada, nunca lo último que cargó el médico
   // (ver `src/lib/moderacion.ts`).
   biografiaPublica: true,
-  fotoPublicaBase64: true,
   reservaPublicaHabilitada: true,
 } as const;
 
@@ -33,8 +33,20 @@ const cuentaSelect = { trialEndsAt: true, planEndsAt: true, bonificado: true } a
 
 // La foto se guarda como data URL en la fila; hacia afuera solo sale la ruta
 // que la sirve como imagen real (cacheable e indexable), nunca el base64.
-function fotoUrlDe(slug: string | null, base64: string | null): string | null {
-  return slug && base64 ? fotoDoctorPath(slug) : null;
+function fotoUrlDe(slug: string | null, tieneFoto: boolean): string | null {
+  return slug && tieneFoto ? fotoDoctorPath(slug) : null;
+}
+
+// Qué médicos tienen foto pública, sin traer la foto (base64, cientos de KB
+// cada una): antes el listado del directorio se traía la de TODOS los médicos
+// públicos en cada visita solo para saber si había una.
+async function idsConFotoPublica(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await prisma.user.findMany({
+    where: { id: { in: ids }, fotoPublicaBase64: { not: null } },
+    select: { id: true },
+  });
+  return new Set(rows.map((r) => r.id));
 }
 
 function pickDoctorPublico(row: {
@@ -46,7 +58,7 @@ function pickDoctorPublico(row: {
   especialidad: Especialidad | null;
   ciudad: string | null;
   biografiaPublica: string | null;
-  fotoPublicaBase64: string | null;
+  tieneFoto: boolean;
   reservaPublicaHabilitada: boolean;
   destacado: boolean;
   prepagas: { prepaga: { nombre: string } }[];
@@ -60,7 +72,7 @@ function pickDoctorPublico(row: {
     especialidad: row.especialidad,
     ciudad: row.ciudad,
     biografia: row.biografiaPublica,
-    fotoUrl: fotoUrlDe(row.publicSlug, row.fotoPublicaBase64),
+    fotoUrl: fotoUrlDe(row.publicSlug, row.tieneFoto),
     reservaPublicaHabilitada: row.reservaPublicaHabilitada,
     destacado: row.destacado,
     prepagas: row.destacado ? row.prepagas.map(({ prepaga }) => prepaga.nombre) : [],
@@ -207,6 +219,7 @@ export async function getDoctoresPublicos(filtros: {
     },
     orderBy: { apellido: "asc" },
   });
+  const conFoto = await idsConFotoPublica(candidatos.map((d) => d.id));
 
   // Solo cuentan los lugares que el médico eligió mostrar: ciudades, distancia
   // y "Reserva online" salen de ahí, nunca de un lugar oculto. La ubicación
@@ -226,6 +239,7 @@ export async function getDoctoresPublicos(filtros: {
         doctor.reservaPublicaHabilitada &&
         visibles.some((l) => l.reservaPublicaHabilitada),
       destacado: esDestacadoEnDirectorio(doctor),
+      tieneFoto: conFoto.has(doctor.id),
     };
   });
 
@@ -342,12 +356,26 @@ async function conProximoTurno(
       if (!doctor.destacado || !doctor.reservaPublicaHabilitada || !agenda) {
         return { ...doctor, proximoTurno: null };
       }
-      const dias = await getDisponibilidadPublica(agenda);
-      const primero = dias.find((d) => d.horarios.length > 0)?.horarios[0];
-      return { ...doctor, proximoTurno: primero?.inicio ?? null };
+      const proximoTurno = await proximoTurnoCacheado(agenda.id, agenda.slotDurationMinutes, agenda.reservaPublicaSemanas);
+      return { ...doctor, proximoTurno };
     })
   );
 }
+
+// Calcular la disponibilidad de cada destacado son varias consultas por médico,
+// en cada visita al directorio: se cachea 60 s por médico (y su agenda), entre
+// todos los visitantes y las instancias. Un turno recién reservado puede
+// seguir figurando como "próximo" hasta un minuto; el calendario del perfil y
+// la reserva consultan la disponibilidad en vivo, así que no se puede reservar
+// un horario ocupado.
+const proximoTurnoCacheado = unstable_cache(
+  async (doctorId: string, slotDurationMinutes: number, reservaPublicaSemanas: number): Promise<string | null> => {
+    const dias = await getDisponibilidadPublica({ id: doctorId, slotDurationMinutes, reservaPublicaSemanas });
+    return dias.find((d) => d.horarios.length > 0)?.horarios[0]?.inicio ?? null;
+  },
+  ["directorio-proximo-turno"],
+  { revalidate: 60 }
+);
 
 // Alcanzable con `perfilPublico: false` si el médico igual habilitó la
 // reserva pública -- ese caso no aparece en el listado del directorio (ver
@@ -409,8 +437,7 @@ export async function getDoctorPublicoPorSlug(slug: string) {
   if (!doctor) return null;
 
   // `bonificado` se saca acá también para que nunca llegue a la página pública.
-  const { trialEndsAt, planEndsAt, bonificado, fotoPublicaBase64, biografiaPublica, perfilPublicadoAt, ...resto } =
-    doctor;
+  const { trialEndsAt, planEndsAt, bonificado, biografiaPublica, perfilPublicadoAt, ...resto } = doctor;
   const activo = esActivo({ trialEndsAt, planEndsAt, bonificado });
   // Perfil prendido pero todavía sin aprobar la primera vez (ver
   // `perfilPublicadoAt`): para la página es como si no fuera público -- solo
@@ -430,7 +457,7 @@ export async function getDoctorPublicoPorSlug(slug: string) {
   return {
     ...resto,
     biografia: biografiaPublica,
-    fotoUrl: fotoUrlDe(resto.publicSlug, fotoPublicaBase64),
+    fotoUrl: fotoUrlDe(resto.publicSlug, (await idsConFotoPublica([resto.id])).has(resto.id)),
     reservaPublicaHabilitada: resto.reservaPublicaHabilitada && activo,
   };
 }
@@ -440,7 +467,14 @@ export async function getDoctorPublicoPorSlug(slug: string) {
 // links internos del directorio y el sitemap: una página de especialidad
 // vacía no se enlaza ni se indexa.
 // `cache`: la piden la metadata y la página en el mismo request.
-export const getEspecialidadesConMedicos = cache(async function getEspecialidadesConMedicos(): Promise<
+// `unstable_cache`: además se comparte 5 min entre visitantes -- una
+// especialidad que gana o pierde su único médico tarda eso en aparecer o
+// desaparecer de los links.
+export const getEspecialidadesConMedicos = cache(
+  unstable_cache(getEspecialidadesConMedicosSinCache, ["directorio-especialidades"], { revalidate: 300 })
+);
+
+async function getEspecialidadesConMedicosSinCache(): Promise<
   { especialidad: Especialidad; cantidad: number }[]
 > {
   const grupos = await prisma.user.groupBy({
@@ -461,7 +495,7 @@ export const getEspecialidadesConMedicos = cache(async function getEspecialidade
     especialidad,
     cantidad: cantidadPor.get(especialidad)!,
   }));
-});
+}
 
 // Slugs de los perfiles que se publican en el sitemap: los mismos que lista
 // `getDoctoresPublicos` (perfil público activado y al menos un lugar visible).

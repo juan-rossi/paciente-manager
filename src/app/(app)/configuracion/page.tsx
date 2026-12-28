@@ -112,7 +112,7 @@ export default async function ConfiguracionPage({ searchParams }: Props) {
   // se completa acá, antes de leerlos, para que Mi perfil pueda mostrarlo.
   if (user.role === "DOCTOR") await ensureLugarSlugs(user.id);
 
-  const [blocks, secretarias, lugares, prepagas, prepagasDelDoctor, moderacion, importaciones] = await Promise.all([
+  const [blocks, secretarias, lugares, prepagas, prepagasDelDoctor, moderacion, importaciones, foto] = await Promise.all([
     prisma.workScheduleBlock.findMany({
       where: { userId: user.id },
       orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }],
@@ -129,6 +129,8 @@ export default async function ConfiguracionPage({ searchParams }: Props) {
     }),
     getEstadoModeracionPerfil(user.id),
     getImportacionesVista(user.id),
+    // La foto no viene con `getCurrentUser()` (ver el `omit` en src/lib/prisma.ts).
+    prisma.user.findUnique({ where: { id: user.id }, select: { fotoPerfilBase64: true } }),
   ]);
 
   const [practicasOdontologicas, aranceles] = arancelesHabilitados
@@ -311,7 +313,7 @@ export default async function ConfiguracionPage({ searchParams }: Props) {
           )}
           <TabsContent value="perfil" className="w-full">
             <MiPerfilSettings
-              initialFotoPerfilBase64={user.fotoPerfilBase64}
+              initialFotoPerfilBase64={foto?.fotoPerfilBase64 ?? null}
               initialModeracionFoto={moderacion.foto}
               initialTituloCortesia={user.tituloCortesia}
               initialNombre={user.nombre}

@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 type Props = {
   nombreConTitulo: string;
   iniciales: string;
-  fotoPerfilBase64: string | null;
+  fotoPerfilUrl: string | null;
   configHref?: string;
   // "Configuración" (médico) o "Mi cuenta" (asistente).
   configLabel?: string;
@@ -23,7 +23,7 @@ type Props = {
 export function UserChip({
   nombreConTitulo,
   iniciales,
-  fotoPerfilBase64,
+  fotoPerfilUrl,
   configHref,
   configLabel = "Configuración",
   adminHref,
@@ -41,9 +41,9 @@ export function UserChip({
         )}
       >
         <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-[11px] font-bold text-primary">
-          {fotoPerfilBase64 ? (
+          {fotoPerfilUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={fotoPerfilBase64} alt="" className="size-full object-cover" />
+            <img src={fotoPerfilUrl} alt="" className="size-full object-cover" />
           ) : (
             iniciales
           )}
