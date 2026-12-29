@@ -54,7 +54,8 @@ type DoctorListRow = Awaited<ReturnType<typeof fetchDoctoresBase>>[number];
 
 function fetchDoctoresBase() {
   return prisma.user.findMany({
-    where: { role: "DOCTOR" },
+    // Las cuentas eliminadas (anonimizadas, ver `eliminarCuenta`) no cuentan.
+    where: { role: "DOCTOR", eliminadaAt: null },
     select: DOCTOR_LIST_SELECT,
     orderBy: { createdAt: "desc" },
   });
@@ -262,12 +263,14 @@ export type MedicoDetalle = MedicoResumen & {
   secretarias: string[];
   sancionDetalle: { desde: Date; motivo: string; porNombre: string | null } | null;
   prioridadDirectorio: number;
+  // Las cuentas con acceso al panel no se pueden eliminar desde la ficha.
+  isAdmin: boolean;
   especialidad: Especialidad | null;
 };
 
 export async function getMedicoDetalle(id: string): Promise<MedicoDetalle | null> {
   const doctor = await prisma.user.findFirst({
-    where: { id, role: "DOCTOR" },
+    where: { id, role: "DOCTOR", eliminadaAt: null },
     select: {
       id: true,
       nombre: true,
@@ -282,6 +285,7 @@ export async function getMedicoDetalle(id: string): Promise<MedicoDetalle | null
       planEndsAt: true,
       bonificado: true,
       prioridadDirectorio: true,
+      isAdmin: true,
       suspendidoAt: true,
       suspensionMotivo: true,
       suspendidoPorId: true,
@@ -398,6 +402,7 @@ export async function getMedicoDetalle(id: string): Promise<MedicoDetalle | null
     secretarias,
     sancionDetalle,
     prioridadDirectorio: doctor.prioridadDirectorio,
+    isAdmin: doctor.isAdmin === true,
     especialidad: doctor.especialidad,
   };
 }

@@ -22,6 +22,7 @@ import { EstadoMedicoBadge } from "@/components/admin/estado-medico-badge";
 import { BonificadoSwitch } from "@/components/admin/bonificado-switch";
 import { PrioridadDirectorioForm } from "@/components/admin/prioridad-directorio-form";
 import { LevantarSancionButton } from "@/components/admin/sancion-button";
+import { EliminarMedicoButton } from "@/components/admin/eliminar-medico-button";
 import { SANCION_LABELS } from "@/lib/sanciones";
 import { ESPECIALIDAD_LABELS } from "@/lib/especialidad";
 import { PageEnter } from "@/components/page-transition";
@@ -89,10 +90,22 @@ export default async function AdminMedicoDetallePage({ params }: Props) {
                 </p>
               </div>
             </div>
-            <Button type="button" variant="outline" nativeButton={false} render={<a href={`mailto:${medico.email}`} />}>
-              <Mail className="size-3.5" />
-              Enviar email
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="outline" nativeButton={false} render={<a href={`mailto:${medico.email}`} />}>
+                <Mail className="size-3.5" />
+                Enviar email
+              </Button>
+              {!medico.isAdmin && (
+                <EliminarMedicoButton
+                  doctorId={medico.id}
+                  nombre={medico.nombreCompleto}
+                  email={medico.email}
+                  pacientes={medico.pacientesCount}
+                  turnos={medico.turnosCount}
+                  secretarias={medico.secretarias.length}
+                />
+              )}
+            </div>
           </CardContent>
           {medico.vencimiento && (
             <CardFooter
