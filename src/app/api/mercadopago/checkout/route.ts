@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { plan, duracion, upgrade } = parsed.data;
+  const { plan, duracion, upgrade, mpPayerEmail } = parsed.data;
 
   // Upgrade de Básico a Premium sobre un pago único vigente: se cobra solo la
   // diferencia por el tiempo que queda y el vencimiento no cambia (ver el
@@ -130,9 +130,18 @@ export async function POST(request: NextRequest) {
   }
 
   if (esRecurrente) {
+    // MercadoPago exige que la cuenta con la que se paga tenga exactamente
+    // este mail; el médico lo confirma (o corrige) antes de ir al checkout.
+    const payerEmail = mpPayerEmail ?? user.mpPayerEmail ?? user.email;
     let resultado;
     try {
-      resultado = await crearPreapproval(user, plan, duracion, origin, inicioCobro);
+      resultado = await crearPreapproval(
+        { id: user.id, email: payerEmail },
+        plan,
+        duracion,
+        origin,
+        inicioCobro
+      );
     } catch (error) {
       console.error("Error creando la suscripción con MercadoPago:", error);
       return NextResponse.json(
@@ -151,6 +160,9 @@ export async function POST(request: NextRequest) {
         // preapproval (el webhook no usa `planPendiente`).
         mpPreapprovalPlan: plan,
         mpPreapprovalStatus: "PENDING",
+        // Para precompletar el próximo checkout. Null si es el mismo de la
+        // cuenta: así un cambio de mail de Semio360 lo sigue arrastrando.
+        mpPayerEmail: payerEmail === user.email.toLowerCase() ? null : payerEmail,
       },
     });
 

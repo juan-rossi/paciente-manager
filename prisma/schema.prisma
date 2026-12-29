@@ -597,6 +597,12 @@ model User {
   // update que el id, así que siempre corresponden. Es lo que otorga cada
   // cobro recurrente aprobado (nunca `planPendiente`, ver arriba).
   mpPreapprovalPlan     PlanTipo?
+  // Mail de la cuenta de MercadoPago con la que el médico paga la suscripción
+  // mensual: MP exige que coincida con el `payer_email` de la preapproval, y
+  // muchos médicos usan en MP un mail distinto al de Semio360. Null = usar
+  // `email`. Solo precompleta el próximo checkout; no identifica al médico
+  // (eso lo hace `external_reference`).
+  mpPayerEmail          String?
   // Si el último cobro recurrente falló, se da un margen de
   // `GRACIA_DIAS` (ver `src/lib/plan.ts`) antes de restringir el acceso --
   // mientras tanto se avisa en "Mi plan" (ver `plan-settings.tsx`).

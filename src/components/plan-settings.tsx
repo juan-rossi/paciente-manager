@@ -4,6 +4,8 @@ import { useState } from "react";
 import { AlertTriangle, Check, Clock, Loader2, Sparkles, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { SettingsSection } from "@/components/settings-section";
 import { CancelarSuscripcionButton } from "@/components/cancelar-suscripcion-button";
 import {
@@ -47,6 +49,9 @@ type Props = {
   // No hay prueba, vencimiento ni nada que contratar; la palabra
   // "bonificado" no se le muestra.
   sinVencimiento: boolean;
+  // Mail para precompletar la cuenta de MercadoPago de la suscripción mensual
+  // (el último que usó, o el de su cuenta de Semio360).
+  mpPayerEmail: string;
 };
 
 // Clave de localStorage bajo la que se recuerda el ID de la última preapproval
@@ -72,6 +77,7 @@ export function PlanSettings({
   graciaVenceEl,
   teleconsultaDisponible,
   sinVencimiento,
+  mpPayerEmail,
 }: Props) {
   const planFeatures = getPlanFeatures(teleconsultaDisponible);
   const [duracion, setDuracion] = useState<PlanDuracion>(planDuracion ?? "MENSUAL");
@@ -79,6 +85,11 @@ export function PlanSettings({
   const [error, setError] = useState<string | null>(null);
   const [avisoPendienteCerradoAhora, setAvisoPendienteCerrado] = useState(false);
   const [upgradeAbierto, setUpgradeAbierto] = useState(false);
+  // Suscripción mensual: plan elegido mientras el médico confirma el mail de
+  // su cuenta de MercadoPago (ver `suscribirse`).
+  const [confirmarMailPara, setConfirmarMailPara] = useState<"BASICA" | "PREMIUM" | null>(null);
+  const [mailMp, setMailMp] = useState(mpPayerEmail);
+  const [errorMailMp, setErrorMailMp] = useState<string | null>(null);
 
   const avisoPendienteCerradoPara = useStoredValue(AVISO_PENDIENTE_CERRADO_KEY);
   const avisoPendienteCerrado =
@@ -231,8 +242,34 @@ export function PlanSettings({
       ? calcularUpgradePremium({ planDuracion, planEndsAt: new Date(planEndsAt) })
       : null;
 
-  async function suscribirse(planElegido: "BASICA" | "PREMIUM", esUpgrade = false) {
+  // La suscripción mensual (preapproval) solo se puede pagar con una cuenta
+  // de MercadoPago cuyo mail coincida con el que le mandamos -- si no, MP la
+  // rechaza con "Tu e-mail no coincide con el de la suscripción". Antes de ir
+  // al checkout se le pide al médico que lo confirme. El pago único y el
+  // upgrade no tienen esa restricción.
+  function suscribirse(planElegido: "BASICA" | "PREMIUM", esUpgrade = false) {
     if (sinPagos) return;
+    if (duracion === "MENSUAL" && !esUpgrade) {
+      setError(null);
+      setErrorMailMp(null);
+      setConfirmarMailPara(planElegido);
+      return;
+    }
+    void irAlCheckout(planElegido, esUpgrade);
+  }
+
+  function confirmarMailMp() {
+    if (!confirmarMailPara) return;
+    const mail = mailMp.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+      setErrorMailMp("Ingresá un mail válido.");
+      return;
+    }
+    setErrorMailMp(null);
+    void irAlCheckout(confirmarMailPara, false, mail);
+  }
+
+  async function irAlCheckout(planElegido: "BASICA" | "PREMIUM", esUpgrade: boolean, payerEmail?: string) {
     setError(null);
     setCargando(planElegido);
 
@@ -241,7 +278,12 @@ export function PlanSettings({
       response = await fetch("/api/mercadopago/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan: planElegido, duracion, ...(esUpgrade ? { upgrade: true } : {}) }),
+        body: JSON.stringify({
+          plan: planElegido,
+          duracion,
+          ...(esUpgrade ? { upgrade: true } : {}),
+          ...(payerEmail ? { mpPayerEmail: payerEmail } : {}),
+        }),
       });
     } catch {
       // El fetch en sí no llegó a completarse -- caída de red real, no un
@@ -722,7 +764,67 @@ export function PlanSettings({
         </div>
       )}
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && !confirmarMailPara && <p className="text-sm text-destructive">{error}</p>}
+
+      <Dialog
+        open={confirmarMailPara !== null}
+        onOpenChange={(abierto) => !abierto && cargando === null && setConfirmarMailPara(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Tu cuenta de MercadoPago</DialogTitle>
+          </DialogHeader>
+
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              confirmarMailMp();
+            }}
+          >
+            <p className="text-sm text-muted-foreground">
+              Para la suscripción mensual, MercadoPago pide que pagues con la cuenta registrada con
+              este mail. Si en MercadoPago usás otro, cambialo acá.
+            </p>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="mail-mercadopago">Mail de tu cuenta de MercadoPago</Label>
+              <Input
+                id="mail-mercadopago"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={mailMp}
+                onChange={(e) => {
+                  setMailMp(e.target.value);
+                  setErrorMailMp(null);
+                }}
+                aria-invalid={errorMailMp ? true : undefined}
+                disabled={cargando !== null}
+              />
+              {errorMailMp && <p className="text-xs text-destructive">{errorMailMp}</p>}
+            </div>
+
+            {error && <p className="text-sm text-destructive">{error}</p>}
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setConfirmarMailPara(null)}
+                disabled={cargando !== null}
+              >
+                Volver
+              </Button>
+              <Button type="submit" disabled={cargando !== null}>
+                {cargando !== null ? <Loader2 className="size-4 animate-spin" /> : "Continuar a MercadoPago"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {upgrade && planEndsAt && (
         <Dialog open={upgradeAbierto} onOpenChange={(abierto) => cargando === null && setUpgradeAbierto(abierto)}>

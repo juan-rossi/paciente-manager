@@ -373,6 +373,7 @@ export default async function ConfiguracionPage({ searchParams }: Props) {
               pagoEnGracia={user.pagoEnGracia}
               graciaVenceEl={user.graciaVenceEl?.toISOString() ?? null}
               teleconsultaDisponible={plataformaTeleconsulta}
+              mpPayerEmail={user.mpPayerEmail ?? user.email}
             />
           </TabsContent>
           <TabsContent value="datos" className="w-full">
