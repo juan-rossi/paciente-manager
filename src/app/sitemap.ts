@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: absoluteUrl("/"), changeFrequency: "weekly", priority: 1 },
     { url: absoluteUrl("/directorio"), changeFrequency: "daily", priority: 0.9 },
+    { url: absoluteUrl("/software-para-psicologos"), changeFrequency: "monthly", priority: 0.8 },
     // Solo las que tienen médicos publicados: una página vacía no se indexa.
     ...especialidades.map(({ especialidad }) => ({
       url: absoluteUrl(especialidadPath(especialidad)),

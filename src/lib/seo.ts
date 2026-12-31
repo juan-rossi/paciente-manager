@@ -1,6 +1,7 @@
 import { nombreLugar } from "@/lib/lugar-tipo";
 import { ESPECIALIDAD_LABELS, especialidadPath, type Especialidad } from "@/lib/especialidad";
 import { getFaqs } from "@/lib/faq";
+import { PLAN_PRICING, TRIAL_DIAS } from "@/lib/plan";
 import type { RedesSociales } from "@/lib/redes-sociales";
 import { absoluteUrl, getSiteUrl } from "@/lib/site-url";
 import { formatNombreConTitulo, type TituloCortesia } from "@/lib/titulo-cortesia";
@@ -49,6 +50,28 @@ export function descripcionPerfil(d: {
   if (d.prepagas.length > 0) partes.push(`Coberturas: ${d.prepagas.slice(0, 4).map((p) => p.replace(/\s*\(.*\)$/, "")).join(", ")}.`);
   if (d.biografia) partes.push(d.biografia);
   return recortar(partes.join(" "));
+}
+
+// Precio mensual de lista (suscripción mes a mes), en ARS. Los pagos por
+// adelantado tienen descuento pero se declara el de lista, que es el que se
+// muestra primero en la landing.
+export function planOffer(plan: "BASICA" | "PREMIUM", name: string, description: string) {
+  return {
+    "@type": "Offer",
+    name,
+    description,
+    price: PLAN_PRICING[plan].MENSUAL,
+    priceCurrency: "ARS",
+    priceSpecification: {
+      "@type": "UnitPriceSpecification",
+      price: PLAN_PRICING[plan].MENSUAL,
+      priceCurrency: "ARS",
+      unitCode: "MON",
+      referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "MON" },
+    },
+    availability: "https://schema.org/InStock",
+    url: absoluteUrl("/#planes"),
+  };
 }
 
 export function organizationJsonLd() {
@@ -100,15 +123,64 @@ export function homeJsonLd() {
           "Recordatorios de turno por WhatsApp",
           "Auditoría de cambios y roles de usuario",
         ],
+        // Con precio: "¿cuánto cuesta?" es de lo más preguntado a los buscadores
+        // de IA y sin `price` lo sacan de otro lado o no lo dicen.
         offers: [
-          { "@type": "Offer", name: "Plan Básico", description: "60 días de prueba gratis, sin tarjeta." },
-          { "@type": "Offer", name: "Plan Premium", description: "Suma resúmenes y autocompletado con IA. 30 días de prueba gratis, sin tarjeta." },
+          planOffer("BASICA", "Plan Básico", `${TRIAL_DIAS.BASICA} días de prueba gratis, sin tarjeta.`),
+          planOffer(
+            "PREMIUM",
+            "Plan Premium",
+            `Suma resúmenes y autocompletado con IA. ${TRIAL_DIAS.PREMIUM} días de prueba gratis, sin tarjeta.`
+          ),
         ],
       },
       {
         "@type": "FAQPage",
         "@id": `${url}/#faq`,
         mainEntity: getFaqs().map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: { "@type": "Answer", text: f.a },
+        })),
+      },
+    ],
+  };
+}
+
+// Landings "Software para <profesión>" (ver LandingProfesion): la página
+// describe el mismo SoftwareApplication de la home, apuntado a una audiencia.
+export function landingProfesionJsonLd(p: {
+  path: string;
+  nombre: string;
+  descripcion: string;
+  audiencia: string;
+  migaja: string;
+  preguntas: { q: string; a: string }[];
+}) {
+  const url = getSiteUrl();
+  const pagina = absoluteUrl(p.path);
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${pagina}#webpage`,
+        url: pagina,
+        name: p.nombre,
+        description: p.descripcion,
+        inLanguage: "es-AR",
+        isPartOf: { "@id": `${url}/#website` },
+        about: { "@id": `${url}/#software` },
+        audience: { "@type": "Audience", audienceType: p.audiencia, geographicArea: { "@type": "Country", name: "Argentina" } },
+      },
+      breadcrumbJsonLd([
+        { name: "Inicio", path: "/" },
+        { name: p.migaja, path: p.path },
+      ]),
+      {
+        "@type": "FAQPage",
+        "@id": `${pagina}#faq`,
+        mainEntity: p.preguntas.map((f) => ({
           "@type": "Question",
           name: f.q,
           acceptedAnswer: { "@type": "Answer", text: f.a },

@@ -18,6 +18,7 @@ const FOOTER_PRODUCT_LINKS = [
   { href: "/#producto", label: "Producto" },
   { href: "/#planes", label: "Planes" },
   { href: "/#faq", label: "Preguntas frecuentes" },
+  { href: "/software-para-psicologos", label: "Para psicólogos" },
   { href: "/terminos", label: "Términos y condiciones" },
   { href: "/acuerdo-datos", label: "Acuerdo de datos" },
 ];

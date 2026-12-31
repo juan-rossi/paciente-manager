@@ -18,6 +18,7 @@ Semio360 (también escrito "Semio 360") es una plataforma web (sin instalación)
 - [Inicio](${absoluteUrl("/")}): qué es Semio360, funciones, seguridad, planes y preguntas frecuentes.
 - [Preguntas frecuentes](${absoluteUrl("/#faq")}): respuestas sobre uso, planes y protección de datos.
 - [Planes](${absoluteUrl("/#planes")}): Básico y Premium.
+- [Software para psicólogos](${absoluteUrl("/software-para-psicologos")}): historia clínica psicológica, registro de sesiones con notas privadas, turnos y precios.
 - [Directorio de profesionales](${absoluteUrl("/directorio")}): perfiles de profesionales de la salud con especialidad, coberturas, lugares de atención y turnos online.
 - [Términos y condiciones](${absoluteUrl("/terminos")})
 
