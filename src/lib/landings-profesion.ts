@@ -40,6 +40,8 @@ import { PLAN_PRICING, TRIAL_DIAS } from "@/lib/plan";
 export type Ctx = { conTeleconsulta: boolean };
 export type Funcion = { icon: LucideIcon; titulo: string; texto: string };
 export type Pregunta = { q: string; a: string };
+// Fila de la tabla "Comparado con papel o Excel".
+export type Comparacion = { aspecto: string; antes: string; semio: string };
 
 export type LandingProfesionDef = {
   slug: string;
@@ -57,6 +59,8 @@ export type LandingProfesionDef = {
   // Lo propio de la profesión en cada plan; lo común lo suma `armarPlanes`.
   planes: { basico: string[]; premium: string[] };
   preguntas: (ctx: Ctx) => Pregunta[];
+  // Lo propio de la profesión; `armarComparativa` suma turnos y Ley 26.529.
+  comparativa: Comparacion[];
   directorio?: { especialidad: Especialidad; texto: string };
   // Se muestra en la página ("Actualizado: ..."): cambiarlo al editar el contenido.
   actualizado: string;
@@ -94,6 +98,14 @@ export function armarPlanes(propio: LandingProfesionDef["planes"], ctx: Ctx) {
         "Perfil destacado en el directorio de profesionales",
       ],
     },
+  ];
+}
+
+export function armarComparativa(propia: Comparacion[]): Comparacion[] {
+  return [
+    ...propia,
+    { aspecto: "Turnos", antes: "Agenda y mensajes uno por uno", semio: "Reserva online y recordatorios por WhatsApp" },
+    { aspecto: "Ley 26.529", antes: "Depende de cómo guardes todo", semio: "Auditoría de cambios y copia completa descargable" },
   ];
 }
 
@@ -210,6 +222,11 @@ const PSICOLOGOS: LandingProfesionDef = {
     preguntaPrecio,
     preguntaMigracion("consultantes"),
   ],
+  comparativa: [
+    { aspecto: "Historia clínica", antes: "Cuaderno o Word", semio: "Ficha psicológica con encuadre, demanda e historia vital" },
+    { aspecto: "Sesiones", antes: "Contarlas a mano", semio: "Numeradas, con asistencia, modalidad y riesgo" },
+    { aspecto: "Notas personales", antes: "Mezcladas con la historia", semio: "Notas privadas fuera de la copia al consultante" },
+  ],
   directorio: { especialidad: "PSICOLOGIA", texto: "Ver psicólogos con turnos online" },
   actualizado: "diciembre de 2026",
 };
@@ -275,6 +292,11 @@ const ODONTOLOGOS: LandingProfesionDef = {
     ...preguntaOnline(ctx, "pacientes"),
     preguntaPrecio,
     preguntaMigracion("pacientes"),
+  ],
+  comparativa: [
+    { aspecto: "Odontograma", antes: "Ficha en papel", semio: "Digital, con un odontograma por control" },
+    { aspecto: "Presupuestos", antes: "A mano o en Word", semio: "Por pieza y cara, con tus aranceles" },
+    { aspecto: "Alertas", antes: "Hay que releer la ficha", semio: "Arriba de la ficha y del odontograma" },
   ],
   directorio: { especialidad: "ODONTOLOGIA_GENERAL", texto: "Ver odontólogos con turnos online" },
   actualizado: "diciembre de 2026",
@@ -342,6 +364,11 @@ const NUTRICIONISTAS: LandingProfesionDef = {
     preguntaPrecio,
     preguntaMigracion("pacientes"),
   ],
+  comparativa: [
+    { aspecto: "Antropometría", antes: "Planilla aparte", semio: "En la historia clínica, con IMC calculado" },
+    { aspecto: "Seguimiento", antes: "Comparar controles a mano", semio: "Peso, cintura y % de grasa en cada control" },
+    { aspecto: "Antecedentes", antes: "Hay que releer la ficha", semio: "Celiaquía, TCA o bariátrica como alerta" },
+  ],
   directorio: { especialidad: "NUTRICION", texto: "Ver nutricionistas con turnos online" },
   actualizado: "diciembre de 2026",
 };
@@ -406,6 +433,11 @@ const KINESIOLOGOS: LandingProfesionDef = {
     ...preguntaOnline(ctx, "pacientes"),
     preguntaPrecio,
     preguntaMigracion("pacientes"),
+  ],
+  comparativa: [
+    { aspecto: "Derivación", antes: "La orden en papel", semio: "Médico, diagnóstico y sesiones indicadas en la ficha" },
+    { aspecto: "Evaluación", antes: "Escalas en hojas sueltas", semio: "EVA, goniometría, Daniels y escalas funcionales" },
+    { aspecto: "Sesiones", antes: "Contarlas a mano", semio: "Numeradas, con asistencia y modalidad" },
   ],
   directorio: { especialidad: "KINESIOLOGIA", texto: "Ver kinesiólogos con turnos online" },
   actualizado: "diciembre de 2026",
@@ -473,6 +505,11 @@ const FONOAUDIOLOGOS: LandingProfesionDef = {
     preguntaPrecio,
     preguntaMigracion("pacientes"),
   ],
+  comparativa: [
+    { aspecto: "Historia clínica", antes: "Cuaderno o Word", semio: "Antecedentes de lenguaje, audición, voz y deglución" },
+    { aspecto: "Sesiones", antes: "Contarlas a mano", semio: "Numeradas, con asistencia y modalidad" },
+    { aspecto: "Estudios", antes: "Carpetas e informes sueltos", semio: "Audiometrías e informes adjuntos a la ficha" },
+  ],
   directorio: { especialidad: "FONOAUDIOLOGIA", texto: "Ver fonoaudiólogos con turnos online" },
   actualizado: "diciembre de 2026",
 };
@@ -539,6 +576,11 @@ const PSIQUIATRAS: LandingProfesionDef = {
     preguntaPrecio,
     preguntaMigracion("pacientes"),
   ],
+  comparativa: [
+    { aspecto: "Examen psíquico", antes: "Texto libre en papel", semio: "Nueve campos guiados en cada historia" },
+    { aspecto: "Riesgo", antes: "Hay que releer la evolución", semio: "Nivel de riesgo con alerta arriba de la ficha" },
+    { aspecto: "Controles", antes: "Litemias en papeles sueltos", semio: "Litemia, peso y presión en cada control" },
+  ],
   directorio: { especialidad: "PSIQUIATRIA", texto: "Ver psiquiatras con turnos online" },
   actualizado: "diciembre de 2026",
 };
@@ -601,6 +643,11 @@ const PEDIATRAS: LandingProfesionDef = {
     ...preguntaOnline(ctx, "pacientes"),
     preguntaPrecio,
     preguntaMigracion("pacientes"),
+  ],
+  comparativa: [
+    { aspecto: "Percentiles", antes: "Tablas y curvas en papel", semio: "Calculados solos y graficados (OMS, 0 a 5 años)" },
+    { aspecto: "Adulto responsable", antes: "Anotado al margen", semio: "Nombre, vínculo, DNI y teléfono en la ficha" },
+    { aspecto: "Antecedentes", antes: "Hay que releer la ficha", semio: "Alergias, cardiopatías y convulsiones como alerta" },
   ],
   directorio: { especialidad: "PEDIATRIA", texto: "Ver pediatras con turnos online" },
   actualizado: "diciembre de 2026",
@@ -666,6 +713,11 @@ const MEDICOS: LandingProfesionDef = {
     ...preguntaOnline(ctx, "pacientes"),
     preguntaPrecio,
     preguntaMigracion("pacientes"),
+  ],
+  comparativa: [
+    { aspecto: "Historia clínica", antes: "Papel o Word", semio: "Examen físico, signos vitales y evolución" },
+    { aspecto: "Controles", antes: "Comparar laboratorios a mano", semio: "Los valores de tu especialidad, control a control" },
+    { aspecto: "Estudios", antes: "Carpetas o mails", semio: "Adjuntos a la ficha del paciente" },
   ],
   directorio: { especialidad: "CLINICA_MEDICA", texto: "Ver médicos clínicos con turnos online" },
   actualizado: "diciembre de 2026",

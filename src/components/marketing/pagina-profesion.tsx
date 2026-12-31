@@ -3,7 +3,9 @@ import { LandingProfesion } from "@/components/marketing/landing-profesion";
 import { JsonLd } from "@/components/seo/json-ld";
 import { especialidadPath } from "@/lib/especialidad";
 import { teleconsultaHabilitada } from "@/lib/feature-flags";
-import { armarPlanes, type LandingProfesionDef } from "@/lib/landings-profesion";
+import { armarComparativa, armarPlanes, pesos, type LandingProfesionDef } from "@/lib/landings-profesion";
+import { PLAN_PRICING, TRIAL_DIAS } from "@/lib/plan";
+import { PANTALLAS_PROFESION } from "./pantallas-profesion";
 import { landingProfesionJsonLd } from "@/lib/seo";
 
 // Página "Software para <profesión>" a partir de su entrada en
@@ -32,6 +34,7 @@ export function PaginaProfesion({ def }: { def: LandingProfesionDef }) {
   // El flag se lee en cada request: las rutas exportan `dynamic = "force-dynamic"`.
   const ctx = { conTeleconsulta: teleconsultaHabilitada() };
   const preguntas = def.preguntas(ctx);
+  const Pantalla = PANTALLAS_PROFESION[def.slug];
 
   return (
     <>
@@ -46,11 +49,20 @@ export function PaginaProfesion({ def }: { def: LandingProfesionDef }) {
         })}
       />
       <LandingProfesion
-        kicker={`Para ${def.plural}`}
+        plural={def.plural}
         titulo={def.h1}
         respuesta={def.respuesta}
+        pantalla={Pantalla ? <Pantalla /> : null}
+        cta={`Probar Premium gratis ${TRIAL_DIAS.PREMIUM} días`}
+        resumen={[
+          { termino: "Precio", valor: `Desde ${pesos(PLAN_PRICING.BASICA.MENSUAL)}/mes` },
+          { termino: "Prueba", valor: "Gratis, sin tarjeta" },
+          { termino: "Instalación", valor: "Ninguna, es web" },
+          { termino: "Normativa", valor: "Ley 26.529" },
+        ]}
         funcionesTitulo={def.funcionesTitulo}
         funciones={def.funciones(ctx)}
+        comparativa={armarComparativa(def.comparativa)}
         planes={armarPlanes(def.planes, ctx)}
         preguntas={preguntas}
         actualizado={def.actualizado}
