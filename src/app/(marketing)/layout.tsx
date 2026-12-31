@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/marketing/site-header";
 import { MarketingMotion } from "@/components/marketing/marketing-motion";
 import { SITE_SOCIAL_PROFILES } from "@/lib/seo";
 import { orientacionIaHabilitada } from "@/lib/feature-flags";
+import { LANDINGS_PROFESION } from "@/lib/landings-profesion";
 import { Mail } from "lucide-react";
 import { FacebookIcon, InstagramIcon, LinkedinIcon } from "@/components/redes-sociales-icons";
 
@@ -18,7 +19,6 @@ const FOOTER_PRODUCT_LINKS = [
   { href: "/#producto", label: "Producto" },
   { href: "/#planes", label: "Planes" },
   { href: "/#faq", label: "Preguntas frecuentes" },
-  { href: "/software-para-psicologos", label: "Para psicólogos" },
   { href: "/terminos", label: "Términos y condiciones" },
   { href: "/acuerdo-datos", label: "Acuerdo de datos" },
 ];
@@ -40,7 +40,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       </main>
 
       <footer className="border-t border-[#d9dee9] bg-[#eef1f7] text-sm text-[#566078]">
-        <div className="mx-auto grid max-w-6xl gap-x-8 gap-y-10 px-5 py-14 sm:grid-cols-2 sm:px-4 lg:grid-cols-[2fr_1fr_1fr_1fr] sm:py-12">
+        <div className="mx-auto grid max-w-6xl gap-x-8 gap-y-10 px-5 py-14 sm:grid-cols-2 sm:px-4 lg:grid-cols-[1.4fr_1fr_1fr_1fr_auto] sm:py-12">
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2.5 font-semibold text-[#1b2233]">
               <Semio360Mark className="size-5" />
@@ -57,6 +57,19 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
                 <li key={link.href}>
                   <Link href={link.href} className="font-medium text-[#4f46e5] hover:text-[#3730a3]">
                     {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <nav aria-label="Software para profesionales" className="flex flex-col gap-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#1b2233]">Software para</p>
+            <ul className="flex flex-col gap-3">
+              {LANDINGS_PROFESION.map((l) => (
+                <li key={l.slug}>
+                  <Link href={`/${l.slug}`} className="font-medium text-[#4f46e5] hover:text-[#3730a3]">
+                    {l.plural.charAt(0).toUpperCase() + l.plural.slice(1)}
                   </Link>
                 </li>
               ))}
@@ -83,7 +96,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
               className="group inline-flex min-w-0 items-center gap-2 font-medium text-[#4f46e5] hover:text-[#3730a3]"
             >
               <Mail className="size-4 shrink-0 text-[#566078] group-hover:text-[#3730a3]" aria-hidden="true" />
-              <span className="break-all">contacto@semio360.com</span>
+              <span className="whitespace-nowrap">contacto@semio360.com</span>
             </a>
             <ul className="flex flex-wrap gap-2">
               {SITE_SOCIAL_PROFILES.map((perfil) => {

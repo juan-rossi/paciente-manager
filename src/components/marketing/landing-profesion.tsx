@@ -45,7 +45,7 @@ export function LandingProfesion({
         <h1 className="mt-3 font-heading text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">{titulo}</h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-pretty text-muted-foreground">{respuesta}</p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Button size="lg" nativeButton={false} render={<Link href="/signup?plan=BASICA" rel="nofollow" />}>
+          <Button size="lg" nativeButton={false} render={<Link href="/signup?plan=PREMIUM" rel="nofollow" />}>
             Probar gratis
           </Button>
           <Button size="lg" variant="outline" nativeButton={false} render={<Link href="#precios" />}>
@@ -134,7 +134,7 @@ export function LandingProfesion({
           <h2 className="font-heading text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
             Probalo con tus pacientes, sin compromiso
           </h2>
-          <Button size="lg" nativeButton={false} render={<Link href="/signup?plan=BASICA" rel="nofollow" />}>
+          <Button size="lg" nativeButton={false} render={<Link href="/signup?plan=PREMIUM" rel="nofollow" />}>
             Empezar gratis
           </Button>
           {directorio && (
